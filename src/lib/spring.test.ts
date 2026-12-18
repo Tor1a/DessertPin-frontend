@@ -66,4 +66,30 @@ describe('spring 공개 API 호출', () => {
     await fetchPublicMenus();
     expect(String(fetchMock.mock.calls[0][0])).toBe('http://spring.internal:9000/api/public/menus');
   });
+
+  it('fetchPublicMenus: status를 주면 쿼리로 붙인다', async () => {
+    fetchMock.mockResolvedValue(json([]));
+    await fetchPublicMenus('TRENDING');
+    expect(String(fetchMock.mock.calls[0][0])).toBe('http://localhost:8081/api/public/menus?status=TRENDING');
+  });
+
+  it('fetchPublicMenus: status가 없으면 쿼리가 없다', async () => {
+    fetchMock.mockResolvedValue(json([]));
+    await fetchPublicMenus();
+    expect(String(fetchMock.mock.calls[0][0])).toBe('http://localhost:8081/api/public/menus');
+  });
+
+  it.each(['..', '.', 'Du_jjon', 'a/b', 'a'.repeat(61)])(
+    'fetchPublicMenu: 잘못된 slug(%s)는 Spring을 부르지 않고 null',
+    async (slug) => {
+      await expect(fetchPublicMenu(slug)).resolves.toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('fetchPublicMenu: 올바른 slug는 Spring을 부른다', async () => {
+    fetchMock.mockResolvedValue(json({ slug: 'dujjonku', name: 'n', status: 'TRENDING' }));
+    await fetchPublicMenu('dujjonku');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
