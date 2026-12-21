@@ -5,6 +5,7 @@ import { adminFetch } from '@/lib/adminFetch';
 import {
   buildSubmission,
   checkedLabel,
+  conditionLabel,
   hideAction,
   listingLabel,
   RESULT_LABELS,
@@ -185,11 +186,13 @@ export default function AdminSurveyPage() {
                     const res = s.results[String(m.id)];
                     const listing = s.listings.find((l) => l.menuId === m.id);
                     const status = listing ? listingLabel(listing) : '';
+                    const condition = listing ? conditionLabel(listing) : '';
                     const action = listing ? (hideAction(listing) === 'HIDE' ? '내리기' : '다시 올리기') : '';
                     return (
                       <td key={m.id}>
                         {res ? RESULT_LABELS[res.result] : '미조사'}
                         {status && <> {status}</>}
+                        {condition && <> {condition}</>}
                         {listing && (
                           <>
                             {' '}

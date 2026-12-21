@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeInstagramHandle, parseAreaForm, parseStoreForm } from './storeForm';
+import { buildStorePatch, normalizeInstagramHandle, parseAreaForm, parseStoreForm } from './storeForm';
+import type { AdminStore } from './types';
 
 const base = {
   name: ' A카페 ',
@@ -107,6 +108,72 @@ describe('parseAreaForm', () => {
     expect(parseAreaForm({ ...area, centerLng: '181' })).toEqual({
       ok: false,
       message: '경도는 -180에서 180 사이의 숫자여야 합니다',
+    });
+  });
+});
+
+describe('buildStorePatch', () => {
+  const original: AdminStore = {
+    id: 's1',
+    name: 'A카페',
+    address: '부천시 원미구',
+    lat: 37.5,
+    lng: 126.7,
+    instagramHandle: 'cafe.a',
+    storeType: 'INDEPENDENT',
+    checkTier: 'WEEKLY',
+    status: 'ACTIVE',
+    published: true,
+    lastCheckedAt: null,
+    areaIds: [1, 2],
+  };
+  const same = { name: 'A카페', address: '부천시 원미구', lat: '37.5', lng: '126.7', instagram: '@cafe.a', areaIds: [2, 1] };
+
+  it('바뀐 내용이 없으면 거부한다(공백, 숫자 표기, 순서 차이는 같은 값)', () => {
+    expect(buildStorePatch(original, same)).toEqual({ ok: false, message: '바뀐 내용이 없습니다' });
+    expect(
+      buildStorePatch(original, { ...same, name: ' A카페 ', lat: '37.50', lng: '126.700', instagram: 'https://www.instagram.com/cafe.a/' }),
+    ).toEqual({ ok: false, message: '바뀐 내용이 없습니다' });
+  });
+  it('바뀐 필드만 담는다', () => {
+    expect(buildStorePatch(original, { ...same, name: ' B카페 ' })).toEqual({ ok: true, patch: { name: 'B카페' } });
+    expect(buildStorePatch(original, { ...same, address: '서울' })).toEqual({ ok: true, patch: { address: '서울' } });
+    expect(buildStorePatch(original, { ...same, lat: '37.6', lng: '127' })).toEqual({
+      ok: true,
+      patch: { lat: 37.6, lng: 127 },
+    });
+  });
+  it('인스타그램: 바뀌면 정규화해 담고, 비우면 빈 문자열로 지운다', () => {
+    expect(buildStorePatch(original, { ...same, instagram: '@new_cafe' })).toEqual({
+      ok: true,
+      patch: { instagramHandle: 'new_cafe' },
+    });
+    expect(buildStorePatch(original, { ...same, instagram: '  ' })).toEqual({
+      ok: true,
+      patch: { instagramHandle: '' },
+    });
+  });
+  it('계정이 없던 매장에서 계속 비어 있으면 담지 않는다', () => {
+    const none = { ...original, instagramHandle: null };
+    expect(buildStorePatch(none, { ...same, instagram: '' })).toEqual({ ok: false, message: '바뀐 내용이 없습니다' });
+    expect(buildStorePatch(none, { ...same, instagram: 'x' })).toEqual({ ok: true, patch: { instagramHandle: 'x' } });
+  });
+  it('상권은 집합으로 비교하고 다르면 배열로 담는다(비우기 포함)', () => {
+    expect(buildStorePatch(original, { ...same, areaIds: [1, 2, 3] })).toEqual({
+      ok: true,
+      patch: { areaIds: [1, 2, 3] },
+    });
+    expect(buildStorePatch(original, { ...same, areaIds: [] })).toEqual({ ok: true, patch: { areaIds: [] } });
+  });
+  it('parseStoreForm의 검증 메시지를 그대로 쓴다', () => {
+    expect(buildStorePatch(original, { ...same, name: ' ' })).toEqual({ ok: false, message: '매장 이름을 입력하세요' });
+    expect(buildStorePatch(original, { ...same, lat: 'abc' })).toEqual({
+      ok: false,
+      message: '위도는 -90에서 90 사이의 숫자여야 합니다',
+    });
+    expect(buildStorePatch(original, { ...same, instagram: '!!' })).toEqual({
+      ok: false,
+      message: '인스타그램 계정 형식이 올바르지 않습니다',
     });
   });
 });

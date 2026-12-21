@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { parseAreaForm, parseStoreForm } from '@/lib/storeForm';
+import { buildStorePatch, parseAreaForm, parseStoreForm } from '@/lib/storeForm';
 import type { AdminStore, Area } from '@/lib/types';
+import type { StoreEditValues } from './StoreEditForm';
 import StoreTable, { type StorePatch } from './StoreTable';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
@@ -14,6 +15,8 @@ export default function AdminStoresPage() {
   const [error, setError] = useState<string | null>(null);
   const [areaSaving, setAreaSaving] = useState(false);
   const [storeSaving, setStoreSaving] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
 
   const [areaSlug, setAreaSlug] = useState('');
@@ -120,6 +123,29 @@ export default function AdminStoresPage() {
     }
   }
 
+  async function onSaveEdit(store: AdminStore, values: StoreEditValues) {
+    setError(null);
+    const built = buildStorePatch(store, values);
+    if (!built.ok) {
+      setError(built.message);
+      return;
+    }
+    setEditSaving(true);
+    try {
+      const updated = await adminFetch<AdminStore>(`/api/admin/stores/${store.id}`, {
+        method: 'PATCH',
+        body: built.patch,
+      });
+      setStores((prev) => prev.map((s) => (s.id === store.id ? updated : s)));
+      setEditingId(null);
+    } catch (err) {
+      // 실패하면 폼을 열어 둔다(입력값은 폼이 그대로 가진다).
+      setError(message(err));
+    } finally {
+      setEditSaving(false);
+    }
+  }
+
   function toggleArea(id: number, checked: boolean) {
     setAreaIds((prev) => (checked ? [...prev.filter((x) => x !== id), id] : prev.filter((x) => x !== id)));
   }
@@ -195,7 +221,20 @@ export default function AdminStoresPage() {
           </button>
         </form>
 
-        <StoreTable stores={stores} pendingIds={pendingIds} onPatch={onPatchStore} />
+        <StoreTable
+          stores={stores}
+          areas={areas}
+          pendingIds={pendingIds}
+          onPatch={onPatchStore}
+          editingId={editingId}
+          editSaving={editSaving}
+          onEdit={(id) => {
+            setError(null);
+            setEditingId(id);
+          }}
+          onCancelEdit={() => setEditingId(null)}
+          onSaveEdit={onSaveEdit}
+        />
       </section>
     </main>
   );

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { buildSubmission, checkedLabel, hideAction, listingLabel, needsEvidence, saveNotice } from './surveyDraft';
+import {
+  buildSubmission,
+  checkedLabel,
+  conditionLabel,
+  foundEntry,
+  hideAction,
+  listingLabel,
+  needsEvidence,
+  PURCHASE_MODE_LABELS,
+  saveNotice,
+} from './surveyDraft';
 import type { SurveyListing } from './types';
 
 const id = '11111111-1111-4111-8111-111111111111';
@@ -9,6 +19,8 @@ const listing = (over: Partial<SurveyListing>): SurveyListing => ({
   active: true,
   hiddenReason: null,
   lastVerifiedAt: null,
+  purchaseMode: 'UNKNOWN',
+  saleNote: null,
   ...over,
 });
 
@@ -82,6 +94,8 @@ describe('buildSubmission', () => {
             sourceType: 'PUBLIC_POST',
             sourceUrl: 'https://a',
             sourcePublishedAt: '2026-12-20T00:00:00+09:00',
+            purchaseMode: 'UNKNOWN',
+            saleNote: '',
           },
         ],
       },
@@ -92,7 +106,10 @@ describe('buildSubmission', () => {
     const r = buildSubmission(id, { 1: { result: 'FOUND', sourceType: 'VISIT', sourceUrl: 'https://stale' } }, []);
     expect(r).toEqual({
       ok: true,
-      body: { sessionId: id, entries: [{ menuId: 1, result: 'FOUND', sourceType: 'VISIT' }] },
+      body: {
+        sessionId: id,
+        entries: [{ menuId: 1, result: 'FOUND', sourceType: 'VISIT', purchaseMode: 'UNKNOWN', saleNote: '' }],
+      },
     });
   });
 
@@ -112,7 +129,10 @@ describe('buildSubmission', () => {
 
   it('이미 판매처가 있는 FOUND는 근거 없이도 보낸다', () => {
     const r = buildSubmission(id, { 1: { result: 'FOUND' } }, [listing({})]);
-    expect(r).toEqual({ ok: true, body: { sessionId: id, entries: [{ menuId: 1, result: 'FOUND' }] } });
+    expect(r).toEqual({
+      ok: true,
+      body: { sessionId: id, entries: [{ menuId: 1, result: 'FOUND', purchaseMode: 'UNKNOWN', saleNote: '' }] },
+    });
   });
 });
 
@@ -131,7 +151,7 @@ describe('buildSubmission 숨김·종료 판매처', () => {
     const l = listing({ hiddenReason: 'ADMIN' });
     expect(buildSubmission(id, { 1: { result: 'FOUND' } }, [l])).toEqual({
       ok: true,
-      body: { sessionId: id, entries: [{ menuId: 1, result: 'FOUND' }] },
+      body: { sessionId: id, entries: [{ menuId: 1, result: 'FOUND', purchaseMode: 'UNKNOWN', saleNote: '' }] },
     });
   });
 
@@ -175,5 +195,100 @@ describe('listingLabel', () => {
     expect(listingLabel(listing({ hiddenReason: 'STALE' }))).toBe('숨김(근거 미발견)');
     expect(listingLabel(listing({ hiddenReason: 'ADMIN' }))).toBe('숨김(운영자)');
     expect(listingLabel(listing({ active: false, hiddenReason: 'ADMIN' }))).toBe('판매 종료, 숨김(운영자)');
+  });
+});
+
+describe('PURCHASE_MODE_LABELS', () => {
+  it('구매 방식의 한글 이름', () => {
+    expect(PURCHASE_MODE_LABELS).toEqual({
+      UNKNOWN: '확인 안 됨',
+      WALK_IN: '방문 구매',
+      RESERVATION: '예약 전용',
+      DELIVERY_ONLY: '택배 전용',
+    });
+  });
+});
+
+describe('foundEntry', () => {
+  it('판매처가 없으면 기본값으로 채운다', () => {
+    expect(foundEntry(undefined)).toEqual({ result: 'FOUND', purchaseMode: 'UNKNOWN', saleNote: '' });
+  });
+  it('현재 값을 미리 채운다', () => {
+    expect(foundEntry(listing({ purchaseMode: 'RESERVATION', saleNote: '금·토만' }))).toEqual({
+      result: 'FOUND',
+      purchaseMode: 'RESERVATION',
+      saleNote: '금·토만',
+    });
+  });
+});
+
+describe('buildSubmission 구매 방식과 판매 조건', () => {
+  const visit = { result: 'FOUND', sourceType: 'VISIT' } as const;
+  it('새 판매처의 FOUND는 구매 방식(기본 UNKNOWN)과 다듬은 판매 조건을 싣는다', () => {
+    expect(buildSubmission(id, { 1: visit }, [])).toEqual({
+      ok: true,
+      body: {
+        sessionId: id,
+        entries: [{ menuId: 1, result: 'FOUND', sourceType: 'VISIT', purchaseMode: 'UNKNOWN', saleNote: '' }],
+      },
+    });
+    const r = buildSubmission(id, { 1: { ...visit, purchaseMode: 'DELIVERY_ONLY', saleNote: '  택배만 ' } }, []);
+    expect(r.ok && r.body.entries).toEqual([
+      { menuId: 1, result: 'FOUND', sourceType: 'VISIT', purchaseMode: 'DELIVERY_ONLY', saleNote: '택배만' },
+    ]);
+  });
+  it('근거가 필요 없는 FOUND도 싣는다(빈 문자열은 지우기)', () => {
+    const r = buildSubmission(id, { 1: { result: 'FOUND', purchaseMode: 'WALK_IN', saleNote: '   ' } }, [listing({})]);
+    expect(r.ok && r.body.entries).toEqual([{ menuId: 1, result: 'FOUND', purchaseMode: 'WALK_IN', saleNote: '' }]);
+  });
+  it('공개 게시물 FOUND도 싣는다', () => {
+    const r = buildSubmission(
+      id,
+      {
+        1: {
+          result: 'FOUND',
+          sourceType: 'PUBLIC_POST',
+          sourceUrl: 'https://x',
+          sourcePublishedOn: '2026-12-20',
+          purchaseMode: 'RESERVATION',
+          saleNote: '예약',
+        },
+      },
+      [],
+    );
+    expect(r.ok && r.body.entries).toEqual([
+      {
+        menuId: 1,
+        result: 'FOUND',
+        sourceType: 'PUBLIC_POST',
+        sourceUrl: 'https://x',
+        sourcePublishedAt: '2026-12-20T00:00:00+09:00',
+        purchaseMode: 'RESERVATION',
+        saleNote: '예약',
+      },
+    ]);
+  });
+  it('FOUND가 아니면 싣지 않는다', () => {
+    const r = buildSubmission(id, { 1: { result: 'NOT_FOUND', purchaseMode: 'WALK_IN', saleNote: 'x' } }, []);
+    expect(r.ok && r.body.entries).toEqual([{ menuId: 1, result: 'NOT_FOUND' }]);
+  });
+  it('판매 조건이 500자를 넘으면 거부한다', () => {
+    const msg = { ok: false, message: '판매 조건은 500자 이하여야 합니다' };
+    expect(buildSubmission(id, { 1: { ...visit, saleNote: 'a'.repeat(501) } }, [])).toEqual(msg);
+    expect(buildSubmission(id, { 1: { ...visit, saleNote: 'a'.repeat(500) } }, []).ok).toBe(true);
+    expect(buildSubmission(id, { 1: { ...visit, saleNote: ` ${'a'.repeat(500)} ` } }, []).ok).toBe(true);
+    expect(buildSubmission(id, { 1: { result: 'FOUND', saleNote: 'a'.repeat(501) } }, [listing({})])).toEqual(msg);
+  });
+});
+
+describe('conditionLabel', () => {
+  it('구매 방식과 판매 조건을 · 로 잇는다', () => {
+    expect(conditionLabel(listing({ purchaseMode: 'RESERVATION', saleNote: '금·토만' }))).toBe('예약 전용 · 금·토만');
+    expect(conditionLabel(listing({ purchaseMode: 'DELIVERY_ONLY' }))).toBe('택배 전용');
+    expect(conditionLabel(listing({ saleNote: '금·토만' }))).toBe('금·토만');
+  });
+  it('확인되지 않았으면 비운다', () => {
+    expect(conditionLabel(listing({}))).toBe('');
+    expect(conditionLabel(listing({ saleNote: '' }))).toBe('');
   });
 });

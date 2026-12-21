@@ -31,12 +31,15 @@ export type AdminStore = {
 export type CheckResult = 'FOUND' | 'NOT_FOUND' | 'ENDED' | 'INCONCLUSIVE';
 export type SourceType = 'PUBLIC_POST' | 'OWNER_SUBMISSION' | 'VISIT';
 export type HiddenReason = 'STALE' | 'ADMIN';
+export type PurchaseMode = 'UNKNOWN' | 'WALK_IN' | 'RESERVATION' | 'DELIVERY_ONLY';
 export type SurveyListing = {
   storeMenuId: string;
   menuId: number;
   active: boolean;
   hiddenReason: HiddenReason | null;
   lastVerifiedAt: string | null;
+  purchaseMode: PurchaseMode;
+  saleNote: string | null;
 };
 export type SurveyStore = {
   id: string;

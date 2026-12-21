@@ -119,33 +119,42 @@ expect_status 201
 STORE_ID="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\{0,1\}\([0-9A-Za-z-][0-9A-Za-z-]*\)"\{0,1\}.*/\1/p' "$BODY" | head -n 1)"
 [ -n "$STORE_ID" ] || fail "응답에서 매장 id를 찾지 못했습니다: $(head -c 300 "$BODY")"; ok
 
-STEP="15 매장을 INDEPENDENT로 변경"
+STEP="15 매장 주소 수정"
+NEW_ADDRESS="서울 수정로 $TS"
+http PATCH "/api/admin/stores/$STORE_ID" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
+  --data-binary "{\"address\":\"$NEW_ADDRESS\"}"
+expect_status 200
+grep -q "\"address\":\"$NEW_ADDRESS\"" "$BODY" || fail "응답에 새 주소가 없음: $(head -c 300 "$BODY")"; ok
+
+STEP="16 매장을 INDEPENDENT로 변경"
 http PATCH "/api/admin/stores/$STORE_ID" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary '{"storeType":"INDEPENDENT"}'
 expect_status 200; ok
 
 SESSION_ID="$(uuidgen | tr 'A-Z' 'a-z')"
-CHECK_BODY="{\"sessionId\":\"$SESSION_ID\",\"entries\":[{\"menuId\":$ID,\"result\":\"FOUND\",\"sourceType\":\"VISIT\"}]}"
+CHECK_BODY="{\"sessionId\":\"$SESSION_ID\",\"entries\":[{\"menuId\":$ID,\"result\":\"FOUND\",\"sourceType\":\"VISIT\",\"purchaseMode\":\"RESERVATION\",\"saleNote\":\"금·토만\"}]}"
 
-STEP="16 조사 저장"
+STEP="17 조사 저장"
 http POST "/api/admin/stores/$STORE_ID/checks" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary "$CHECK_BODY"
 expect_status 200
 grep -q '"alreadyRecorded":false' "$BODY" || fail "alreadyRecorded:false가 아님: $(head -c 300 "$BODY")"; ok
 
-STEP="17 같은 조사 재전송"
+STEP="18 같은 조사 재전송"
 http POST "/api/admin/stores/$STORE_ID/checks" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary "$CHECK_BODY"
 expect_status 200
 grep -q '"alreadyRecorded":true' "$BODY" || fail "alreadyRecorded:true가 아님: $(head -c 300 "$BODY")"; ok
 
-STEP="18 조사 표에 결과 반영"
+STEP="19 조사 표에 결과 반영"
 http GET "/api/admin/survey?areaId=$AREA_ID"
 expect_status 200
 grep -q "\"name\":\"$STORE_NAME\"" "$BODY" || fail "조사 표에 매장이 없음: $(head -c 300 "$BODY")"
-grep -q '"result":"FOUND"' "$BODY" || fail "조사 표에 FOUND가 없음: $(head -c 300 "$BODY")"; ok
+grep -q '"result":"FOUND"' "$BODY" || fail "조사 표에 FOUND가 없음: $(head -c 300 "$BODY")"
+grep -q '"purchaseMode":"RESERVATION"' "$BODY" || fail "조사 표에 purchaseMode RESERVATION이 없음: $(head -c 300 "$BODY")"
+grep -q '"saleNote":"금·토만"' "$BODY" || fail "조사 표에 판매 조건이 없음: $(head -c 300 "$BODY")"; ok
 
-STEP="19 로그아웃 뒤 me"
+STEP="20 로그아웃 뒤 me"
 http POST /api/admin/logout -H "X-XSRF-TOKEN: $(xsrf)"
 case "$STATUS" in 2??) ;; *) fail "로그아웃 상태 코드 $STATUS" ;; esac
 http GET /api/admin/me
