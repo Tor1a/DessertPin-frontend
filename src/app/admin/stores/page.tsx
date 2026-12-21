@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { parseStoreForm } from '@/lib/storeForm';
+import { parseAreaForm, parseStoreForm } from '@/lib/storeForm';
 import type { AdminStore, Area } from '@/lib/types';
 import StoreTable, { type StorePatch } from './StoreTable';
 
@@ -52,21 +52,16 @@ export default function AdminStoresPage() {
   async function onCreateArea(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const centerLat = Number(areaLat);
-    const centerLng = Number(areaLng);
-    if (!areaLat.trim() || !Number.isFinite(centerLat) || Math.abs(centerLat) > 90) {
-      setError('위도는 -90에서 90 사이의 숫자여야 합니다');
-      return;
-    }
-    if (!areaLng.trim() || !Number.isFinite(centerLng) || Math.abs(centerLng) > 180) {
-      setError('경도는 -180에서 180 사이의 숫자여야 합니다');
+    const parsed = parseAreaForm({ slug: areaSlug, name: areaName, centerLat: areaLat, centerLng: areaLng });
+    if (!parsed.ok) {
+      setError(parsed.message);
       return;
     }
     setAreaSaving(true);
     try {
       await adminFetch<Area>('/api/admin/areas', {
         method: 'POST',
-        body: { slug: areaSlug.trim(), name: areaName.trim(), centerLat, centerLng },
+        body: parsed.value,
       });
       setAreaSlug('');
       setAreaName('');
