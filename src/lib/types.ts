@@ -24,6 +24,7 @@ export type AdminStore = {
   checkTier: CheckTier;
   status: StoreStatus;
   published: boolean;
+  everPublished: boolean;
   lastCheckedAt: string | null;
   areaIds: number[];
 };

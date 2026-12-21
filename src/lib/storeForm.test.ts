@@ -124,6 +124,7 @@ describe('buildStorePatch', () => {
     checkTier: 'WEEKLY',
     status: 'ACTIVE',
     published: true,
+    everPublished: true,
     lastCheckedAt: null,
     areaIds: [1, 2],
   };
@@ -179,9 +180,13 @@ describe('buildStorePatch', () => {
 });
 
 describe('isStoreDeletable', () => {
-  it('비공개 매장만 지울 수 있다', () => {
-    expect(isStoreDeletable({ published: false })).toBe(true);
-    expect(isStoreDeletable({ published: true })).toBe(false);
+  it('한 번도 공개하지 않은 매장만 지울 수 있다', () => {
+    expect(isStoreDeletable({ published: false, everPublished: false })).toBe(true);
+    expect(isStoreDeletable({ published: true, everPublished: true })).toBe(false);
+  });
+
+  it('공개했다가 비공개로 돌린 매장도 지울 수 없다', () => {
+    expect(isStoreDeletable({ published: false, everPublished: true })).toBe(false);
   });
 });
 
