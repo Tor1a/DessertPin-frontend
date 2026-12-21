@@ -1,0 +1,207 @@
+'use client';
+
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { adminFetch } from '@/lib/adminFetch';
+import { parseStoreForm } from '@/lib/storeForm';
+import type { AdminStore, Area } from '@/lib/types';
+import StoreTable, { type StorePatch } from './StoreTable';
+
+const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
+
+export default function AdminStoresPage() {
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [stores, setStores] = useState<AdminStore[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [areaSaving, setAreaSaving] = useState(false);
+  const [storeSaving, setStoreSaving] = useState(false);
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
+
+  const [areaSlug, setAreaSlug] = useState('');
+  const [areaName, setAreaName] = useState('');
+  const [areaLat, setAreaLat] = useState('');
+  const [areaLng, setAreaLng] = useState('');
+
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
+  const [instagram, setInstagram] = useState('');
+  const [areaIds, setAreaIds] = useState<number[]>([]);
+
+  const loadAreas = useCallback(async () => {
+    try {
+      setAreas(await adminFetch<Area[]>('/api/admin/areas'));
+    } catch (err) {
+      setError(message(err));
+    }
+  }, []);
+
+  const loadStores = useCallback(async () => {
+    try {
+      setStores(await adminFetch<AdminStore[]>('/api/admin/stores'));
+    } catch (err) {
+      setError(message(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    adminFetch<Area[]>('/api/admin/areas').then(setAreas, (err) => setError(message(err)));
+    adminFetch<AdminStore[]>('/api/admin/stores').then(setStores, (err) => setError(message(err)));
+  }, []);
+
+  async function onCreateArea(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const centerLat = Number(areaLat);
+    const centerLng = Number(areaLng);
+    if (!areaLat.trim() || !Number.isFinite(centerLat) || Math.abs(centerLat) > 90) {
+      setError('위도는 -90에서 90 사이의 숫자여야 합니다');
+      return;
+    }
+    if (!areaLng.trim() || !Number.isFinite(centerLng) || Math.abs(centerLng) > 180) {
+      setError('경도는 -180에서 180 사이의 숫자여야 합니다');
+      return;
+    }
+    setAreaSaving(true);
+    try {
+      await adminFetch<Area>('/api/admin/areas', {
+        method: 'POST',
+        body: { slug: areaSlug.trim(), name: areaName.trim(), centerLat, centerLng },
+      });
+      setAreaSlug('');
+      setAreaName('');
+      setAreaLat('');
+      setAreaLng('');
+      await loadAreas();
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setAreaSaving(false);
+    }
+  }
+
+  async function onCreateStore(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const parsed = parseStoreForm({ name, address, lat, lng, instagram, areaIds });
+    if (!parsed.ok) {
+      setError(parsed.message);
+      return;
+    }
+    setStoreSaving(true);
+    try {
+      await adminFetch<AdminStore>('/api/admin/stores', { method: 'POST', body: parsed.value });
+      setName('');
+      setAddress('');
+      setLat('');
+      setLng('');
+      setInstagram('');
+      setAreaIds([]);
+      await loadStores();
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setStoreSaving(false);
+    }
+  }
+
+  async function onPatchStore(id: string, patch: StorePatch) {
+    setError(null);
+    setPendingIds((prev) => new Set(prev).add(id));
+    try {
+      const updated = await adminFetch<AdminStore>(`/api/admin/stores/${id}`, {
+        method: 'PATCH',
+        body: patch,
+      });
+      setStores((prev) => prev.map((s) => (s.id === id ? updated : s)));
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setPendingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
+
+  function toggleArea(id: number, checked: boolean) {
+    setAreaIds((prev) => (checked ? [...prev.filter((x) => x !== id), id] : prev.filter((x) => x !== id)));
+  }
+
+  return (
+    <main>
+      <h1>상권과 매장</h1>
+      {error && <p role="alert">{error}</p>}
+
+      <section>
+        <h2>상권</h2>
+        <ul>
+          {areas.map((a) => (
+            <li key={a.id}>
+              {a.name} ({a.slug}) {a.centerLat}, {a.centerLng}
+            </li>
+          ))}
+        </ul>
+        <form onSubmit={onCreateArea}>
+          <h3>상권 등록</h3>
+          <label>
+            slug <input value={areaSlug} onChange={(e) => setAreaSlug(e.target.value)} required disabled={areaSaving} />
+          </label>{' '}
+          <label>
+            이름 <input value={areaName} onChange={(e) => setAreaName(e.target.value)} required disabled={areaSaving} />
+          </label>{' '}
+          <label>
+            중심 위도 <input value={areaLat} onChange={(e) => setAreaLat(e.target.value)} required disabled={areaSaving} />
+          </label>{' '}
+          <label>
+            중심 경도 <input value={areaLng} onChange={(e) => setAreaLng(e.target.value)} required disabled={areaSaving} />
+          </label>{' '}
+          <button type="submit" disabled={areaSaving}>
+            상권 등록
+          </button>
+        </form>
+      </section>
+
+      <section>
+        <h2>매장</h2>
+        <form onSubmit={onCreateStore}>
+          <h3>매장 등록</h3>
+          <label>
+            이름 <input value={name} onChange={(e) => setName(e.target.value)} required disabled={storeSaving} />
+          </label>{' '}
+          <label>
+            주소 <input value={address} onChange={(e) => setAddress(e.target.value)} required disabled={storeSaving} />
+          </label>{' '}
+          <label>
+            위도 <input value={lat} onChange={(e) => setLat(e.target.value)} required disabled={storeSaving} />
+          </label>{' '}
+          <label>
+            경도 <input value={lng} onChange={(e) => setLng(e.target.value)} required disabled={storeSaving} />
+          </label>{' '}
+          <label>
+            인스타그램 <input value={instagram} onChange={(e) => setInstagram(e.target.value)} disabled={storeSaving} />
+          </label>
+          <fieldset disabled={storeSaving}>
+            <legend>상권</legend>
+            {areas.map((a) => (
+              <label key={a.id}>
+                <input
+                  type="checkbox"
+                  checked={areaIds.includes(a.id)}
+                  onChange={(e) => toggleArea(a.id, e.target.checked)}
+                />{' '}
+                {a.name}{' '}
+              </label>
+            ))}
+          </fieldset>
+          <button type="submit" disabled={storeSaving}>
+            매장 등록
+          </button>
+        </form>
+
+        <StoreTable stores={stores} pendingIds={pendingIds} onPatch={onPatchStore} />
+      </section>
+    </main>
+  );
+}
