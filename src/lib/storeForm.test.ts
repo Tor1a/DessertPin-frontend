@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildStorePatch, normalizeInstagramHandle, parseAreaForm, parseStoreForm } from './storeForm';
+import { buildStorePatch, isStoreDeletable, normalizeInstagramHandle, parseAreaForm, parseStoreForm } from './storeForm';
 import type { AdminStore } from './types';
 
 const base = {
@@ -175,5 +175,12 @@ describe('buildStorePatch', () => {
       ok: false,
       message: '인스타그램 계정 형식이 올바르지 않습니다',
     });
+  });
+});
+
+describe('isStoreDeletable', () => {
+  it('비공개 매장만 지울 수 있다', () => {
+    expect(isStoreDeletable({ published: false })).toBe(true);
+    expect(isStoreDeletable({ published: true })).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import type {
   StoreStatus,
   StoreType,
 } from "@/lib/types";
+import { isStoreDeletable } from "@/lib/storeForm";
 import StoreEditForm, { type StoreEditValues } from "./StoreEditForm";
 
 const STORE_TYPES: StoreType[] = [
@@ -31,6 +32,7 @@ type Props = {
   onEdit: (id: string) => void;
   onCancelEdit: () => void;
   onSaveEdit: (store: AdminStore, values: StoreEditValues) => void;
+  onDelete: (store: AdminStore) => void;
 };
 
 export default function StoreTable({
@@ -43,6 +45,7 @@ export default function StoreTable({
   onEdit,
   onCancelEdit,
   onSaveEdit,
+  onDelete,
 }: Props) {
   const areaName = (id: number) =>
     areas.find((a) => a.id === id)?.name ?? String(id);
@@ -59,6 +62,7 @@ export default function StoreTable({
           <th>영업 상태</th>
           <th>공개</th>
           <th>수정</th>
+          <th>삭제</th>
         </tr>
       </thead>
       <tbody>
@@ -151,10 +155,22 @@ export default function StoreTable({
                     수정
                   </button>
                 </td>
+                <td>
+                  {isStoreDeletable(s) && (
+                    <button
+                      type="button"
+                      aria-label={`${s.name} 삭제`}
+                      disabled={busy}
+                      onClick={() => onDelete(s)}
+                    >
+                      삭제
+                    </button>
+                  )}
+                </td>
               </tr>
               {editing && (
                 <tr>
-                  <td colSpan={9}>
+                  <td colSpan={10}>
                     <StoreEditForm
                       store={s}
                       areas={areas}

@@ -116,3 +116,8 @@ export function parseAreaForm(input: {
   if (centerLng === null) return { ok: false, message: LNG_MESSAGE };
   return { ok: true, value: { slug, name, centerLat, centerLng } };
 }
+
+// 공개 중인 매장은 서버가 삭제를 거절한다(409). 화면에서는 버튼을 숨긴다.
+export function isStoreDeletable(store: Pick<AdminStore, 'published'>): boolean {
+  return !store.published;
+}
