@@ -23,23 +23,36 @@ export default function AdminMenuDetailPage() {
   const [statusSaving, setStatusSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const apply = useCallback((d: AdminMenuDetail) => {
-    setDetail(d);
+  // 다시 불러오기는 상세만 갱신한다. 입력란은 첫 로드와 이름 저장 성공 때만 서버 값으로 맞춘다.
+  const reload = useCallback(async (): Promise<AdminMenuDetail | null> => {
+    try {
+      const d = await adminFetch<AdminMenuDetail>(`/api/admin/menus/${id}`);
+      setDetail(d);
+      return d;
+    } catch (err) {
+      setError(message(err));
+      return null;
+    }
+  }, [id]);
+
+  const resetForm = useCallback((d: AdminMenuDetail) => {
     setName(d.name);
     setSlug(d.slug);
   }, []);
 
-  const reload = useCallback(async () => {
-    try {
-      apply(await adminFetch<AdminMenuDetail>(`/api/admin/menus/${id}`));
-    } catch (err) {
-      setError(message(err));
-    }
-  }, [id, apply]);
-
   useEffect(() => {
-    adminFetch<AdminMenuDetail>(`/api/admin/menus/${id}`).then(apply, (err) => setError(message(err)));
-  }, [id, apply]);
+    adminFetch<AdminMenuDetail>(`/api/admin/menus/${id}`).then(
+      (d) => {
+        setDetail(d);
+        resetForm(d);
+      },
+      (err) => setError(message(err)),
+    );
+  }, [id, resetForm]);
+
+  const onChanged = useCallback(async () => {
+    await reload();
+  }, [reload]);
 
   async function onRename(e: FormEvent) {
     e.preventDefault();
@@ -52,7 +65,8 @@ export default function AdminMenuDetailPage() {
     setSaving(true);
     try {
       await adminFetch(`/api/admin/menus/${id}`, { method: 'PATCH', body });
-      await reload();
+      const d = await reload();
+      if (d) resetForm(d);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -128,8 +142,8 @@ export default function AdminMenuDetailPage() {
             ))}
           </section>
 
-          <TermsSection menuId={detail.id} terms={detail.terms} onChanged={reload} onError={setError} />
-          <SignalsSection menuId={detail.id} signals={detail.signals} onChanged={reload} onError={setError} />
+          <TermsSection menuId={detail.id} terms={detail.terms} onChanged={onChanged} onError={setError} />
+          <SignalsSection menuId={detail.id} signals={detail.signals} onChanged={onChanged} onError={setError} />
 
           {isDeletable(detail.status) && (
             <section>
