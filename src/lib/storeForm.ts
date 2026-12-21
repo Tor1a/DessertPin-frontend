@@ -121,3 +121,10 @@ export function parseAreaForm(input: {
 export function isStoreDeletable(store: Pick<AdminStore, 'published'>): boolean {
   return !store.published;
 }
+
+/** 상권 목록을 다시 읽은 뒤, 이미 지워진 상권의 id는 선택에서 뺀다. 바뀐 게 없으면 같은 배열을 돌려준다. */
+export function pruneAreaIds(selected: number[], areas: { id: number }[]): number[] {
+  const existing = new Set(areas.map((a) => a.id));
+  const kept = selected.filter((id) => existing.has(id));
+  return kept.length === selected.length ? selected : kept;
+}

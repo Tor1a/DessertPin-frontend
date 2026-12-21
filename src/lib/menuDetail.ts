@@ -42,8 +42,8 @@ export function parseSignalForm(
   if (NEEDS_SOURCE.includes(input.signalType) && !sourceKey) {
     return { ok: false, message: '공급과 직접 관찰 신호는 출처를 적어야 합니다' };
   }
-  if (!input.observedOn) return { ok: false, message: '확인한 날짜를 고르세요' };
-  if (input.observedOn > today) return { ok: false, message: '확인한 날짜는 오늘 이후일 수 없습니다' };
+  if (!input.observedOn) return { ok: false, message: '처음 올라온 날짜를 고르세요' };
+  if (input.observedOn > today) return { ok: false, message: '처음 올라온 날짜는 오늘 이후일 수 없습니다' };
   if (evidenceUrl && !/^https?:\/\/.+/.test(evidenceUrl)) {
     return { ok: false, message: '링크는 http:// 또는 https://로 시작해야 합니다' };
   }

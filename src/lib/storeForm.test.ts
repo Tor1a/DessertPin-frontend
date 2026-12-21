@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildStorePatch, isStoreDeletable, normalizeInstagramHandle, parseAreaForm, parseStoreForm } from './storeForm';
+import { buildStorePatch, isStoreDeletable, normalizeInstagramHandle, parseAreaForm, parseStoreForm, pruneAreaIds } from './storeForm';
 import type { AdminStore } from './types';
 
 const base = {
@@ -182,5 +182,17 @@ describe('isStoreDeletable', () => {
   it('비공개 매장만 지울 수 있다', () => {
     expect(isStoreDeletable({ published: false })).toBe(true);
     expect(isStoreDeletable({ published: true })).toBe(false);
+  });
+});
+
+describe('pruneAreaIds', () => {
+  it('지워진 상권의 id는 선택에서 뺀다', () => {
+    expect(pruneAreaIds([1, 2, 3], [{ id: 1 }, { id: 3 }])).toEqual([1, 3]);
+    expect(pruneAreaIds([2], [])).toEqual([]);
+  });
+
+  it('바뀐 것이 없으면 같은 배열을 돌려준다', () => {
+    const selected = [1, 3];
+    expect(pruneAreaIds(selected, [{ id: 1 }, { id: 3 }, { id: 4 }])).toBe(selected);
   });
 });

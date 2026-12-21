@@ -57,12 +57,12 @@ describe('parseSignalForm', () => {
     });
   });
   it('날짜가 비면 거절한다', () => {
-    expect(parseSignalForm({ ...base, observedOn: '' }, TODAY)).toEqual({ ok: false, message: '확인한 날짜를 고르세요' });
+    expect(parseSignalForm({ ...base, observedOn: '' }, TODAY)).toEqual({ ok: false, message: '처음 올라온 날짜를 고르세요' });
   });
   it('미래 날짜는 거절한다', () => {
     expect(parseSignalForm({ ...base, observedOn: '2026-12-22' }, TODAY)).toEqual({
       ok: false,
-      message: '확인한 날짜는 오늘 이후일 수 없습니다',
+      message: '처음 올라온 날짜는 오늘 이후일 수 없습니다',
     });
   });
   it('오늘이면 자정으로 보낸다', () => {

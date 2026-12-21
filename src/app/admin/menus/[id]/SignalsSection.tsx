@@ -71,7 +71,7 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
             <th>출처</th>
             <th>링크</th>
             <th>메모</th>
-            <th>확인한 날짜</th>
+            <th>처음 올라온 날짜</th>
             <th />
           </tr>
         </thead>
@@ -116,7 +116,8 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
           </select>
         </label>{' '}
         <label>
-          출처 <input value={sourceKey} onChange={(e) => setSourceKey(e.target.value)} maxLength={200} />
+          출처 <input value={sourceKey} onChange={(e) => setSourceKey(e.target.value)} maxLength={200} />{' '}
+          <small>계정명 또는 게시물 ID (같은 게시물은 같은 값으로)</small>
         </label>{' '}
         <label>
           링크 <input value={evidenceUrl} onChange={(e) => setEvidenceUrl(e.target.value)} maxLength={2000} />
@@ -125,8 +126,9 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
           메모 <input value={note} onChange={(e) => setNote(e.target.value)} />
         </label>{' '}
         <label>
-          확인한 날짜{' '}
-          <input type="date" value={observedOn} onChange={(e) => setObservedOn(e.target.value)} />
+          처음 올라온 날짜{' '}
+          <input type="date" value={observedOn} onChange={(e) => setObservedOn(e.target.value)} />{' '}
+          <small>게시물·판매가 처음 보인 날 (확인한 날 아님)</small>
         </label>{' '}
         <button type="submit" disabled={saving}>
           추가

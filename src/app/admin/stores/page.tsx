@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { buildStorePatch, parseAreaForm, parseStoreForm } from '@/lib/storeForm';
+import { buildStorePatch, parseAreaForm, parseStoreForm, pruneAreaIds } from '@/lib/storeForm';
 import type { AdminStore, Area } from '@/lib/types';
 import type { StoreEditValues } from './StoreEditForm';
 import StoreTable, { type StorePatch } from './StoreTable';
@@ -34,7 +34,9 @@ export default function AdminStoresPage() {
 
   const loadAreas = useCallback(async () => {
     try {
-      setAreas(await adminFetch<Area[]>('/api/admin/areas'));
+      const fresh = await adminFetch<Area[]>('/api/admin/areas');
+      setAreas(fresh);
+      setAreaIds((prev) => pruneAreaIds(prev, fresh));
     } catch (err) {
       setError(message(err));
     }
