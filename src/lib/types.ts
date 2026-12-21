@@ -24,6 +24,7 @@ export type AdminStore = {
   checkTier: CheckTier;
   status: StoreStatus;
   published: boolean;
+  everPublished: boolean;
   lastCheckedAt: string | null;
   areaIds: number[];
 };
@@ -54,4 +55,29 @@ export type SurveyStore = {
 export type SurveyData = {
   menus: { id: number; name: string; status: MenuStatus }[];
   stores: SurveyStore[];
+};
+
+export type TermRelation = 'ALIAS' | 'RELATED_BRAND';
+export type SignalType = 'SUPPLY' | 'EXTERNAL_DEMAND' | 'INTERNAL_DEMAND' | 'OBSERVATION';
+export type MenuTerm = { id: number; term: string; relation: TermRelation };
+export type MenuSignal = {
+  id: number;
+  signalType: SignalType;
+  sourceKey: string | null;
+  evidenceUrl: string | null;
+  note: string | null;
+  observedAt: string;
+};
+export type AdminMenuDetail = {
+  id: number;
+  slug: string;
+  name: string;
+  status: MenuStatus;
+  detectedAt: string | null;
+  trendingAt: string | null;
+  firstSignalAt: string | null;
+  terms: MenuTerm[];
+  signals: MenuSignal[];
+  qualifiedSignalTypes: SignalType[];
+  promotable: boolean;
 };

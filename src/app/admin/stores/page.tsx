@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { buildStorePatch, parseAreaForm, parseStoreForm } from '@/lib/storeForm';
+import { buildStorePatch, parseAreaForm, parseStoreForm, pruneAreaIds } from '@/lib/storeForm';
 import type { AdminStore, Area } from '@/lib/types';
 import type { StoreEditValues } from './StoreEditForm';
 import StoreTable, { type StorePatch } from './StoreTable';
@@ -17,6 +17,7 @@ export default function AdminStoresPage() {
   const [storeSaving, setStoreSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editSaving, setEditSaving] = useState(false);
+  const [deletingAreaId, setDeletingAreaId] = useState<number | null>(null);
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
 
   const [areaSlug, setAreaSlug] = useState('');
@@ -33,7 +34,9 @@ export default function AdminStoresPage() {
 
   const loadAreas = useCallback(async () => {
     try {
-      setAreas(await adminFetch<Area[]>('/api/admin/areas'));
+      const fresh = await adminFetch<Area[]>('/api/admin/areas');
+      setAreas(fresh);
+      setAreaIds((prev) => pruneAreaIds(prev, fresh));
     } catch (err) {
       setError(message(err));
     }
@@ -146,6 +149,39 @@ export default function AdminStoresPage() {
     }
   }
 
+  async function onDeleteStore(store: AdminStore) {
+    if (!window.confirm(`'${store.name}' 매장을 삭제할까요? 조사 기록과 판매 관계도 함께 지워지며 되돌릴 수 없습니다.`)) return;
+    setError(null);
+    setPendingIds((prev) => new Set(prev).add(store.id));
+    try {
+      await adminFetch<void>(`/api/admin/stores/${store.id}`, { method: 'DELETE' });
+      if (editingId === store.id) setEditingId(null);
+      await loadStores();
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setPendingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(store.id);
+        return next;
+      });
+    }
+  }
+
+  async function onDeleteArea(area: Area) {
+    if (!window.confirm(`'${area.name}' 상권을 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    setError(null);
+    setDeletingAreaId(area.id);
+    try {
+      await adminFetch<void>(`/api/admin/areas/${area.id}`, { method: 'DELETE' });
+      await loadAreas();
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setDeletingAreaId(null);
+    }
+  }
+
   function toggleArea(id: number, checked: boolean) {
     setAreaIds((prev) => (checked ? [...prev.filter((x) => x !== id), id] : prev.filter((x) => x !== id)));
   }
@@ -160,7 +196,15 @@ export default function AdminStoresPage() {
         <ul>
           {areas.map((a) => (
             <li key={a.id}>
-              {a.name} ({a.slug}) {a.centerLat}, {a.centerLng}
+              {a.name} ({a.slug}) {a.centerLat}, {a.centerLng}{' '}
+              <button
+                type="button"
+                aria-label={`${a.name} 상권 삭제`}
+                disabled={deletingAreaId !== null}
+                onClick={() => onDeleteArea(a)}
+              >
+                삭제
+              </button>
             </li>
           ))}
         </ul>
@@ -234,6 +278,7 @@ export default function AdminStoresPage() {
           }}
           onCancelEdit={() => setEditingId(null)}
           onSaveEdit={onSaveEdit}
+          onDelete={onDeleteStore}
         />
       </section>
     </main>

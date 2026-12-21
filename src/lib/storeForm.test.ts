@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildStorePatch, normalizeInstagramHandle, parseAreaForm, parseStoreForm } from './storeForm';
+import { buildStorePatch, isStoreDeletable, normalizeInstagramHandle, parseAreaForm, parseStoreForm, pruneAreaIds } from './storeForm';
 import type { AdminStore } from './types';
 
 const base = {
@@ -124,6 +124,7 @@ describe('buildStorePatch', () => {
     checkTier: 'WEEKLY',
     status: 'ACTIVE',
     published: true,
+    everPublished: true,
     lastCheckedAt: null,
     areaIds: [1, 2],
   };
@@ -175,5 +176,28 @@ describe('buildStorePatch', () => {
       ok: false,
       message: '인스타그램 계정 형식이 올바르지 않습니다',
     });
+  });
+});
+
+describe('isStoreDeletable', () => {
+  it('한 번도 공개하지 않은 매장만 지울 수 있다', () => {
+    expect(isStoreDeletable({ published: false, everPublished: false })).toBe(true);
+    expect(isStoreDeletable({ published: true, everPublished: true })).toBe(false);
+  });
+
+  it('공개했다가 비공개로 돌린 매장도 지울 수 없다', () => {
+    expect(isStoreDeletable({ published: false, everPublished: true })).toBe(false);
+  });
+});
+
+describe('pruneAreaIds', () => {
+  it('지워진 상권의 id는 선택에서 뺀다', () => {
+    expect(pruneAreaIds([1, 2, 3], [{ id: 1 }, { id: 3 }])).toEqual([1, 3]);
+    expect(pruneAreaIds([2], [])).toEqual([]);
+  });
+
+  it('바뀐 것이 없으면 같은 배열을 돌려준다', () => {
+    const selected = [1, 3];
+    expect(pruneAreaIds(selected, [{ id: 1 }, { id: 3 }, { id: 4 }])).toBe(selected);
   });
 });

@@ -116,3 +116,15 @@ export function parseAreaForm(input: {
   if (centerLng === null) return { ok: false, message: LNG_MESSAGE };
   return { ok: true, value: { slug, name, centerLat, centerLng } };
 }
+
+// 공개 중이거나 한 번이라도 공개한 매장은 서버가 삭제를 거절한다(409). 화면에서는 버튼을 숨긴다.
+export function isStoreDeletable(store: Pick<AdminStore, 'published' | 'everPublished'>): boolean {
+  return !store.published && !store.everPublished;
+}
+
+/** 상권 목록을 다시 읽은 뒤, 이미 지워진 상권의 id는 선택에서 뺀다. 바뀐 게 없으면 같은 배열을 돌려준다. */
+export function pruneAreaIds(selected: number[], areas: { id: number }[]): number[] {
+  const existing = new Set(areas.map((a) => a.id));
+  const kept = selected.filter((id) => existing.has(id));
+  return kept.length === selected.length ? selected : kept;
+}
