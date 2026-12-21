@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { buildSubmission, checkedLabel, needsEvidence } from './surveyDraft';
+import type { SurveyListing } from './types';
+
+const id = '11111111-1111-4111-8111-111111111111';
+const listing = (over: Partial<SurveyListing>): SurveyListing => ({
+  storeMenuId: 1,
+  menuId: 1,
+  active: true,
+  hiddenReason: null,
+  lastVerifiedAt: null,
+  ...over,
+});
+
+describe('needsEvidence', () => {
+  it('새 판매처와 종료한 판매처를 되살릴 때만 근거가 필요하다', () => {
+    expect(needsEvidence(undefined, 'FOUND')).toBe(true);
+    expect(needsEvidence(listing({ active: false }), 'FOUND')).toBe(true);
+    expect(needsEvidence(listing({}), 'FOUND')).toBe(false);
+    expect(needsEvidence(listing({ hiddenReason: 'STALE' }), 'FOUND')).toBe(false);
+    expect(needsEvidence(undefined, 'NOT_FOUND')).toBe(false);
+  });
+});
+
+describe('buildSubmission', () => {
+  it('판정이 없으면 거부한다', () => {
+    expect(buildSubmission(id, {}, [])).toEqual({ ok: false, message: '판정을 하나 이상 고르세요' });
+  });
+
+  it('새 판매처는 근거 종류가 필요하다', () => {
+    expect(buildSubmission(id, { 1: { result: 'FOUND' } }, [])).toEqual({
+      ok: false,
+      message: '새 판매처는 근거 종류를 골라야 합니다',
+    });
+  });
+
+  it('공개 게시물은 링크와 게시일이 필요하다', () => {
+    expect(
+      buildSubmission(id, { 1: { result: 'FOUND', sourceType: 'PUBLIC_POST', sourceUrl: 'https://x' } }, []),
+    ).toEqual({ ok: false, message: '공개 게시물은 링크와 게시일이 필요합니다' });
+  });
+
+  it('공개 게시물 근거를 KST 자정으로 보낸다', () => {
+    const r = buildSubmission(
+      id,
+      {
+        1: {
+          result: 'FOUND',
+          sourceType: 'PUBLIC_POST',
+          sourceUrl: 'https://a',
+          sourcePublishedOn: '2026-12-20',
+        },
+      },
+      [],
+    );
+    expect(r).toEqual({
+      ok: true,
+      body: {
+        sessionId: id,
+        entries: [
+          {
+            menuId: 1,
+            result: 'FOUND',
+            sourceType: 'PUBLIC_POST',
+            sourceUrl: 'https://a',
+            sourcePublishedAt: '2026-12-20T00:00:00+09:00',
+          },
+        ],
+      },
+    });
+  });
+
+  it('방문과 제보는 링크와 날짜 없이 보낸다', () => {
+    const r = buildSubmission(id, { 1: { result: 'FOUND', sourceType: 'VISIT', sourceUrl: 'https://stale' } }, []);
+    expect(r).toEqual({
+      ok: true,
+      body: { sessionId: id, entries: [{ menuId: 1, result: 'FOUND', sourceType: 'VISIT' }] },
+    });
+  });
+
+  it('근거가 필요 없는 판정에는 근거 필드를 보내지 않는다', () => {
+    const r = buildSubmission(id, { 1: { result: 'NOT_FOUND' }, 2: { result: 'ENDED', sourceType: 'VISIT' } }, []);
+    expect(r).toEqual({
+      ok: true,
+      body: {
+        sessionId: id,
+        entries: [
+          { menuId: 1, result: 'NOT_FOUND' },
+          { menuId: 2, result: 'ENDED' },
+        ],
+      },
+    });
+  });
+
+  it('이미 판매처가 있는 FOUND는 근거 없이도 보낸다', () => {
+    const r = buildSubmission(id, { 1: { result: 'FOUND' } }, [listing({})]);
+    expect(r).toEqual({ ok: true, body: { sessionId: id, entries: [{ menuId: 1, result: 'FOUND' }] } });
+  });
+});
+
+describe('checkedLabel', () => {
+  const now = new Date('2026-12-21T05:00:00Z');
+  it('한국 날짜 기준으로 표시한다', () => {
+    expect(checkedLabel(null, now)).toBe('미조사');
+    expect(checkedLabel('2026-12-21T01:00:00Z', now)).toBe('오늘');
+    expect(checkedLabel('2026-12-20T14:00:00Z', now)).toBe('어제');
+    expect(checkedLabel('2026-12-13T05:00:00Z', now)).toBe('8일 전');
+  });
+});

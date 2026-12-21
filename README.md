@@ -41,10 +41,10 @@ npm ci && npm run build && npm run start
 ```bash
 npm test
 npm run lint
-set -a; source .env; set +a; ./scripts/smoke.sh   # 백엔드와 프런트엔드가 모두 떠 있는 상태에서 전체 흐름 13단계 확인
+set -a; source .env; set +a; ./scripts/smoke.sh   # 백엔드와 프런트엔드가 모두 떠 있는 상태에서 전체 흐름 19단계 확인
 ```
 
-스모크 스크립트는 3000번 포트만 호출하고 마지막에 `SMOKE OK`를 출력한다. 실행할 때마다 `스모크-<타임스탬프>` 메뉴를 하나 만들고, 이 메뉴는 TRENDING 상태로 DB에 남는다(지금은 정리하지 않는다).
+스모크 스크립트는 3000번 포트만 호출하고 마지막에 `SMOKE OK`를 출력한다. 실행할 때마다 `스모크-<타임스탬프>` 메뉴를 하나 만들고, 이 메뉴는 TRENDING 상태로 DB에 남는다. 같은 이름의 상권 하나와 개인 매장(INDEPENDENT) 하나도 만들고, 그 매장에 `FOUND` 조사 기록과 판매 관계가 남는다(지금은 정리하지 않는다).
 
 ## 캐시와 재생성
 
