@@ -88,3 +88,24 @@ export function checkedLabel(iso: string | null, now: Date): string {
   if (days === 1) return '어제';
   return `${days}일 전`;
 }
+
+export type SaveResponse = { alreadyRecorded: boolean; recorded: number };
+
+// 같은 조사 번호로 다시 보내면 서버는 앞서 저장한 내용을 두고 새 내용은 버린다.
+export function saveNotice(response: SaveResponse | undefined): string | null {
+  return response?.alreadyRecorded
+    ? '이전에 보낸 조사가 이미 저장되어 있어 이번 내용은 반영되지 않았습니다. 표에서 결과를 확인하세요.'
+    : null;
+}
+
+export function hideAction(listing: SurveyListing): 'HIDE' | 'UNHIDE' {
+  return listing.hiddenReason !== null ? 'UNHIDE' : 'HIDE';
+}
+
+export function listingLabel(listing: SurveyListing): string {
+  const parts: string[] = [];
+  if (!listing.active) parts.push('판매 종료');
+  if (listing.hiddenReason === 'STALE') parts.push('숨김(근거 미발견)');
+  if (listing.hiddenReason === 'ADMIN') parts.push('숨김(운영자)');
+  return parts.join(', ');
+}

@@ -32,7 +32,7 @@ export type CheckResult = 'FOUND' | 'NOT_FOUND' | 'ENDED' | 'INCONCLUSIVE';
 export type SourceType = 'PUBLIC_POST' | 'OWNER_SUBMISSION' | 'VISIT';
 export type HiddenReason = 'STALE' | 'ADMIN';
 export type SurveyListing = {
-  storeMenuId: number;
+  storeMenuId: string;
   menuId: number;
   active: boolean;
   hiddenReason: HiddenReason | null;

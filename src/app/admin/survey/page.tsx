@@ -2,29 +2,33 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { buildSubmission, checkedLabel, RESULT_LABELS, type Draft, type DraftEntry } from '@/lib/surveyDraft';
+import {
+  buildSubmission,
+  checkedLabel,
+  hideAction,
+  listingLabel,
+  RESULT_LABELS,
+  saveNotice,
+  type Draft,
+  type DraftEntry,
+  type SaveResponse,
+} from '@/lib/surveyDraft';
 import type { Area, SurveyData, SurveyListing } from '@/lib/types';
 import SurveyEditor from './SurveyEditor';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
-
-function cellStatus(listing: SurveyListing | undefined): string | null {
-  if (!listing) return null;
-  if (listing.hiddenReason === 'STALE') return '숨김(근거 미발견)';
-  if (listing.hiddenReason === 'ADMIN') return '숨김(운영자)';
-  return listing.active ? null : '종료';
-}
 
 export default function AdminSurveyPage() {
   const [areas, setAreas] = useState<Area[]>([]);
   const [areaId, setAreaId] = useState('');
   const [data, setData] = useState<SurveyData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>({});
   const [sessionId, setSessionId] = useState('');
   const [saving, setSaving] = useState(false);
-  const [hidingIds, setHidingIds] = useState<ReadonlySet<number>>(new Set());
+  const [hidingIds, setHidingIds] = useState<ReadonlySet<string>>(new Set());
   const loadSeq = useRef(0);
   const areaRef = useRef('');
 
@@ -75,6 +79,7 @@ export default function AdminSurveyPage() {
   async function save(storeId: string) {
     if (saving || !data) return;
     setError(null);
+    setNotice(null);
     const store = data.stores.find((s) => s.id === storeId);
     const built = buildSubmission(sessionId, draft, store?.listings ?? []);
     if (!built.ok) {
@@ -82,14 +87,19 @@ export default function AdminSurveyPage() {
       return;
     }
     setSaving(true);
+    let response: SaveResponse | undefined;
     try {
-      await adminFetch(`/api/admin/stores/${storeId}/checks`, { method: 'POST', body: built.body });
+      response = await adminFetch<SaveResponse>(`/api/admin/stores/${storeId}/checks`, {
+        method: 'POST',
+        body: built.body,
+      });
     } catch (err) {
       // 실패해도 펼친 행, 초안, sessionId를 그대로 둔다(재시도는 같은 sessionId).
       setError(message(err));
       setSaving(false);
       return;
     }
+    setNotice(saveNotice(response));
     closeRow();
     setSaving(false);
     await load();
@@ -102,7 +112,7 @@ export default function AdminSurveyPage() {
     try {
       await adminFetch(`/api/admin/store-menus/${listing.storeMenuId}/hidden`, {
         method: 'PATCH',
-        body: { hidden: listing.hiddenReason !== 'ADMIN' },
+        body: { hidden: hideAction(listing) === 'HIDE' },
       });
       await load();
     } catch (err) {
@@ -123,6 +133,7 @@ export default function AdminSurveyPage() {
     <main>
       <h1>통합 조사</h1>
       {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
       <label>
         상권{' '}
         <select value={areaId} onChange={(e) => {
@@ -173,21 +184,22 @@ export default function AdminSurveyPage() {
                   {menus.map((m) => {
                     const res = s.results[String(m.id)];
                     const listing = s.listings.find((l) => l.menuId === m.id);
-                    const status = cellStatus(listing);
+                    const status = listing ? listingLabel(listing) : '';
+                    const action = listing ? (hideAction(listing) === 'HIDE' ? '내리기' : '다시 올리기') : '';
                     return (
                       <td key={m.id}>
                         {res ? RESULT_LABELS[res.result] : '미조사'}
-                        {status && <> ({status})</>}
-                        {listing && (listing.hiddenReason === 'ADMIN' || (listing.active && !listing.hiddenReason)) && (
+                        {status && <> {status}</>}
+                        {listing && (
                           <>
                             {' '}
                             <button
                               type="button"
                               disabled={hidingIds.has(listing.storeMenuId)}
                               onClick={() => toggleHidden(listing)}
-                              aria-label={`${s.name} ${m.name} ${listing.hiddenReason === 'ADMIN' ? '다시 올리기' : '내리기'}`}
+                              aria-label={`${s.name} ${m.name} ${action}`}
                             >
-                              {listing.hiddenReason === 'ADMIN' ? '다시 올리기' : '내리기'}
+                              {action}
                             </button>
                           </>
                         )}
