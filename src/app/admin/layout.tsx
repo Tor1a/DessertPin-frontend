@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import AdminNav from './AdminNav';
 
 export const metadata: Metadata = {
   title: '디저트핀 관리자',
@@ -6,5 +7,10 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: LayoutProps<'/admin'>) {
-  return <>{children}</>;
+  return (
+    <>
+      <AdminNav />
+      {children}
+    </>
+  );
 }

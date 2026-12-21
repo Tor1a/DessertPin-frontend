@@ -13,6 +13,7 @@ trap 'rm -f "$JAR" "$BODY"' EXIT
 
 TS="$(date +%s)"
 NAME="스모크-$TS"
+STORE_NAME="스모크매장-$TS"
 SLUG="smoke-$TS"
 STEP=""
 
@@ -104,7 +105,47 @@ STEP="12 비밀키 없는 /internal/revalidate"
 http POST /internal/revalidate -H 'Content-Type: application/json' --data-binary '{"paths":["/"]}'
 expect_status 401; ok
 
-STEP="13 로그아웃 뒤 me"
+STEP="13 상권 등록"
+http POST /api/admin/areas -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
+  --data-binary "{\"slug\":\"$SLUG\",\"name\":\"$NAME\",\"centerLat\":37.5,\"centerLng\":127.0}"
+expect_status 201
+AREA_ID="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$BODY" | head -n 1)"
+[ -n "$AREA_ID" ] || fail "응답에서 상권 id를 찾지 못했습니다: $(head -c 300 "$BODY")"; ok
+
+STEP="14 매장 등록"
+http POST /api/admin/stores -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
+  --data-binary "{\"name\":\"$STORE_NAME\",\"address\":\"서울 스모크로 $TS\",\"lat\":37.5,\"lng\":127.0,\"areaIds\":[$AREA_ID]}"
+expect_status 201
+STORE_ID="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\{0,1\}\([0-9A-Za-z-][0-9A-Za-z-]*\)"\{0,1\}.*/\1/p' "$BODY" | head -n 1)"
+[ -n "$STORE_ID" ] || fail "응답에서 매장 id를 찾지 못했습니다: $(head -c 300 "$BODY")"; ok
+
+STEP="15 매장을 INDEPENDENT로 변경"
+http PATCH "/api/admin/stores/$STORE_ID" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
+  --data-binary '{"storeType":"INDEPENDENT"}'
+expect_status 200; ok
+
+SESSION_ID="$(uuidgen | tr 'A-Z' 'a-z')"
+CHECK_BODY="{\"sessionId\":\"$SESSION_ID\",\"entries\":[{\"menuId\":$ID,\"result\":\"FOUND\",\"sourceType\":\"VISIT\"}]}"
+
+STEP="16 조사 저장"
+http POST "/api/admin/stores/$STORE_ID/checks" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
+  --data-binary "$CHECK_BODY"
+expect_status 200
+grep -q '"alreadyRecorded":false' "$BODY" || fail "alreadyRecorded:false가 아님: $(head -c 300 "$BODY")"; ok
+
+STEP="17 같은 조사 재전송"
+http POST "/api/admin/stores/$STORE_ID/checks" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
+  --data-binary "$CHECK_BODY"
+expect_status 200
+grep -q '"alreadyRecorded":true' "$BODY" || fail "alreadyRecorded:true가 아님: $(head -c 300 "$BODY")"; ok
+
+STEP="18 조사 표에 결과 반영"
+http GET "/api/admin/survey?areaId=$AREA_ID"
+expect_status 200
+grep -q "\"name\":\"$STORE_NAME\"" "$BODY" || fail "조사 표에 매장이 없음: $(head -c 300 "$BODY")"
+grep -q '"result":"FOUND"' "$BODY" || fail "조사 표에 FOUND가 없음: $(head -c 300 "$BODY")"; ok
+
+STEP="19 로그아웃 뒤 me"
 http POST /api/admin/logout -H "X-XSRF-TOKEN: $(xsrf)"
 case "$STATUS" in 2??) ;; *) fail "로그아웃 상태 코드 $STATUS" ;; esac
 http GET /api/admin/me

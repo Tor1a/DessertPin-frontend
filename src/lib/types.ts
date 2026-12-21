@@ -8,3 +8,47 @@ export type AdminMenu = {
   detectedAt: string | null;
   trendingAt: string | null;
 };
+
+export type StoreType = 'UNKNOWN' | 'INDEPENDENT' | 'CHAIN' | 'CONVENIENCE';
+export type CheckTier = 'FREQUENT' | 'WEEKLY' | 'MONTHLY';
+export type StoreStatus = 'ACTIVE' | 'TEMP_CLOSED' | 'CLOSED';
+export type Area = { id: number; slug: string; name: string; centerLat: number; centerLng: number };
+export type AdminStore = {
+  id: string;
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  instagramHandle: string | null;
+  storeType: StoreType;
+  checkTier: CheckTier;
+  status: StoreStatus;
+  published: boolean;
+  lastCheckedAt: string | null;
+  areaIds: number[];
+};
+
+export type CheckResult = 'FOUND' | 'NOT_FOUND' | 'ENDED' | 'INCONCLUSIVE';
+export type SourceType = 'PUBLIC_POST' | 'OWNER_SUBMISSION' | 'VISIT';
+export type HiddenReason = 'STALE' | 'ADMIN';
+export type SurveyListing = {
+  storeMenuId: string;
+  menuId: number;
+  active: boolean;
+  hiddenReason: HiddenReason | null;
+  lastVerifiedAt: string | null;
+};
+export type SurveyStore = {
+  id: string;
+  name: string;
+  instagramHandle: string | null;
+  checkTier: CheckTier;
+  lastCheckedAt: string | null;
+  dueAt: string | null;
+  results: Record<string, { result: CheckResult; checkedAt: string }>;
+  listings: SurveyListing[];
+};
+export type SurveyData = {
+  menus: { id: number; name: string; status: MenuStatus }[];
+  stores: SurveyStore[];
+};
