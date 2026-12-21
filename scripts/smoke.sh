@@ -13,6 +13,7 @@ trap 'rm -f "$JAR" "$BODY"' EXIT
 
 TS="$(date +%s)"
 NAME="스모크-$TS"
+STORE_NAME="스모크매장-$TS"
 SLUG="smoke-$TS"
 STEP=""
 
@@ -113,7 +114,7 @@ AREA_ID="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$BO
 
 STEP="14 매장 등록"
 http POST /api/admin/stores -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
-  --data-binary "{\"name\":\"$NAME\",\"address\":\"서울 스모크로 $TS\",\"lat\":37.5,\"lng\":127.0,\"areaIds\":[$AREA_ID]}"
+  --data-binary "{\"name\":\"$STORE_NAME\",\"address\":\"서울 스모크로 $TS\",\"lat\":37.5,\"lng\":127.0,\"areaIds\":[$AREA_ID]}"
 expect_status 201
 STORE_ID="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\{0,1\}\([0-9A-Za-z-][0-9A-Za-z-]*\)"\{0,1\}.*/\1/p' "$BODY" | head -n 1)"
 [ -n "$STORE_ID" ] || fail "응답에서 매장 id를 찾지 못했습니다: $(head -c 300 "$BODY")"; ok
@@ -141,7 +142,7 @@ grep -q '"alreadyRecorded":true' "$BODY" || fail "alreadyRecorded:true가 아님
 STEP="18 조사 표에 결과 반영"
 http GET "/api/admin/survey?areaId=$AREA_ID"
 expect_status 200
-grep -q "$NAME" "$BODY" || fail "조사 표에 매장이 없음: $(head -c 300 "$BODY")"
+grep -q "\"name\":\"$STORE_NAME\"" "$BODY" || fail "조사 표에 매장이 없음: $(head -c 300 "$BODY")"
 grep -q '"result":"FOUND"' "$BODY" || fail "조사 표에 FOUND가 없음: $(head -c 300 "$BODY")"; ok
 
 STEP="19 로그아웃 뒤 me"

@@ -26,26 +26,13 @@ export default function AdminSurveyPage() {
   const [saving, setSaving] = useState(false);
   const [hidingIds, setHidingIds] = useState<ReadonlySet<number>>(new Set());
   const loadSeq = useRef(0);
+  const areaRef = useRef('');
 
-  const load = useCallback(async (area: string) => {
+  // 어느 시점의 재조회든 현재 상권 필터를 쓴다(필터는 ref에서 읽는다).
+  const load = useCallback(() => {
     const seq = ++loadSeq.current;
-    try {
-      const next = await adminFetch<SurveyData>(`/api/admin/survey${area ? `?areaId=${encodeURIComponent(area)}` : ''}`);
-      if (seq === loadSeq.current) setData(next);
-      return true;
-    } catch (err) {
-      if (seq === loadSeq.current) setError(message(err));
-      return false;
-    }
-  }, []);
-
-  useEffect(() => {
-    adminFetch<Area[]>('/api/admin/areas').then(setAreas, (err) => setError(message(err)));
-  }, []);
-
-  useEffect(() => {
-    const seq = ++loadSeq.current;
-    adminFetch<SurveyData>(`/api/admin/survey${areaId ? `?areaId=${encodeURIComponent(areaId)}` : ''}`).then(
+    const area = areaRef.current;
+    return adminFetch<SurveyData>(`/api/admin/survey${area ? `?areaId=${encodeURIComponent(area)}` : ''}`).then(
       (next) => {
         if (seq === loadSeq.current) setData(next);
       },
@@ -53,7 +40,15 @@ export default function AdminSurveyPage() {
         if (seq === loadSeq.current) setError(message(err));
       },
     );
-  }, [areaId]);
+  }, []);
+
+  useEffect(() => {
+    adminFetch<Area[]>('/api/admin/areas').then(setAreas, (err) => setError(message(err)));
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [areaId, load]);
 
   function closeRow() {
     setOpenId(null);
@@ -97,7 +92,7 @@ export default function AdminSurveyPage() {
     }
     closeRow();
     setSaving(false);
-    await load(areaId);
+    await load();
   }
 
   async function toggleHidden(listing: SurveyListing) {
@@ -109,7 +104,7 @@ export default function AdminSurveyPage() {
         method: 'PATCH',
         body: { hidden: listing.hiddenReason !== 'ADMIN' },
       });
-      await load(areaId);
+      await load();
     } catch (err) {
       setError(message(err));
     } finally {
@@ -132,6 +127,7 @@ export default function AdminSurveyPage() {
         상권{' '}
         <select value={areaId} onChange={(e) => {
             closeRow();
+            areaRef.current = e.target.value;
             setAreaId(e.target.value);
           }} disabled={saving}>
           <option value="">전체</option>
@@ -202,7 +198,7 @@ export default function AdminSurveyPage() {
                   <td>
                     <button
                       type="button"
-                      disabled={saving || openId === s.id}
+                      disabled={saving || openId !== null}
                       aria-label={`${s.name} 조사`}
                       onClick={() => openRow(s.id)}
                     >

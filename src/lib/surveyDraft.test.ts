@@ -40,6 +40,21 @@ describe('buildSubmission', () => {
     ).toEqual({ ok: false, message: '공개 게시물은 링크와 게시일이 필요합니다' });
   });
 
+  it('공개 게시물 링크는 http(s)로 시작해야 한다', () => {
+    const bad = buildSubmission(
+      id,
+      { 1: { result: 'FOUND', sourceType: 'PUBLIC_POST', sourceUrl: 'ftp://a', sourcePublishedOn: '2026-12-20' } },
+      [],
+    );
+    expect(bad).toEqual({ ok: false, message: '링크는 http:// 또는 https://로 시작해야 합니다' });
+    const upper = buildSubmission(
+      id,
+      { 1: { result: 'FOUND', sourceType: 'PUBLIC_POST', sourceUrl: 'HTTPS://a', sourcePublishedOn: '2026-12-20' } },
+      [],
+    );
+    expect(upper.ok).toBe(true);
+  });
+
   it('공개 게시물 근거를 KST 자정으로 보낸다', () => {
     const r = buildSubmission(
       id,

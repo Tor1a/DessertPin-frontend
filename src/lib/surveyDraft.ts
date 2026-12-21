@@ -54,6 +54,9 @@ export function buildSubmission(
     if (!url || !on || !DATE_ONLY.test(on)) {
       return { ok: false, message: '공개 게시물은 링크와 게시일이 필요합니다' };
     }
+    if (!/^https?:\/\//i.test(url)) {
+      return { ok: false, message: '링크는 http:// 또는 https://로 시작해야 합니다' };
+    }
     entries.push({
       menuId,
       result: d.result,
