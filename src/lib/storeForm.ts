@@ -1,3 +1,5 @@
+import type { AdminStore } from './types';
+
 const HANDLE = /^[A-Za-z0-9._]{1,30}$/;
 const PROFILE_URL = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([^/?#]+)/i;
 // 계정이 아니라 게시물·탐색 화면을 가리키는 첫 경로
@@ -56,6 +58,40 @@ export function parseStoreForm(
     value.instagramHandle = handle;
   }
   return { ok: true, value };
+}
+
+export type StoreEditPatch = {
+  name?: string;
+  address?: string;
+  lat?: number;
+  lng?: number;
+  instagramHandle?: string;
+  areaIds?: number[];
+};
+
+// 바뀐 필드만 담은 PATCH 본문을 만든다.
+export function buildStorePatch(
+  original: AdminStore,
+  form: StoreFormInput,
+): { ok: true; patch: StoreEditPatch } | { ok: false; message: string } {
+  const parsed = parseStoreForm(form);
+  if (!parsed.ok) return parsed;
+  const v = parsed.value;
+  const patch: StoreEditPatch = {};
+  if (v.name !== original.name.trim()) patch.name = v.name;
+  if (v.address !== original.address.trim()) patch.address = v.address;
+  if (v.lat !== original.lat) patch.lat = v.lat;
+  if (v.lng !== original.lng) patch.lng = v.lng;
+  if (v.instagramHandle === undefined) {
+    if (original.instagramHandle) patch.instagramHandle = '';
+  } else if (v.instagramHandle !== original.instagramHandle) {
+    patch.instagramHandle = v.instagramHandle;
+  }
+  const before = new Set(original.areaIds);
+  const after = new Set(v.areaIds);
+  if (before.size !== after.size || [...after].some((id) => !before.has(id))) patch.areaIds = [...after];
+  if (Object.keys(patch).length === 0) return { ok: false, message: '바뀐 내용이 없습니다' };
+  return { ok: true, patch };
 }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;

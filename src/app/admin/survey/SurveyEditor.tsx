@@ -1,7 +1,16 @@
-import { needsEvidence, RESULT_LABELS, SOURCE_LABELS, type Draft, type DraftEntry } from '@/lib/surveyDraft';
-import type { CheckResult, SourceType, SurveyData, SurveyStore } from '@/lib/types';
+import {
+  foundEntry,
+  needsEvidence,
+  PURCHASE_MODE_LABELS,
+  RESULT_LABELS,
+  SOURCE_LABELS,
+  type Draft,
+  type DraftEntry,
+} from '@/lib/surveyDraft';
+import type { CheckResult, PurchaseMode, SourceType, SurveyData, SurveyStore } from '@/lib/types';
 
 const RESULTS: CheckResult[] = ['FOUND', 'NOT_FOUND', 'ENDED', 'INCONCLUSIVE'];
+const PURCHASE_MODES = Object.keys(PURCHASE_MODE_LABELS) as PurchaseMode[];
 const SOURCES: SourceType[] = ['PUBLIC_POST', 'OWNER_SUBMISSION', 'VISIT'];
 
 type Props = {
@@ -36,7 +45,12 @@ export default function SurveyEditor({ store, menus, draft, saving, onChange, on
                   key={r}
                   type="button"
                   aria-pressed={entry?.result === r}
-                  onClick={() => onChange(menu.id, entry?.result === r ? null : { ...entry, result: r })}
+                  onClick={() =>
+                    onChange(
+                      menu.id,
+                      entry?.result === r ? null : r === 'FOUND' ? { ...entry, ...foundEntry(listing) } : { ...entry, result: r },
+                    )
+                  }
                 >
                   {RESULT_LABELS[r]}
                 </button>
@@ -81,6 +95,32 @@ export default function SurveyEditor({ store, menus, draft, saving, onChange, on
                       </label>
                     </>
                   )}
+                </>
+              )}
+              {entry?.result === 'FOUND' && (
+                <>
+                  {' '}
+                  <label>
+                    {menu.name} 구매 방식{' '}
+                    <select
+                      value={entry.purchaseMode ?? 'UNKNOWN'}
+                      onChange={(e) => onChange(menu.id, { ...entry, purchaseMode: e.target.value as PurchaseMode })}
+                    >
+                      {PURCHASE_MODES.map((m) => (
+                        <option key={m} value={m}>
+                          {PURCHASE_MODE_LABELS[m]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>{' '}
+                  <label>
+                    {menu.name} 판매 조건{' '}
+                    <input
+                      value={entry.saleNote ?? ''}
+                      placeholder="금·토만"
+                      onChange={(e) => onChange(menu.id, { ...entry, saleNote: e.target.value })}
+                    />
+                  </label>
                 </>
               )}
             </div>

@@ -1,10 +1,12 @@
-import type { CheckResult, SourceType, SurveyListing } from './types';
+import type { CheckResult, PurchaseMode, SourceType, SurveyListing } from './types';
 
 export type DraftEntry = {
   result: CheckResult;
   sourceType?: SourceType;
   sourceUrl?: string;
   sourcePublishedOn?: string; // YYYY-MM-DD (한국 날짜)
+  purchaseMode?: PurchaseMode;
+  saleNote?: string;
 };
 export type Draft = Record<number, DraftEntry>; // menuId → 판정
 
@@ -20,6 +22,20 @@ export const SOURCE_LABELS: Record<SourceType, string> = {
   OWNER_SUBMISSION: '업주 제보',
   VISIT: '방문 확인',
 };
+
+export const PURCHASE_MODE_LABELS: Record<PurchaseMode, string> = {
+  UNKNOWN: '확인 안 됨',
+  WALK_IN: '방문 구매',
+  RESERVATION: '예약 전용',
+  DELIVERY_ONLY: '택배 전용',
+};
+
+const SALE_NOTE_MAX = 500;
+
+// [판매 확인]을 누를 때의 초안: 현재 값을 미리 채운다.
+export function foundEntry(listing: SurveyListing | undefined): DraftEntry {
+  return { result: 'FOUND', purchaseMode: listing?.purchaseMode ?? 'UNKNOWN', saleNote: listing?.saleNote ?? '' };
+}
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -40,13 +56,19 @@ export function buildSubmission(
   for (const [key, d] of picked) {
     const menuId = Number(key);
     const listing = listings.find((l) => l.menuId === menuId);
+    let condition: { purchaseMode: PurchaseMode; saleNote: string } | object = {};
+    if (d.result === 'FOUND') {
+      const saleNote = (d.saleNote ?? '').trim();
+      if (saleNote.length > SALE_NOTE_MAX) return { ok: false, message: '판매 조건은 500자 이하여야 합니다' };
+      condition = { purchaseMode: d.purchaseMode ?? 'UNKNOWN', saleNote };
+    }
     if (!needsEvidence(listing, d.result)) {
-      entries.push({ menuId, result: d.result });
+      entries.push({ menuId, result: d.result, ...condition });
       continue;
     }
     if (!d.sourceType) return { ok: false, message: '새 판매처는 근거 종류를 골라야 합니다' };
     if (d.sourceType !== 'PUBLIC_POST') {
-      entries.push({ menuId, result: d.result, sourceType: d.sourceType });
+      entries.push({ menuId, result: d.result, sourceType: d.sourceType, ...condition });
       continue;
     }
     const url = d.sourceUrl?.trim();
@@ -63,6 +85,7 @@ export function buildSubmission(
       sourceType: d.sourceType,
       sourceUrl: url,
       sourcePublishedAt: `${on}T00:00:00+09:00`,
+      ...condition,
     });
   }
   return { ok: true, body: { sessionId, entries } };
@@ -108,4 +131,12 @@ export function listingLabel(listing: SurveyListing): string {
   if (listing.hiddenReason === 'STALE') parts.push('숨김(근거 미발견)');
   if (listing.hiddenReason === 'ADMIN') parts.push('숨김(운영자)');
   return parts.join(', ');
+}
+
+// 확인되지 않은 구매 방식은 보여주지 않는다.
+export function conditionLabel(listing: SurveyListing): string {
+  const parts: string[] = [];
+  if (listing.purchaseMode !== 'UNKNOWN') parts.push(PURCHASE_MODE_LABELS[listing.purchaseMode]);
+  if (listing.saleNote) parts.push(listing.saleNote);
+  return parts.join(' · ');
 }
