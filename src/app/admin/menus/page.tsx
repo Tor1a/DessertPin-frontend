@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
+import { trendingLimitWarning } from '@/lib/menuDetail';
 import { NEXT_STATUSES } from '@/lib/menuTransitions';
 import type { AdminMenu, MenuStatus } from '@/lib/types';
 
@@ -13,6 +15,7 @@ export default function AdminMenusPage() {
   const [menus, setMenus] = useState<AdminMenu[]>([]);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
+  const [showArchived, setShowArchived] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
@@ -59,6 +62,9 @@ export default function AdminMenusPage() {
     }
   }
 
+  const trendingWarning = trendingLimitWarning(menus.filter((m) => m.status === 'TRENDING').length);
+  const visible = showArchived ? menus : menus.filter((m) => m.status !== 'ARCHIVED');
+
   return (
     <main>
       <h1>메뉴 관리</h1>
@@ -78,6 +84,12 @@ export default function AdminMenusPage() {
         <button type="submit">등록</button>
       </form>
 
+      {trendingWarning && <p>{trendingWarning}</p>}
+      <label>
+        <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> 보관된 메뉴
+        보기
+      </label>
+
       <table>
         <thead>
           <tr>
@@ -88,9 +100,11 @@ export default function AdminMenusPage() {
           </tr>
         </thead>
         <tbody>
-          {menus.map((m) => (
+          {visible.map((m) => (
             <tr key={m.id}>
-              <td>{m.name}</td>
+              <td>
+                <Link href={`/admin/menus/${m.id}`}>{m.name}</Link>
+              </td>
               <td>{m.slug}</td>
               <td>{m.status}</td>
               <td>
