@@ -1,6 +1,7 @@
 import type { MenuTrend } from './types';
 
-const ratioText = (ratio: number) => `${ratio.toFixed(1)}배`;
+// 소수 첫째 자리까지 버림: 1.96을 "2.0배"로 올려 2.0 기준과 어긋나 보이지 않게 한다.
+const ratioText = (ratio: number) => `${(Math.floor(ratio * 10 + 1e-9) / 10).toFixed(1)}배`;
 
 export function riseLabel(t: Pick<MenuTrend, 'recentAvg' | 'baselineAvg' | 'riseRatio' | 'rising'>): string {
   if (t.rising) {

@@ -11,7 +11,11 @@ describe('riseLabel', () => {
     );
   });
   it('급상승이 아니면 변화 없음과 배수', () => {
-    expect(riseLabel({ recentAvg: 12.6, baselineAvg: 10, riseRatio: 1.26, rising: false })).toBe('변화 없음 (1.3배)');
+    expect(riseLabel({ recentAvg: 12.6, baselineAvg: 10, riseRatio: 1.26, rising: false })).toBe('변화 없음 (1.2배)');
+  });
+  it('2.0 임계값 아래는 올림하지 않고 버린다', () => {
+    expect(riseLabel({ recentAvg: 19.6, baselineAvg: 10, riseRatio: 1.96, rising: false })).toBe('변화 없음 (1.9배)');
+    expect(riseLabel({ recentAvg: 20, baselineAvg: 10, riseRatio: 2.0, rising: true })).toBe('급상승 (2.0배)');
   });
   it('둘 다 0이면 검색 없음', () => {
     expect(riseLabel({ recentAvg: 0, baselineAvg: 0, riseRatio: null, rising: false })).toBe('검색 없음');
