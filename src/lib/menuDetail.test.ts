@@ -23,6 +23,7 @@ const detail = (over: Partial<AdminMenuDetail>): AdminMenuDetail => ({
   signals: [],
   qualifiedSignalTypes: [],
   promotable: false,
+  trend: null,
   ...over,
 });
 

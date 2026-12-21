@@ -9,6 +9,7 @@ import { NEXT_STATUSES } from '@/lib/menuTransitions';
 import type { AdminMenuDetail, MenuStatus } from '@/lib/types';
 import SignalsSection from './SignalsSection';
 import TermsSection from './TermsSection';
+import TrendSection from './TrendSection';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
 
@@ -143,6 +144,7 @@ export default function AdminMenuDetailPage() {
           </section>
 
           <TermsSection menuId={detail.id} terms={detail.terms} onChanged={onChanged} onError={setError} />
+          <TrendSection menuId={detail.id} trend={detail.trend} onChanged={onChanged} onError={setError} />
           <SignalsSection menuId={detail.id} signals={detail.signals} onChanged={onChanged} onError={setError} />
 
           {isDeletable(detail.status) && (

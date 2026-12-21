@@ -80,4 +80,19 @@ export type AdminMenuDetail = {
   signals: MenuSignal[];
   qualifiedSignalTypes: SignalType[];
   promotable: boolean;
+  trend: MenuTrend | null;
+};
+
+export type MenuTrend = {
+  source: string;
+  fetchedAt: string;
+  startDate: string;
+  endDate: string;
+  recentAvg: number;
+  baselineAvg: number;
+  riseRatio: number | null;
+  rising: boolean;
+  weeklyAverages: number[];
+  keywords: string[];
+  signalRecorded: boolean;
 };
