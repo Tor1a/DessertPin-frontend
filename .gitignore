@@ -32,6 +32,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# 문서: README만 올린다.
+*.md
+!README.md
 
 # vercel
 .vercel
