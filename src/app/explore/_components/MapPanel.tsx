@@ -295,7 +295,9 @@ export function MapPanel({
             type="button"
             onClick={() => zoomTo(2.2, { x: c.x, y: c.y })}
             aria-label={`매장 ${c.ids.length}곳 묶음, 눌러서 확대`}
-            className="absolute z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink font-bold text-white tabular-nums shadow-float ring-4 ring-ink/15 transition-transform duration-150 hover:scale-110"
+            className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink font-bold text-white tabular-nums shadow-float transition-[transform,box-shadow] duration-150 hover:scale-110 ${
+              hoveredId && c.ids.includes(hoveredId) ? 'z-30 scale-110 ring-4 ring-coral' : 'z-20 ring-4 ring-ink/15'
+            }`}
             style={{ left: c.x, top: c.y, width: 36 + Math.min(c.ids.length, 8) * 2, height: 36 + Math.min(c.ids.length, 8) * 2 }}
           >
             {c.ids.length}
@@ -373,19 +375,26 @@ export function MapPanel({
 
       {/* 범례: 색에만 기대지 않도록 모양·글자로도 구분 */}
       <div
-        className="absolute left-3 z-30 hidden items-center gap-3 rounded-chip bg-surface/95 px-3 py-1.5 text-micro text-ink-2 shadow-card ring-1 ring-line sm:flex"
+        className="absolute left-3 z-30 hidden items-center gap-3.5 rounded-control bg-surface px-3 py-2 text-caption font-semibold text-ink shadow-float ring-1 ring-line-strong sm:flex"
         style={{ bottom: bottomInset + 16 }}
       >
+        <span className="text-micro font-bold text-ink-2">핀 = 대표 메뉴 가격</span>
+        <span className="h-4 w-px bg-line-strong" aria-hidden="true" />
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-coral" aria-hidden="true" />
+          <span className="inline-flex h-6 items-center gap-1 rounded-chip border border-line-strong bg-surface px-2 text-micro font-bold text-ink tabular-nums" aria-hidden="true">
+            <span className="size-1.5 rounded-full bg-coral" />
+            6,800원
+          </span>
           판매중
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2 rounded-full border border-dashed border-ink-3" aria-hidden="true" />
+          <span className="inline-flex h-6 items-center rounded-chip border border-dashed border-ink-3 bg-surface px-2 text-micro font-bold text-ink-3 line-through decoration-2 decoration-ink-3/70 tabular-nums" aria-hidden="true">
+            4,500원
+          </span>
           품절
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="grid size-4 place-items-center rounded-full bg-ink text-[9px] font-bold text-white" aria-hidden="true">
+          <span className="grid size-6 place-items-center rounded-full bg-ink text-micro font-bold text-white" aria-hidden="true">
             3
           </span>
           매장 묶음
@@ -419,8 +428,8 @@ function PricePin({
       : state === 'hover'
         ? 'bg-ink text-white border-ink'
         : soldOut
-          ? 'bg-surface/95 text-ink-3 border-ink-3 border-dashed'
-          : 'bg-surface text-ink border-line';
+          ? 'bg-surface text-ink-3 border-ink-3 border-dashed'
+          : 'bg-surface text-ink border-line-strong';
   const tail =
     state === 'selected' ? 'border-t-coral-ink' : state === 'hover' ? 'border-t-ink' : soldOut ? 'border-t-ink-3' : 'border-t-surface';
 
@@ -437,7 +446,7 @@ function PricePin({
       onFocus={() => onHover(store.id)}
       onBlur={() => onHover(null)}
       aria-pressed={state === 'selected'}
-      aria-label={`${store.name}, ${store.menu.name} ${soldOut ? '품절' : formatPrice(store.menu.price)}`}
+      aria-label={`${store.name}, ${store.menu.name} ${formatPrice(store.menu.price)}${soldOut ? ', 오늘 품절' : ''}`}
       className={`absolute flex -translate-x-1/2 -translate-y-full flex-col items-center pb-0.5 transition-transform duration-150 ease-out-soft ${
         state === 'idle' ? 'z-20 hover:scale-105' : 'z-30 scale-110'
       }`}
@@ -446,16 +455,13 @@ function PricePin({
       <span
         className={`flex h-8 items-center gap-1 rounded-chip border px-2.5 text-caption font-bold whitespace-nowrap tabular-nums shadow-card-hover ${tone}`}
       >
-        {state === 'selected' ? (
-          <span className="max-w-[8rem] truncate">{store.name}</span>
-        ) : soldOut ? (
-          '품절'
-        ) : (
-          <>
-            <span className={`size-1.5 rounded-full ${state === 'hover' ? 'bg-white' : 'bg-coral'}`} aria-hidden="true" />
-            {store.menu.price.toLocaleString('ko-KR')}
-          </>
+        {!soldOut && (
+          <span className={`size-1.5 rounded-full ${state === 'idle' ? 'bg-coral' : 'bg-white'}`} aria-hidden="true" />
         )}
+        {state === 'selected' && <span className="max-w-[8rem] truncate">{store.name}</span>}
+        <span className={soldOut ? `line-through decoration-2 ${state === 'idle' ? 'decoration-ink-3/70' : 'decoration-white/70'}` : ''}>
+          {formatPrice(store.menu.price)}
+        </span>
         {saved && <HeartIcon size={12} filled className={state === 'idle' ? 'text-coral' : 'text-white'} />}
       </span>
       <span className={`-mt-px size-0 border-x-[6px] border-t-[7px] border-x-transparent ${tail}`} aria-hidden="true" />
