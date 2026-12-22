@@ -1,3 +1,5 @@
+/* 레이어 안에 두어 Tailwind 유틸리티(utilities 레이어)가 이 리셋을 이길 수 있게 한다 */
+@layer base {
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -46,4 +48,5 @@ a {
   html {
     color-scheme: dark;
   }
+}
 }

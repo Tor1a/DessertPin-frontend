@@ -1,0 +1,154 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+
+/*
+ * 관리자 화면은 브라우저 기본 스타일에 기대고 있어 preflight는 넣지 않는다.
+ * 테마 변수와 유틸리티만 불러오고, 필요한 기본값은 .dp-root 안으로 한정한다.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* ───────────── 디자인 토큰 ───────────── */
+@theme {
+  /* 글꼴 */
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+
+  /* 바탕·표면 */
+  --color-cream: #faf8f5;        /* 페이지 배경 */
+  --color-surface: #ffffff;      /* 카드·시트 */
+  --color-sunken: #f2ede6;       /* 스켈레톤, 이미지 자리, 눌린 칩 */
+  --color-map: #efe9e0;          /* 지도 바탕 */
+
+  /* 글자 (크림 배경 대비: ink 15.6:1, ink-2 8.4:1, ink-3 5.0:1) */
+  --color-ink: #2b1f1a;
+  --color-ink-2: #5c4a40;
+  --color-ink-3: #77645a;
+
+  /* 선 */
+  --color-line: #ebe4da;
+  --color-line-strong: #d8cdc0;
+
+  /* 포인트: 코랄 (면·아이콘은 coral, 흰 글자를 얹거나 글자로 쓸 땐 coral-ink) */
+  --color-coral: #ff5a5f;
+  --color-coral-ink: #d63a40;    /* 흰 글자 대비 4.6:1 */
+  --color-coral-soft: #ffeceb;
+
+  /* 보조: 피스타치오 */
+  --color-pistachio: #6bbf59;
+  --color-pistachio-ink: #2f7a22; /* 흰 글자 대비 5.3:1 */
+  --color-pistachio-soft: #e8f5e3;
+
+  /* 상태 뱃지 (사진 위에서도 읽히도록 모두 불투명 면 + 흰 글자) */
+  --color-status-open: #2f7a22;      /* 영업중 */
+  --color-status-waiting: #a8520a;   /* 웨이팅 있음, 흰 글자 5.1:1 */
+  --color-status-low: #d63a40;       /* 품절 임박 */
+  --color-status-soldout: #2b1f1a;   /* 품절 */
+  --color-status-new: #ffffff;       /* 신메뉴 (흰 면 + ink 글자) */
+  --color-status-closed: #77645a;    /* 영업 종료·준비중 */
+
+  /* 글자 크기 (모바일 기준, 데스크톱에서 display만 키움) */
+  --text-display: 1.75rem;
+  --text-display--line-height: 1.2;
+  --text-display--letter-spacing: -0.03em;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.35;
+  --text-title--letter-spacing: -0.02em;
+  --text-heading: 1.0625rem;
+  --text-heading--line-height: 1.4;
+  --text-heading--letter-spacing: -0.015em;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.55;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.4;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1.3;
+
+  /* 둥근 모서리 */
+  --radius-control: 12px;  /* 버튼·검색창 */
+  --radius-card: 16px;     /* 카드·팝업 */
+  --radius-sheet: 24px;    /* 바텀시트 */
+  --radius-chip: 999px;    /* 칩·뱃지·핀 */
+
+  /* 그림자 (갈색 기운을 섞어 크림 배경에서 탁해지지 않게) */
+  --shadow-card: 0 1px 2px rgb(43 31 26 / 0.04), 0 4px 14px rgb(43 31 26 / 0.05);
+  --shadow-card-hover: 0 2px 4px rgb(43 31 26 / 0.05), 0 12px 28px rgb(43 31 26 / 0.1);
+  --shadow-float: 0 6px 24px rgb(43 31 26 / 0.18);
+  --shadow-badge: 0 1px 3px rgb(0 0 0 / 0.18);
+
+  /* 움직임 */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 간격은 Tailwind 기본 4px 단위를 그대로 쓴다: 1=4 2=8 3=12 4=16 5=20 6=24 8=32 10=40 */
+
+/* ───────────── 이 화면에 한정한 기본값 ───────────── */
+@layer base {
+.dp-root {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-cream);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  word-break: keep-all;
+}
+
+.dp-root button,
+.dp-root input,
+.dp-root select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.dp-root button {
+  cursor: pointer;
+}
+
+.dp-root button:disabled {
+  cursor: default;
+}
+
+.dp-root img,
+.dp-root svg {
+  display: block;
+}
+
+.dp-root ul,
+.dp-root ol {
+  list-style: none;
+}
+
+.dp-root :focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.dp-root .no-scrollbar {
+  scrollbar-width: none;
+}
+
+.dp-root .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-root *,
+  .dp-root *::before,
+  .dp-root *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+}
+
+@keyframes dp-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
