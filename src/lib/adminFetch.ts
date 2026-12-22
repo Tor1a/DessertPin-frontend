@@ -78,6 +78,7 @@ export async function adminFetch<T>(
     await fetch(CSRF_PATH, { credentials: 'same-origin' });
   }
 
-  if (res.status === 204) return undefined as T;
+  // 204와 202(실행 요청 등)는 본문이 없다.
+  if (res.status === 204 || res.status === 202) return undefined as T;
   return (await res.json()) as T;
 }

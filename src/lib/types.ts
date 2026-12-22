@@ -96,3 +96,27 @@ export type MenuTrend = {
   keywords: string[];
   signalRecorded: boolean;
 };
+
+export type Discovery = {
+  id: number;
+  term: string;
+  recentPosts: number;
+  previousPosts: number;
+  firstSeenDate: string;
+  exampleTitles: string[];
+};
+export type DiscoveryRun = {
+  startedAt: string;
+  finishedAt: string | null;
+  postsFetched: number;
+  newPosts: number;
+  termsClassified: number;
+  collectStatus: 'OK' | 'SKIPPED' | 'RATE_LIMITED' | 'AUTH_FAILED' | 'FAILED';
+  classifyStatus: 'OK' | 'SKIPPED' | 'FAILED';
+};
+export type DiscoveryList = {
+  running: boolean;
+  minPosts: number;
+  lastRun: DiscoveryRun | null;
+  items: Discovery[];
+};

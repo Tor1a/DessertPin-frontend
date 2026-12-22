@@ -1,0 +1,106 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import { adminFetch } from '@/lib/adminFetch';
+import { runNotice } from '@/lib/discovery';
+import type { AdminMenu, DiscoveryList } from '@/lib/types';
+import DiscoveryTable from './DiscoveryTable';
+import { errorText } from './errors';
+
+export default function AdminDiscoveriesPage() {
+  const [list, setList] = useState<DiscoveryList | null>(null);
+  const [menus, setMenus] = useState<AdminMenu[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [discoveries, allMenus] = await Promise.all([
+        adminFetch<DiscoveryList>('/api/admin/discoveries'),
+        adminFetch<AdminMenu[]>('/api/admin/menus'),
+      ]);
+      setList(discoveries);
+      setMenus(allMenus);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    Promise.all([
+      adminFetch<DiscoveryList>('/api/admin/discoveries'),
+      adminFetch<AdminMenu[]>('/api/admin/menus'),
+    ]).then(
+      ([discoveries, allMenus]) => {
+        setList(discoveries);
+        setMenus(allMenus);
+      },
+      (err) => setError(errorText(err)),
+    );
+  }, []);
+
+  async function onRun() {
+    setError(null);
+    setBusy(true);
+    try {
+      await adminFetch<void>('/api/admin/discoveries/run', { method: 'POST' });
+      await load();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onReload() {
+    setError(null);
+    setBusy(true);
+    try {
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main>
+      <h1>새로 발견된 후보</h1>
+      {error && <p role="alert">{error}</p>}
+      {registered !== null && (
+        <p role="status">
+          메뉴를 등록했습니다. <Link href={`/admin/menus/${registered}`}>등록한 메뉴 보기</Link>
+        </p>
+      )}
+      {list && (
+        <>
+          <p>{runNotice(list)}</p>
+          {list.lastRun && (
+            <p>
+              마지막 실행: {new Date(list.lastRun.startedAt).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' })}
+            </p>
+          )}
+        </>
+      )}
+      <button type="button" disabled={busy || list?.running} onClick={onRun}>
+        지금 실행
+      </button>{' '}
+      <button type="button" disabled={busy} onClick={onReload}>
+        새로고침
+      </button>
+      {list &&
+        (list.items.length === 0 ? (
+          <p>새로 발견된 후보가 없습니다.</p>
+        ) : (
+          <DiscoveryTable
+            items={list.items}
+            menus={menus.filter((m) => m.status !== 'ARCHIVED')}
+            onChanged={load}
+            onError={setError}
+            onRegistered={setRegistered}
+          />
+        ))}
+    </main>
+  );
+}
