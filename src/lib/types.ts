@@ -80,4 +80,43 @@ export type AdminMenuDetail = {
   signals: MenuSignal[];
   qualifiedSignalTypes: SignalType[];
   promotable: boolean;
+  trend: MenuTrend | null;
+};
+
+export type MenuTrend = {
+  source: string;
+  fetchedAt: string;
+  startDate: string;
+  endDate: string;
+  recentAvg: number;
+  baselineAvg: number;
+  riseRatio: number | null;
+  rising: boolean;
+  weeklyAverages: number[];
+  keywords: string[];
+  signalRecorded: boolean;
+};
+
+export type Discovery = {
+  id: number;
+  term: string;
+  recentPosts: number;
+  previousPosts: number;
+  firstSeenDate: string;
+  exampleTitles: string[];
+};
+export type DiscoveryRun = {
+  startedAt: string;
+  finishedAt: string | null;
+  postsFetched: number;
+  newPosts: number;
+  termsClassified: number;
+  collectStatus: 'OK' | 'SKIPPED' | 'RATE_LIMITED' | 'AUTH_FAILED' | 'FAILED';
+  classifyStatus: 'OK' | 'SKIPPED' | 'FAILED';
+};
+export type DiscoveryList = {
+  running: boolean;
+  minPosts: number;
+  lastRun: DiscoveryRun | null;
+  items: Discovery[];
 };

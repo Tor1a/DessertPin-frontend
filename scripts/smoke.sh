@@ -200,7 +200,12 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
 done
 [ -n "$gone" ] || fail "10초 안에 홈에서 메뉴가 사라지지 않음 (마지막 상태 $STATUS)"; ok
 
-STEP="28 로그아웃 뒤 me"
+STEP="28 새 후보 목록 조회"
+http GET /api/admin/discoveries
+expect_status 200
+grep -q '"items"' "$BODY" || fail "본문에 items가 없음: $(head -c 300 "$BODY")"; ok
+
+STEP="29 로그아웃 뒤 me"
 http POST /api/admin/logout -H "X-XSRF-TOKEN: $(xsrf)"
 case "$STATUS" in 2??) ;; *) fail "로그아웃 상태 코드 $STATUS" ;; esac
 http GET /api/admin/me
