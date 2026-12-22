@@ -2,11 +2,12 @@
 
 import Image from 'next/image';
 import type { DessertStore } from '../_data/stores';
-import { formatCount, formatDistance, formatPrice, photoBadges } from '../_lib/explore';
-import { OpenStatus } from './Badges';
+import { formatCount, formatDistance, photoBadges } from '../_lib/explore';
+import { OpenStatus, PriceText } from './Badges';
 import { HeartIcon, StarIcon } from './icons';
 
 const BADGE_TEXT: Record<string, string> = {
+  soldout: 'text-ink',
   low: 'text-status-low',
   waiting: 'text-status-waiting',
   new: 'text-pistachio-ink',
@@ -39,21 +40,14 @@ export function StoreRow({
           alt=""
           fill
           sizes="88px"
-          className={`object-cover ${soldOut ? 'grayscale-[85%] opacity-80' : ''}`}
+          className="object-cover"
         />
-        {soldOut && (
-          <span className="absolute inset-x-0 bottom-0 bg-status-soldout/90 py-0.5 text-center text-micro font-bold text-white">
-            품절
-          </span>
-        )}
       </div>
       <div className="min-w-0 flex-1 pr-9">
         <p className="truncate text-heading font-bold text-ink">{store.name}</p>
         <p className="mt-0.5 flex items-baseline gap-2 text-caption">
-          <span className={`truncate ${soldOut ? 'text-ink-3 line-through' : 'text-ink-2'}`}>{store.menu.name}</span>
-          <span className={`shrink-0 font-bold tabular-nums ${soldOut ? 'text-ink-3' : 'text-ink'}`}>
-            {formatPrice(store.menu.price)}
-          </span>
+          <span className={`truncate ${soldOut ? 'text-ink-3' : 'text-ink-2'}`}>{store.menu.name}</span>
+          <PriceText price={store.menu.price} soldOut={soldOut} />
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <OpenStatus store={store} />

@@ -2,8 +2,8 @@
 
 import Image from 'next/image';
 import type { DessertStore } from '../_data/stores';
-import { formatCount, formatDistance, formatPrice, formatReportedAgo, photoBadges } from '../_lib/explore';
-import { OpenStatus, PhotoBadge } from './Badges';
+import { formatCount, formatDistance, formatReportedAgo, photoBadges } from '../_lib/explore';
+import { OpenStatus, PhotoBadge, PriceText } from './Badges';
 import { HeartIcon, StarIcon } from './icons';
 
 type Props = {
@@ -39,13 +39,15 @@ export function StoreCard({
     <article
       onMouseEnter={() => onHover?.(store.id)}
       onMouseLeave={() => onHover?.(null)}
+      onFocus={() => onHover?.(store.id)}
+      onBlur={() => onHover?.(null)}
       data-selected={selected || undefined}
       className={`group relative flex flex-col overflow-hidden rounded-card border bg-surface transition-[box-shadow,border-color,transform] duration-200 ease-out-soft ${
         selected
           ? 'border-coral shadow-card-hover ring-2 ring-coral/30'
           : highlighted
-            ? 'border-line-strong shadow-card-hover'
-            : 'border-line shadow-card hover:border-line-strong hover:shadow-card-hover'
+            ? 'border-ink shadow-card-hover'
+            : 'border-line shadow-card'
       }`}
     >
       {/* 사진 */}
@@ -56,9 +58,7 @@ export function StoreCard({
           fill
           sizes={sizes}
           priority={priority}
-          className={`object-cover transition-transform duration-500 ease-out-soft motion-safe:group-hover:scale-[1.03] ${
-            soldOut ? 'grayscale-[85%] opacity-80' : ''
-          }`}
+          className="object-cover transition-transform duration-500 ease-out-soft motion-safe:group-hover:scale-[1.03]"
         />
 
         {/* 사진 위 글자가 어떤 사진에서도 읽히도록 위쪽만 살짝 어둡게 */}
@@ -72,16 +72,6 @@ export function StoreCard({
           </div>
         )}
 
-        {soldOut && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-ink/45 text-white">
-            <span className="rounded-chip bg-status-soldout px-3.5 py-1.5 text-label font-bold tracking-tight shadow-badge">
-              오늘 품절
-            </span>
-            <span className="text-micro font-medium text-white/90 tabular-nums">
-              {formatReportedAgo(store.reportedMinutesAgo)} 제보
-            </span>
-          </div>
-        )}
       </div>
 
       {/* 본문 */}
@@ -105,12 +95,8 @@ export function StoreCard({
         </div>
 
         <p className="flex items-baseline justify-between gap-3 text-body">
-          <span className={`truncate ${soldOut ? 'text-ink-3 line-through decoration-ink-3/60' : 'text-ink-2'}`}>
-            {store.menu.name}
-          </span>
-          <span className={`shrink-0 font-bold tabular-nums ${soldOut ? 'text-ink-3' : 'text-ink'}`}>
-            {formatPrice(store.menu.price)}
-          </span>
+          <span className={`truncate ${soldOut ? 'text-ink-3' : 'text-ink-2'}`}>{store.menu.name}</span>
+          <PriceText price={store.menu.price} soldOut={soldOut} />
         </p>
 
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
@@ -119,9 +105,14 @@ export function StoreCard({
             ·
           </span>
           <span className="text-caption text-ink-2 tabular-nums">
-            {store.area} {formatDistance(distance)}
+            {formatDistance(distance)} · {store.area}
           </span>
         </div>
+        {soldOut && (
+          <p className="text-micro text-ink-3 tabular-nums">
+            {formatReportedAgo(store.reportedMinutesAgo)} 품절 제보
+          </p>
+        )}
       </div>
 
       {/* 저장: 카드 전체 버튼 위에 올라와야 하므로 z-10 */}
