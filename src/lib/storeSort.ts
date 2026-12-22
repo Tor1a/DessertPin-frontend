@@ -1,0 +1,30 @@
+import type { LatLng, PublicStore } from './types';
+
+export type SortKey = 'published' | 'areaCenter' | 'mine';
+
+const EARTH_RADIUS_M = 6_371_000;
+const rad = (deg: number) => (deg * Math.PI) / 180;
+
+export function haversineMeters(a: LatLng, b: LatLng): number {
+  const h =
+    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
+}
+
+export function sortStores(stores: PublicStore[], key: SortKey, myPos: LatLng | null): PublicStore[] {
+  if (key === 'mine' && !myPos) {
+    return [...stores];
+  }
+  // 작을수록 앞. 거리를 모르는 매장은 뒤로 보낸다.
+  const rank = (s: PublicStore): number => {
+    if (key === 'published') {
+      return -Date.parse(s.publishedAt);
+    }
+    if (key === 'areaCenter') {
+      return s.distanceMeters ?? Number.MAX_VALUE;
+    }
+    return haversineMeters(myPos!, s);
+  };
+  return [...stores].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'ko'));
+}
