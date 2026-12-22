@@ -1,7 +1,8 @@
 import type { DessertStore } from '../_data/stores';
-import type { PhotoBadge as PhotoBadgeData } from '../_lib/explore';
+import { formatPrice, type PhotoBadge as PhotoBadgeData } from '../_lib/explore';
 
 const PHOTO_BADGE_STYLE: Record<PhotoBadgeData['kind'], string> = {
+  soldout: 'bg-status-soldout text-white',
   low: 'bg-status-low text-white',
   waiting: 'bg-status-waiting text-white',
   new: 'bg-status-new text-ink',
@@ -19,9 +20,19 @@ export function PhotoBadge({ badge }: { badge: PhotoBadgeData }) {
   );
 }
 
+/** 대표 메뉴 가격. 품절이면 흐리게 하고 취소선을 그어 '지금은 살 수 없음'을 뜻한다 (지도 핀과 같은 규칙) */
+export function PriceText({ price, soldOut, className = '' }: { price: number; soldOut: boolean; className?: string }) {
+  return (
+    <span className={`shrink-0 font-bold tabular-nums ${soldOut ? 'text-ink-3 line-through decoration-2 decoration-ink-3/70' : 'text-ink'} ${className}`}>
+      {soldOut && <span className="sr-only">품절, </span>}
+      {formatPrice(price)}
+    </span>
+  );
+}
+
 const OPEN_LABEL: Record<DessertStore['open'], string> = {
   OPEN: '영업중',
-  BREAK: '브레이크',
+  BREAK: '브레이크 타임',
   CLOSED: '영업 종료',
 };
 

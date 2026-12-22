@@ -221,21 +221,26 @@ export function ExploreApp({ preview }: { preview: PreviewState }) {
           )}
         </p>
       </div>
-      <div role="radiogroup" aria-label="정렬" className="flex rounded-chip border border-line bg-surface p-1 shadow-card">
-        {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            role="radio"
-            aria-checked={sort === key}
-            onClick={() => setSort(key)}
-            className={`h-9 rounded-chip px-3.5 text-caption font-semibold whitespace-nowrap transition-colors ${
-              sort === key ? 'bg-ink text-white' : 'text-ink-2 hover:text-ink'
-            }`}
-          >
-            {SORT_LABELS[key]}
-          </button>
-        ))}
+      <div role="radiogroup" aria-label="정렬" className="flex gap-1 border-b border-line">
+        {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => {
+          const on = sort === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setSort(key)}
+              className={`relative -mb-px h-11 px-3 text-label whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:transition-[background-color,transform] after:duration-200 after:content-[''] ${
+                on
+                  ? 'font-bold text-ink after:scale-x-100 after:bg-coral-ink'
+                  : 'font-medium text-ink-3 after:scale-x-0 after:bg-transparent hover:text-ink-2'
+              }`}
+            >
+              {SORT_LABELS[key]}
+            </button>
+          );
+        })}
       </div>
       {bounds && (
         <button

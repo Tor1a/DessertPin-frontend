@@ -75,8 +75,10 @@ describe('sortStores', () => {
 });
 
 describe('photoBadges', () => {
-  it('품절이면 뱃지를 올리지 않는다', () => {
-    expect(photoBadges(store({ stock: 'SOLD_OUT', isNewMenu: true }))).toEqual([]);
+  it('품절이면 다른 뱃지 없이 품절 뱃지 하나만 올린다', () => {
+    expect(photoBadges(store({ stock: 'SOLD_OUT', isNewMenu: true, waitingTeams: 3 }))).toEqual([
+      { kind: 'soldout', label: '오늘 품절' },
+    ]);
   });
 
   it('최대 2개, 품절 임박 → 웨이팅 → 신메뉴 순', () => {

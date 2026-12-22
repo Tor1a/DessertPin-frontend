@@ -106,11 +106,11 @@ export function sortStores(stores: DessertStore[], sort: SortKey, origin: LatLng
 
 /* ───────── 사진 위 뱃지 ───────── */
 
-export type PhotoBadge = { kind: 'low' | 'waiting' | 'new'; label: string };
+export type PhotoBadge = { kind: 'soldout' | 'low' | 'waiting' | 'new'; label: string };
 
-/** 사진 위에는 최대 2개만 올린다. 품절은 뱃지 대신 사진 전체를 덮는다. */
+/** 사진 위에는 최대 2개만 올린다. 품절이면 다른 정보 대신 품절 뱃지 하나만 올린다. */
 export function photoBadges(s: DessertStore): PhotoBadge[] {
-  if (s.stock === 'SOLD_OUT') return [];
+  if (s.stock === 'SOLD_OUT') return [{ kind: 'soldout', label: '오늘 품절' }];
   const badges: PhotoBadge[] = [];
   if (s.stock === 'LOW') badges.push({ kind: 'low', label: '품절 임박' });
   if (s.waitingTeams && s.open === 'OPEN') badges.push({ kind: 'waiting', label: `웨이팅 ${s.waitingTeams}팀` });
