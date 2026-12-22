@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useState, type FormEvent } from 'react';
+import { Fragment, useRef, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { changeLabel, slugHint } from '@/lib/discovery';
 import type { AdminMenu, Discovery } from '@/lib/types';
@@ -22,6 +22,7 @@ export default function DiscoveryTable({ items, menus, onChanged, onError, onReg
   const [slug, setSlug] = useState('');
   const [menuId, setMenuId] = useState('');
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false); // busy 상태는 다음 렌더 뒤에야 바뀌므로, 같은 틱의 두 번째 클릭은 ref로 막는다.
 
   function openRegister(d: Discovery) {
     setOpen({ id: d.id, mode: 'register' });
@@ -35,10 +36,13 @@ export default function DiscoveryTable({ items, menus, onChanged, onError, onReg
   }
 
   async function act(id: number, action: string, body?: unknown): Promise<unknown> {
+    if (inFlight.current) return undefined;
+    inFlight.current = true;
     onError(null);
     setBusy(true);
     try {
       const result = await adminFetch<unknown>(`/api/admin/discoveries/${id}/${action}`, { method: 'POST', body });
+      onRegistered(null);
       setOpen(null);
       await onChanged();
       return result;
@@ -46,13 +50,13 @@ export default function DiscoveryTable({ items, menus, onChanged, onError, onReg
       onError(errorText(err));
       return undefined;
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
 
   async function onRegister(e: FormEvent, id: number) {
     e.preventDefault();
-    onRegistered(null);
     const result = (await act(id, 'register', { name, slug })) as { menuId: number } | undefined;
     if (result) onRegistered(result.menuId);
   }

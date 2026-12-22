@@ -93,6 +93,11 @@ describe('adminFetch', () => {
     await expect(adminFetch('/api/admin/me')).resolves.toBeUndefined();
   });
 
+  it('202에 본문이 비어 있어도 던지지 않는다', async () => {
+    fetchMock.mockResolvedValue(new Response('', { status: 202 }));
+    await expect(adminFetch('/api/admin/discoveries/run', { method: 'POST' })).resolves.toBeUndefined();
+  });
+
   it('JSON이 아닌 오류 본문도 UNKNOWN 코드의 AdminApiError로 던진다', async () => {
     fetchMock.mockResolvedValue(new Response('Bad Gateway', { status: 502 }));
     const err = (await adminFetch('/api/admin/menus').catch((e) => e)) as AdminApiError;

@@ -13,14 +13,15 @@ const CLASSIFY_PROBLEM: Partial<Record<DiscoveryRun['classifyStatus'], string>> 
 };
 
 export function runNotice(list: DiscoveryList): string {
-  if (list.running) return '실행 중입니다. 잠시 뒤 [새로고침]을 눌러 주세요.';
+  if (list.running) return '실행 중입니다. 끝나면 목록이 자동으로 바뀝니다.';
   const run = list.lastRun;
   if (run === null) return '아직 실행한 적이 없습니다.';
   const problems = [COLLECT_PROBLEM[run.collectStatus], CLASSIFY_PROBLEM[run.classifyStatus]].filter(
     (p): p is string => p !== undefined,
   );
-  if (problems.length > 0) return problems.join(' ');
-  return `새 글 ${run.newPosts}건, 분류한 단어 ${run.termsClassified}개`;
+  const counts = `새 글 ${run.newPosts}건, 분류한 단어 ${run.termsClassified}개`;
+  if (problems.length > 0) return `${problems.join(' ')} ${counts}`;
+  return counts;
 }
 
 export function changeLabel(recent: number, previous: number): string {

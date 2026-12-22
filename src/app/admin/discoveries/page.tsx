@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { runNotice } from '@/lib/discovery';
 import type { AdminMenu, DiscoveryList } from '@/lib/types';
 import DiscoveryTable from './DiscoveryTable';
 import { errorText } from './errors';
+
+const POLL_MS = 5000;
 
 export default function AdminDiscoveriesPage() {
   const [list, setList] = useState<DiscoveryList | null>(null);
@@ -14,6 +16,7 @@ export default function AdminDiscoveriesPage() {
   const [error, setError] = useState<string | null>(null);
   const [registered, setRegistered] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -23,8 +26,10 @@ export default function AdminDiscoveriesPage() {
       ]);
       setList(discoveries);
       setMenus(allMenus);
+      return true;
     } catch (err) {
       setError(errorText(err));
+      return false;
     }
   }, []);
 
@@ -41,25 +46,41 @@ export default function AdminDiscoveriesPage() {
     );
   }, []);
 
+  const running = list?.running === true;
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => {
+      void load();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [running, load]);
+
   async function onRun() {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setError(null);
     setBusy(true);
     try {
       await adminFetch<void>('/api/admin/discoveries/run', { method: 'POST' });
+      setRegistered(null);
       await load();
     } catch (err) {
       setError(errorText(err));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
 
   async function onReload() {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setError(null);
     setBusy(true);
     try {
-      await load();
+      if (await load()) setRegistered(null);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -96,7 +117,9 @@ export default function AdminDiscoveriesPage() {
           <DiscoveryTable
             items={list.items}
             menus={menus.filter((m) => m.status !== 'ARCHIVED')}
-            onChanged={load}
+            onChanged={async () => {
+              await load();
+            }}
             onError={setError}
             onRegistered={setRegistered}
           />

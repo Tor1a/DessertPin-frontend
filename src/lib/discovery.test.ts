@@ -21,30 +21,31 @@ const list = (over: Partial<DiscoveryList> = {}): DiscoveryList => ({
 });
 
 describe('runNotice', () => {
-  it('실행 중이면 새로고침 안내', () => {
-    expect(runNotice(list({ running: true }))).toBe('실행 중입니다. 잠시 뒤 [새로고침]을 눌러 주세요.');
+  const COUNTS = '새 글 12건, 분류한 단어 7개';
+  it('실행 중이면 자동 갱신 안내', () => {
+    expect(runNotice(list({ running: true }))).toBe('실행 중입니다. 끝나면 목록이 자동으로 바뀝니다.');
   });
   it('실행한 적이 없으면 안내', () => {
     expect(runNotice(list({ lastRun: null }))).toBe('아직 실행한 적이 없습니다.');
   });
   it('수집 상태별 문장', () => {
     const n = (s: DiscoveryRun['collectStatus']) => runNotice(list({ lastRun: run({ collectStatus: s }) }));
-    expect(n('AUTH_FAILED')).toBe('네이버 API 키를 확인해 주세요.');
-    expect(n('RATE_LIMITED')).toBe('네이버 호출 한도를 넘었습니다.');
-    expect(n('FAILED')).toBe('네이버에서 글을 가져오지 못했습니다.');
-    expect(n('SKIPPED')).toBe('네이버 API 키가 없어 글을 가져오지 않았습니다.');
+    expect(n('AUTH_FAILED')).toBe('네이버 API 키를 확인해 주세요. ' + COUNTS);
+    expect(n('RATE_LIMITED')).toBe('네이버 호출 한도를 넘었습니다. ' + COUNTS);
+    expect(n('FAILED')).toBe('네이버에서 글을 가져오지 못했습니다. ' + COUNTS);
+    expect(n('SKIPPED')).toBe('네이버 API 키가 없어 글을 가져오지 않았습니다. ' + COUNTS);
   });
   it('분류 상태별 문장', () => {
     const n = (s: DiscoveryRun['classifyStatus']) => runNotice(list({ lastRun: run({ classifyStatus: s }) }));
-    expect(n('FAILED')).toBe('분류기에 연결하지 못했습니다. 분류되지 않은 단어는 다음 실행에서 다시 시도합니다.');
-    expect(n('SKIPPED')).toBe('분류기 주소가 설정되지 않았습니다.');
+    expect(n('FAILED')).toBe('분류기에 연결하지 못했습니다. 분류되지 않은 단어는 다음 실행에서 다시 시도합니다. ' + COUNTS);
+    expect(n('SKIPPED')).toBe('분류기 주소가 설정되지 않았습니다. ' + COUNTS);
   });
   it('둘 다 정상이면 건수', () => {
     expect(runNotice(list())).toBe('새 글 12건, 분류한 단어 7개');
   });
   it('수집과 분류 문제가 함께 있으면 공백으로 잇는다', () => {
     expect(runNotice(list({ lastRun: run({ collectStatus: 'AUTH_FAILED', classifyStatus: 'SKIPPED' }) }))).toBe(
-      '네이버 API 키를 확인해 주세요. 분류기 주소가 설정되지 않았습니다.',
+      '네이버 API 키를 확인해 주세요. 분류기 주소가 설정되지 않았습니다. ' + COUNTS,
     );
   });
 });
