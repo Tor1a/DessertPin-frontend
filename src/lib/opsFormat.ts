@@ -1,4 +1,6 @@
-import type { NoStoreView, SurveyCounts } from './types';
+import { monthDay } from './publicFormat';
+import { progressLine } from './signalProgress';
+import type { NearPromotion, NoStoreView, SurveyCounts } from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -21,6 +23,10 @@ export function surveyCountsLabel(c: SurveyCounts): string {
 
 export function noStoreViewLine(v: NoStoreView): string {
   return `${v.areaName} · ${v.menuName} — 방문자 ${v.visitors}명 · 조회 ${v.views}회`;
+}
+
+export function nearPromotionLine(n: NearPromotion): string {
+  return `${n.name} — ${progressLine(n.progress)} · ${monthDay(n.earliestExpiry)} 만료`;
 }
 
 // 기한 필터는 기본으로 켜져 있고 주소에 due=0이 있을 때만 끈다.

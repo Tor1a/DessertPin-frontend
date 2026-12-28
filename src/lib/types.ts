@@ -210,6 +210,8 @@ export type NoStoreView = {
   visitors: number;
 };
 
+export type NearPromotion = { id: number; name: string; progress: SignalProgress; earliestExpiry: string };
+
 export type DashboardData = {
   survey: {
     unchecked: number;
@@ -217,6 +219,7 @@ export type DashboardData = {
     top: { storeId: string; name: string; lastCheckedAt: string | null; dueAt: string | null }[];
   };
   promotable: { id: number; name: string }[];
+  nearPromotion: NearPromotion[];
   discoveries: { pending: number };
   searches: { unmatched: number; withCandidates: number };
   noStoreViews: { recordingSince: string | null; top: NoStoreView[] };

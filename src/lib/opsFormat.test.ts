@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueLabel, parseDueParam, noStoreViewLine, surveyCountsLabel } from './opsFormat';
+import { dueLabel, nearPromotionLine, parseDueParam, noStoreViewLine, surveyCountsLabel } from './opsFormat';
 
 const now = '2026-12-28T12:00:00Z';
 const checked = '2026-12-01T00:00:00Z';
@@ -47,5 +47,27 @@ describe('noStoreViewLine', () => {
     expect(
       noStoreViewLine({ areaSlug: 'seongsu', areaName: '성수', menuSlug: 'dubai-cookie', menuName: '두바이 쿠키', views: 5, visitors: 3 }),
     ).toBe('성수 · 두바이 쿠키 — 방문자 3명 · 조회 5회');
+  });
+});
+
+describe('nearPromotionLine', () => {
+  it('메뉴와 근거 현황, 가장 빠른 만료 날짜를 한 줄로 적는다', () => {
+    expect(
+      nearPromotionLine({
+        id: 1,
+        name: '두바이 쿠키',
+        progress: {
+          types: [
+            { type: 'SUPPLY', counted: 1, required: 2, qualified: false, earliestExpiry: '2027-01-20T00:00:00Z' },
+            { type: 'EXTERNAL_DEMAND', counted: 1, required: 1, qualified: true, earliestExpiry: '2027-01-04T16:00:00Z' },
+            { type: 'INTERNAL_DEMAND', counted: 0, required: 1, qualified: false, earliestExpiry: null },
+            { type: 'OBSERVATION', counted: 0, required: 2, qualified: false, earliestExpiry: null },
+          ],
+          typesNeeded: 1,
+          promotable: false,
+        },
+        earliestExpiry: '2027-01-04T16:00:00Z',
+      }),
+    ).toBe('두바이 쿠키 — 공급 1/2곳 · 외부 수요 ✓ · 관찰 0/2곳 · 내부 수요 — · 1월 5일 만료');
   });
 });
