@@ -27,6 +27,7 @@ import {
   SKELETON_BASE,
 } from '../../_ui/styles';
 import ChainSection from './ChainSection';
+import CoverageSection from './CoverageSection';
 import IntroSection from './IntroSection';
 import OriginsSection from './OriginsSection';
 import PhotoSection from './PhotoSection';
@@ -266,6 +267,8 @@ export default function AdminMenuDetailPage() {
             </section>
           )}
           <OriginsSection origins={detail.origins} />
+          {/* 공개 판매 수는 메뉴 단계에 따라 달라지므로 단계가 바뀌면 다시 조회한다. */}
+          <CoverageSection key={`coverage-${detail.id}-${detail.status}`} menuId={detail.id} />
           <div className="lg:col-span-2">
             <SignalsSection menuId={detail.id} signals={detail.signals} onChanged={onChanged} onError={setError} />
           </div>

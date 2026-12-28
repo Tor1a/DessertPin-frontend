@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueLabel, nearPromotionLine, parseDueParam, noStoreViewLine, surveyCountsLabel } from './opsFormat';
+import { dueLabel, nearPromotionLine, parseDueParam, noStoreViewLine, risingUnsurveyedLine, surveyCountsLabel } from './opsFormat';
 
 const now = '2026-12-28T12:00:00Z';
 const checked = '2026-12-01T00:00:00Z';
@@ -69,5 +69,18 @@ describe('nearPromotionLine', () => {
         earliestExpiry: '2027-01-04T16:00:00Z',
       }),
     ).toBe('두바이 쿠키 — 공급 1/2곳 · 외부 수요 ✓ · 관찰 0/2곳 · 내부 수요 — · 1월 5일 만료');
+  });
+});
+
+describe('risingUnsurveyedLine', () => {
+  const menu = { id: 1, name: '버터떡', fetchedAt: '2026-12-26T00:00:00Z' };
+
+  it('검색 배수를 소수 첫째 자리까지 적는다', () => {
+    expect(risingUnsurveyedLine({ ...menu, riseRatio: 2.43 })).toBe('버터떡 · 검색 2.4배');
+    expect(risingUnsurveyedLine({ ...menu, riseRatio: 3 })).toBe('버터떡 · 검색 3.0배');
+  });
+
+  it('배수가 없으면 검색 급상승', () => {
+    expect(risingUnsurveyedLine({ ...menu, riseRatio: null })).toBe('버터떡 · 검색 급상승');
   });
 });

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { dueLabel, nearPromotionLine, noStoreViewLine } from '@/lib/opsFormat';
+import { dueLabel, nearPromotionLine, noStoreViewLine, risingUnsurveyedLine } from '@/lib/opsFormat';
 import { monthDay } from '@/lib/publicFormat';
 import type { DashboardData } from '@/lib/types';
 import TableSkeleton from './_ui/TableSkeleton';
@@ -41,7 +41,7 @@ export default function AdminHomePage() {
 }
 
 function Dashboard({ data, now }: { data: DashboardData; now: string }) {
-  const { survey, promotable, nearPromotion, discoveries, searches, noStoreViews } = data;
+  const { survey, promotable, nearPromotion, risingUnsurveyed, discoveries, searches, noStoreViews } = data;
   return (
     <div className="grid gap-3 md:grid-cols-2 lg:gap-4">
       <section className={TILE}>
@@ -114,6 +114,23 @@ function Dashboard({ data, now }: { data: DashboardData; now: string }) {
               <li key={menu.id} className="text-body tabular-nums [overflow-wrap:anywhere]">
                 <Link href={`/admin/menus/${menu.id}`} className={LINK}>
                   {nearPromotionLine(menu)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className={`${TILE} md:col-span-2`}>
+        <h2 className={SECTION_TITLE}>급상승인데 조사 안 된 메뉴</h2>
+        {risingUnsurveyed.length === 0 ? (
+          <p className={MUTED}>급상승인데 조사 안 된 메뉴가 없어요</p>
+        ) : (
+          <ul className="flex w-full flex-col gap-1.5">
+            {risingUnsurveyed.map((menu) => (
+              <li key={menu.id} className="text-body tabular-nums [overflow-wrap:anywhere]">
+                <Link href={`/admin/menus/${menu.id}`} className={LINK}>
+                  {risingUnsurveyedLine(menu)}
                 </Link>
               </li>
             ))}

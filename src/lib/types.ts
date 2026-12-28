@@ -213,6 +213,19 @@ export type NoStoreView = {
 
 export type NearPromotion = { id: number; name: string; progress: SignalProgress; earliestExpiry: string };
 
+export type AreaCoverage = {
+  areaId: number | null;
+  areaName: string;
+  total: number;
+  unchecked: number;
+  notFound: number;
+  ended: number;
+  notPublic: number;
+  listed: number;
+};
+
+export type RisingUnsurveyed = { id: number; name: string; riseRatio: number | null; fetchedAt: string };
+
 export type DashboardData = {
   survey: {
     unchecked: number;
@@ -221,6 +234,7 @@ export type DashboardData = {
   };
   promotable: { id: number; name: string }[];
   nearPromotion: NearPromotion[];
+  risingUnsurveyed: RisingUnsurveyed[];
   discoveries: { pending: number };
   searches: { unmatched: number; withCandidates: number };
   noStoreViews: { recordingSince: string | null; top: NoStoreView[] };
