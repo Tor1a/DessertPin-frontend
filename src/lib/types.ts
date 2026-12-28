@@ -35,6 +35,7 @@ export type AdminMenu = {
   status: MenuStatus;
   detectedAt: string | null;
   trendingAt: string | null;
+  progress: SignalProgress | null;
 };
 
 export type StoreType = 'UNKNOWN' | 'INDEPENDENT' | 'CHAIN' | 'CONVENIENCE';
@@ -103,6 +104,27 @@ export type MenuSignal = {
   expiresAt: string | null;
   duplicateOfId: number | null;
 };
+export type TypeProgress = {
+  type: SignalType;
+  counted: number;
+  required: number;
+  qualified: boolean;
+  earliestExpiry: string | null;
+};
+export type SignalProgress = { types: TypeProgress[]; typesNeeded: number; promotable: boolean };
+export type SearchOrigin = {
+  query: string;
+  action: SearchDecisionAction;
+  decidedAt: string;
+  searchesAtDecision: number;
+};
+export type DiscoveryOrigin = {
+  term: string;
+  decision: 'PENDING' | 'REGISTERED' | 'MERGED' | 'DISMISSED';
+  firstSeenDate: string;
+  postCount: number;
+};
+export type MenuOrigins = { searches: SearchOrigin[]; discoveries: DiscoveryOrigin[] };
 export type AdminMenuDetail = {
   id: number;
   slug: string;
@@ -122,6 +144,8 @@ export type AdminMenuDetail = {
   photo: MenuPhoto | null;
   statusReason: string | null;
   chainNotes: AdminChainNote[];
+  progress: SignalProgress | null;
+  origins: MenuOrigins;
 };
 
 export type MenuTrend = {

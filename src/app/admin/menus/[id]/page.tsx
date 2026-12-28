@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { isDeletable, promotionHint } from '@/lib/menuDetail';
 import { NEXT_STATUSES } from '@/lib/menuTransitions';
+import { expiryLines, progressLine, progressStatus } from '@/lib/signalProgress';
 import type { AdminMenuDetail, MenuStatus } from '@/lib/types';
 import { MenuStatusBadge } from '../../_ui/Badges';
 import {
@@ -27,6 +28,7 @@ import {
 } from '../../_ui/styles';
 import ChainSection from './ChainSection';
 import IntroSection from './IntroSection';
+import OriginsSection from './OriginsSection';
 import PhotoSection from './PhotoSection';
 import SignalsSection from './SignalsSection';
 import TermsSection from './TermsSection';
@@ -251,6 +253,19 @@ export default function AdminMenuDetailPage() {
           <PhotoSection key={`photo-${detail.id}`} detail={detail} onChanged={onChanged} onError={setError} />
           <TermsSection menuId={detail.id} terms={detail.terms} onChanged={onChanged} onError={setError} />
           <TrendSection menuId={detail.id} trend={detail.trend} onChanged={onChanged} onError={setError} />
+          {detail.progress && (
+            <section className={`${CARD} lg:col-span-2`}>
+              <h2 className={SECTION_TITLE}>근거 현황</h2>
+              <p className="mt-3 text-body text-ink">{progressLine(detail.progress)}</p>
+              <p className="mt-1 text-label font-semibold text-ink-2">{progressStatus(detail.progress)}</p>
+              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-label text-ink-3 tabular-nums">
+                {expiryLines(detail.progress).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <OriginsSection origins={detail.origins} />
           <div className="lg:col-span-2">
             <SignalsSection menuId={detail.id} signals={detail.signals} onChanged={onChanged} onError={setError} />
           </div>

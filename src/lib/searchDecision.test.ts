@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decisionLabel, evidenceTargets } from './searchDecision';
+import { decisionLabel, evidenceTargets, searchOriginLine } from './searchDecision';
 import type { CandidateMatch } from './types';
 
 describe('decisionLabel', () => {
@@ -21,5 +21,13 @@ describe('evidenceTargets', () => {
   it('MENU 후보가 없으면 빈 배열', () => {
     expect(evidenceTargets([word])).toEqual([]);
     expect(evidenceTargets([])).toEqual([]);
+  });
+});
+
+describe('searchOriginLine', () => {
+  it('검색어·횟수·처리일·처리 종류', () => {
+    expect(
+      searchOriginLine({ query: '두쫀쿠', action: 'ALIASED', decidedAt: '2026-12-27T15:30:00Z', searchesAtDecision: 7 }),
+    ).toBe("검색어 '두쫀쿠' 7회 · 12월 28일 별칭 연결");
   });
 });

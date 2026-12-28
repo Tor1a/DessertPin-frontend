@@ -1,4 +1,5 @@
-import type { DiscoveryList, DiscoveryRun } from './types';
+import { monthDay } from './publicFormat';
+import type { DiscoveryList, DiscoveryOrigin, DiscoveryRun } from './types';
 
 const COLLECT_PROBLEM: Partial<Record<DiscoveryRun['collectStatus'], string>> = {
   AUTH_FAILED: '네이버 API 키를 확인해 주세요.',
@@ -22,6 +23,10 @@ export function runNotice(list: DiscoveryList): string {
   const counts = `새 글 ${run.newPosts}건, 분류한 단어 ${run.termsClassified}개`;
   if (problems.length > 0) return `${problems.join(' ')} ${counts}`;
   return counts;
+}
+
+export function discoveryOriginLine(o: DiscoveryOrigin): string {
+  return `블로그 '${o.term}' 글 ${o.postCount}건 · ${monthDay(o.firstSeenDate)} 처음 발견`;
 }
 
 export function changeLabel(recent: number, previous: number): string {

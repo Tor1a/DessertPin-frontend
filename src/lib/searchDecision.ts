@@ -1,4 +1,5 @@
-import type { CandidateMatch, SearchDecisionAction } from './types';
+import { monthDay } from './publicFormat';
+import type { CandidateMatch, SearchDecisionAction, SearchOrigin } from './types';
 
 const LABELS: Record<SearchDecisionAction, string> = {
   REGISTERED: '후보 등록',
@@ -9,6 +10,10 @@ const LABELS: Record<SearchDecisionAction, string> = {
 
 export function decisionLabel(action: SearchDecisionAction): string {
   return LABELS[action];
+}
+
+export function searchOriginLine(o: SearchOrigin): string {
+  return `검색어 '${o.query}' ${o.searchesAtDecision}회 · ${monthDay(o.decidedAt)} ${decisionLabel(o.action)}`;
 }
 
 // 근거는 후보 메뉴에만 붙일 수 있다. 발견 단어는 아직 메뉴가 아니라서 뺀다.

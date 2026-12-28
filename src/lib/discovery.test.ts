@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeLabel, decisionErrorMessage, runNotice, slugHint } from './discovery';
+import { changeLabel, decisionErrorMessage, discoveryOriginLine, runNotice, slugHint } from './discovery';
 import type { DiscoveryList, DiscoveryRun } from './types';
 
 const run = (over: Partial<DiscoveryRun> = {}): DiscoveryRun => ({
@@ -77,5 +77,13 @@ describe('decisionErrorMessage', () => {
   it('그 밖은 기본 문장', () => {
     expect(decisionErrorMessage('X')).toBe('처리하지 못했습니다.');
     expect(decisionErrorMessage(undefined)).toBe('처리하지 못했습니다.');
+  });
+});
+
+describe('discoveryOriginLine', () => {
+  it('단어·글 수·처음 발견일', () => {
+    expect(
+      discoveryOriginLine({ term: '두바이쿠키', decision: 'MERGED', firstSeenDate: '2026-12-05', postCount: 12 }),
+    ).toBe("블로그 '두바이쿠키' 글 12건 · 12월 5일 처음 발견");
   });
 });
