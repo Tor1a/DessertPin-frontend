@@ -17,6 +17,16 @@ export function dueLabel(lastCheckedAt: string | null, dueAt: string | null, now
   return remaining < 0 ? `${days}일 지남` : `${days}일 남음`;
 }
 
+// dueLabel 결과 중 지금 조사해야 하는 것. 정기 조사를 한 적이 없는 매장도 기한이 된 것으로 본다.
+export function isDueNow(label: string): boolean {
+  return label === '미조사' || label.endsWith('지남');
+}
+
+export function emptySurveyTitle(storeCount: number, dueOnly: boolean): string | null {
+  if (storeCount > 0) return null;
+  return dueOnly ? '기한이 지난 매장이 없어요' : '조사 대상 매장이 없어요';
+}
+
 export function surveyCountsLabel(c: SurveyCounts): string {
   return `미조사 ${c.unchecked} · 기한 지남 ${c.overdue} · 전체 ${c.total}`;
 }

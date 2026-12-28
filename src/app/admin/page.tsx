@@ -41,7 +41,7 @@ export default function AdminHomePage() {
 }
 
 function Dashboard({ data, now }: { data: DashboardData; now: string }) {
-  const { survey, promotable, nearPromotion, risingUnsurveyed, discoveries, searches, noStoreViews } = data;
+  const { survey, promotable, nearPromotion, risingUnsurveyed = [], discoveries, searches, noStoreViews } = data;
   return (
     <div className="grid gap-3 md:grid-cols-2 lg:gap-4">
       <section className={TILE}>

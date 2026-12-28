@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import EmptyNote from '@/app/_components/EmptyNote';
 import { adminFetch } from '@/lib/adminFetch';
-import { dueLabel, parseDueParam, surveyCountsLabel } from '@/lib/opsFormat';
+import { dueLabel, emptySurveyTitle, parseDueParam, surveyCountsLabel } from '@/lib/opsFormat';
 import {
   buildSubmission,
   checkedLabel,
@@ -211,6 +211,7 @@ function SurveyScreen() {
   const now = new Date();
   const data = loaded?.data;
   const menus = data?.menus ?? [];
+  const emptyTitle = loaded ? emptySurveyTitle(loaded.data.stores.length, loaded.dueOnly) : null;
   // 필터가 바뀌어 펼친 매장이 목록에서 빠지면 다른 매장의 조사 버튼을 막지 않는다.
   const openShown = data?.stores.some((s) => s.id === openId) ?? false;
 
@@ -262,9 +263,9 @@ function SurveyScreen() {
 
       {!loaded && !error && <TableSkeleton rows={6} />}
       {data && <p className={MUTED}>{surveyCountsLabel(data.counts)}</p>}
-      {loaded && loaded.dueOnly && loaded.data.stores.length === 0 && (
+      {emptyTitle && (
         <div className={CARD}>
-          <EmptyNote title="기한이 지난 매장이 없어요" compact />
+          <EmptyNote title={emptyTitle} compact />
         </div>
       )}
       {loaded && data && !(loaded.dueOnly && data.stores.length === 0) && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueLabel, nearPromotionLine, parseDueParam, noStoreViewLine, risingUnsurveyedLine, surveyCountsLabel } from './opsFormat';
+import { dueLabel, emptySurveyTitle, isDueNow, nearPromotionLine, parseDueParam, noStoreViewLine, risingUnsurveyedLine, surveyCountsLabel } from './opsFormat';
 
 const now = '2026-12-28T12:00:00Z';
 const checked = '2026-12-01T00:00:00Z';
@@ -25,6 +25,30 @@ describe('dueLabel', () => {
     expect(dueLabel(checked, fromNow(-23), now)).toBe('오늘까지');
     expect(dueLabel(checked, now, now)).toBe('오늘까지');
     expect(dueLabel(checked, fromNow(3), now)).toBe('오늘까지');
+  });
+});
+
+describe('isDueNow', () => {
+  it('기한이 지났거나 정기 조사를 한 적이 없으면 강조한다', () => {
+    expect(isDueNow(dueLabel(checked, fromNow(-48), now))).toBe(true);
+    expect(isDueNow(dueLabel(null, null, now))).toBe(true);
+  });
+
+  it('남았거나 오늘까지면 강조하지 않는다', () => {
+    expect(isDueNow(dueLabel(checked, fromNow(48), now))).toBe(false);
+    expect(isDueNow(dueLabel(checked, now, now))).toBe(false);
+  });
+});
+
+describe('emptySurveyTitle', () => {
+  it('매장이 없으면 기한 필터에 맞는 문구', () => {
+    expect(emptySurveyTitle(0, true)).toBe('기한이 지난 매장이 없어요');
+    expect(emptySurveyTitle(0, false)).toBe('조사 대상 매장이 없어요');
+  });
+
+  it('매장이 있으면 없음', () => {
+    expect(emptySurveyTitle(1, true)).toBeNull();
+    expect(emptySurveyTitle(1, false)).toBeNull();
   });
 });
 
