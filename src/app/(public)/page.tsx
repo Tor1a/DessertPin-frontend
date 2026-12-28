@@ -1,7 +1,9 @@
 import Link from "next/link";
 import EmptyNote from "@/app/_components/EmptyNote";
+import HomeArrivals from "@/app/_components/HomeArrivals";
+import MyAreaBar from "@/app/_components/MyAreaBar";
 import SearchForm from "@/app/_components/SearchForm";
-import { loadHome } from "@/lib/homeMenus";
+import { loadAreas, loadHome } from "@/lib/homeMenus";
 import { monthDay } from "@/lib/publicFormat";
 
 export const revalidate = 900;
@@ -9,7 +11,7 @@ export const revalidate = 900;
 const SECTION_TITLE = "text-title font-bold text-ink";
 
 export default async function Home() {
-  const { newlyTrending, arrivals, tracking } = await loadHome();
+  const [{ newlyTrending, arrivals, tracking }, areas] = await Promise.all([loadHome(), loadAreas()]);
   const isEmpty = newlyTrending.length === 0 && arrivals.length === 0 && tracking.length === 0;
   return (
     <main className="w-full flex-1">
@@ -19,6 +21,7 @@ export default async function Home() {
           <div className="mt-5 max-w-2xl lg:mt-7">
             <SearchForm />
           </div>
+          <MyAreaBar areas={areas} />
         </div>
       </div>
       <div className="mx-auto max-w-[1280px] space-y-12 px-4 pt-8 pb-16 lg:space-y-14 lg:px-8 lg:pt-12">
@@ -50,45 +53,7 @@ export default async function Home() {
                 )}
               </div>
             </section>
-            <section aria-labelledby="home-arrivals">
-              <h2 id="home-arrivals" className={SECTION_TITLE}>
-                우리 동네에 새로 들어온 디저트
-              </h2>
-              <div className="mt-4">
-                {arrivals.length === 0 ? (
-                  <EmptyNote compact title="아직 새로 들어온 판매처가 없어요" />
-                ) : (
-                  <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 lg:gap-4">
-                    {arrivals.map((area) => (
-                      <article
-                        key={area.areaSlug}
-                        className="rounded-card border border-line bg-surface px-4 pt-4 pb-2 shadow-card"
-                      >
-                        <h3 className="text-heading font-bold text-ink">{area.areaName}</h3>
-                        <ul className="mt-2 divide-y divide-line">
-                          {area.entries.map((entry) => (
-                            <li key={`${entry.date}/${entry.menuSlug}`}>
-                              <Link
-                                href={`/${area.areaSlug}/${entry.menuSlug}`}
-                                className="-mx-2 flex min-h-12 flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-control px-2 py-3 transition-colors hover:bg-sunken"
-                              >
-                                <span className="w-[4.75rem] shrink-0 text-caption whitespace-nowrap text-ink-3 tabular-nums">
-                                  {monthDay(entry.date)}
-                                </span>{" "}
-                                <span className="min-w-0 flex-1 font-semibold text-ink [overflow-wrap:anywhere]">{entry.menuName}</span>{" "}
-                                <span className="text-caption text-pistachio-ink tabular-nums">
-                                  개인 매장 {entry.storeCount}곳 신규 확인
-                                </span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
+            <HomeArrivals arrivals={arrivals} areas={areas} />
             <section aria-labelledby="home-tracking">
               <h2 id="home-tracking" className={SECTION_TITLE}>
                 추적 중인 유행 디저트
