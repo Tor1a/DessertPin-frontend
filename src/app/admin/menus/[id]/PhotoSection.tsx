@@ -70,6 +70,7 @@ export default function PhotoSection({ detail, onChanged, onError }: Props) {
   }
 
   async function onRemove() {
+    if (!window.confirm('대표 사진을 삭제할까요? 되돌릴 수 없습니다.')) return;
     clearErrors();
     setBusy(true);
     try {

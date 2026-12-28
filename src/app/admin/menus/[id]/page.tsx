@@ -208,7 +208,16 @@ export default function AdminMenuDetailPage() {
             {hint && <p className={`${INFO} mt-3`}>{hint}</p>}
             <label className={`${FIELD} mt-4`}>
               공개 사유(선택){' '}
-              <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={100} className={INPUT} />{' '}
+              <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                // 단계를 바꾸려던 사유가 엔터 한 번에 현재 단계로 저장되지 않게 한다.
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
+                maxLength={100}
+                className={INPUT}
+              />{' '}
               <small className={HINT}>
                 메뉴 페이지의 단계 옆에 보입니다. 단계를 바꿀 때 함께 저장됩니다
                 {detail.statusReason && '. 비운 채 [사유만 저장]을 누르면 사유를 지웁니다'}

@@ -1,4 +1,4 @@
-import { evidenceLines } from "@/lib/menuIntro";
+import { evidenceLines, searchEvidenceLine } from "@/lib/menuIntro";
 import type { MenuEvidence } from "@/lib/types";
 
 export default function TrendEvidence({ evidence }: { evidence: MenuEvidence | null }) {
@@ -18,7 +18,9 @@ export default function TrendEvidence({ evidence }: { evidence: MenuEvidence | n
           ))}
         </ul>
       </div>
-      <p className="mt-2 text-caption text-ink-3">검색 관심도는 네이버 검색량의 상대 지수예요. 실제 판매량이 아니에요.</p>
+      {searchEvidenceLine(evidence?.search ?? null) !== null && (
+        <p className="mt-2 text-caption text-ink-3">검색 관심도는 네이버 검색량의 상대 지수예요. 실제 판매량이 아니에요.</p>
+      )}
     </section>
   );
 }
