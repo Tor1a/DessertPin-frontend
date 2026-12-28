@@ -51,8 +51,9 @@ export default function AdminReportsPage() {
   useEffect(() => {
     fetchAll().then(apply, (err) => setError(message(err)));
     // 새 탭에서 매장을 등록하고 돌아오면 선택 목록에 바로 보이게 다시 읽는다.
+    // 실패하면 지금 목록을 그대로 둔다. 처리 오류를 덮어쓰지 않고, 다음에 돌아올 때 다시 시도한다.
     const reloadStores = () => {
-      adminFetch<AdminStore[]>('/api/admin/stores').then(setStores, (err) => setError(message(err)));
+      adminFetch<AdminStore[]>('/api/admin/stores').then(setStores, () => {});
     };
     window.addEventListener('focus', reloadStores);
     return () => window.removeEventListener('focus', reloadStores);
@@ -99,7 +100,7 @@ export default function AdminReportsPage() {
               <PendingCard
                 key={`${group.key}-${group.firstAt}`}
                 group={group}
-                stores={stores.filter((s) => group.areaId !== null && s.areaIds.includes(group.areaId))}
+                stores={group.areaId === null ? stores : stores.filter((s) => s.areaIds.includes(group.areaId!))}
                 busy={busy}
                 onDecide={(decision) => void decide(group.key, decision)}
               />
@@ -217,6 +218,9 @@ function PendingCard({ group, stores, busy, onDecide }: CardProps) {
             </button>
           </div>
         </form>
+        {needsStore && group.areaId !== null && (
+          <p className={HINT}>이 상권에 속한 매장만 보여요. 새로 등록할 때 상권을 선택해 주세요.</p>
+        )}
         <form onSubmit={onReject} className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <label className={`${FIELD} sm:w-72`}>
             반려 사유{' '}

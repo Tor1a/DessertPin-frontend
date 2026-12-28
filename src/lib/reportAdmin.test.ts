@@ -37,6 +37,10 @@ describe('groupTitle', () => {
   it('매장이 없으면 새 매장과 상권을 알린다', () => {
     expect(groupTitle(group)).toBe('새 매장: 새 가게 (성수)');
   });
+
+  it('상권이 없으면 괄호를 붙이지 않는다', () => {
+    expect(groupTitle({ ...group, areaId: null, areaName: null })).toBe('새 매장: 새 가게');
+  });
 });
 
 describe('reportersLine', () => {

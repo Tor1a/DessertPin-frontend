@@ -6,7 +6,9 @@ const KIND_LABELS: Record<ReportKind, string> = { NEW_STORE: '신규 판매처',
 export const reportKindLabel = (kind: ReportKind): string => KIND_LABELS[kind];
 
 export function groupTitle(group: ReportGroup): string {
-  return group.storeId ? (group.storeName ?? '') : `새 매장: ${group.storeName} (${group.areaName})`;
+  if (group.storeId) return group.storeName ?? '';
+  const area = group.areaName ? ` (${group.areaName})` : '';
+  return `새 매장: ${group.storeName}${area}`;
 }
 
 export function reportersLine(group: ReportGroup): string {
