@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import AreaChip from "@/app/_components/AreaChips";
 import ChainNotes from "@/app/_components/ChainNotes";
 import EmptyNote from "@/app/_components/EmptyNote";
 import MenuTitle from "@/app/_components/MenuTitle";
 import StoreBrowser from "@/app/_components/StoreBrowser";
 import { emptyStoresText } from "@/lib/publicFormat";
+import { recentFirstSeenLabel } from "@/lib/purchaseGuide";
 import { fetchMenuPlaces, fetchPublicMenu } from "@/lib/spring";
 
 export const revalidate = 1800;
@@ -54,17 +55,19 @@ export default async function MenuPage({ params }: Props) {
                 </li>
                 {areas.map((area) => (
                   <li key={area.slug} className="shrink-0">
-                    <Link
-                      href={`/${area.slug}/${menu.slug}`}
-                      className="inline-flex h-11 items-center gap-1.5 rounded-chip border border-line-strong bg-surface px-4 text-label font-semibold whitespace-nowrap text-ink transition-colors hover:border-ink hover:bg-sunken"
-                    >
-                      {area.name} <span className="font-medium text-ink-3 tabular-nums">{area.storeCount}</span>
-                    </Link>
+                    <AreaChip
+                      area={area}
+                      menuSlug={menu.slug}
+                      suffix={recentFirstSeenLabel(area.latestFirstSeenOn, now)}
+                    />
                   </li>
                 ))}
               </ul>
             </div>
           </nav>
+          <p className="mt-2 text-caption text-ink-3">
+            상권마다 조사 범위가 달라요. 한 매장이 여러 상권에 함께 나올 수 있어요.
+          </p>
           <div className="mt-4">
             <StoreBrowser stores={stores} sortKeys={["published", "mine"]} now={now} fallbackCenter={null}>
               <ChainNotes notes={chainNotes} />

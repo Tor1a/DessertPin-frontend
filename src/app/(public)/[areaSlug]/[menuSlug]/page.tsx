@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import AreaChip from "@/app/_components/AreaChips";
 import ChainNotes from "@/app/_components/ChainNotes";
 import EmptyNote from "@/app/_components/EmptyNote";
 import KakaoMap from "@/app/_components/KakaoMap";
@@ -42,7 +43,7 @@ export default async function AreaMenuPage({ params }: Props) {
   }
   // "N일 전"의 기준 시각. 서버 HTML과 하이드레이션이 같은 값을 쓰도록 한 번만 만든다.
   const now = new Date().toISOString();
-  const { area, menu, stores, chainNotes, nearest } = data;
+  const { area, menu, stores, chainNotes, nearest, otherAreas } = data;
   const center = { lat: area.centerLat, lng: area.centerLng };
   const emptyText = emptyStoresText(menu.status, area.name);
   const nearestText = nearestStoreText(menu.status, nearest);
@@ -81,6 +82,20 @@ export default async function AreaMenuPage({ params }: Props) {
                 <div className="rounded-card border border-line bg-surface shadow-card">
                   <EmptyNote title={emptyText ?? nearestText!}>{emptyText && nearestText}</EmptyNote>
                 </div>
+              )}
+              {otherAreas.length > 0 && (
+                <section aria-labelledby="other-areas" className="mt-6">
+                  <h2 id="other-areas" className="text-heading font-bold text-ink">
+                    이 메뉴를 파는 다른 상권
+                  </h2>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {otherAreas.map((other) => (
+                      <li key={other.slug}>
+                        <AreaChip area={other} menuSlug={menu.slug} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               )}
               <ChainNotes notes={chainNotes} />
             </div>
