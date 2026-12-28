@@ -8,7 +8,7 @@ export default function MenuTitle({ menu, children }: { menu: PublicMenu; childr
   const hasStatus = menu.status !== "CANDIDATE";
   return (
     <div>
-      <h1 className="text-display font-extrabold text-ink lg:text-[2.25rem]">{children}</h1>
+      <h1 className="text-display font-extrabold text-ink [overflow-wrap:anywhere] lg:text-[2.25rem]">{children}</h1>
       {(hasStatus || menu.trendingAt) && (
         <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-2">
           <StatusBadge status={menu.status} />

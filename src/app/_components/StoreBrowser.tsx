@@ -67,15 +67,14 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
   return (
     <>
       <div className="-mx-4 border-b border-line px-4 lg:mx-0 lg:px-0">
-        <div role="radiogroup" aria-label="정렬" className="no-scrollbar -mb-px flex gap-1 overflow-x-auto">
+        <div role="group" aria-label="정렬" className="no-scrollbar -mb-px flex gap-1 overflow-x-auto">
           {sortKeys.map((key) => {
             const on = key === sortKey;
             return (
               <button
                 key={key}
                 type="button"
-                role="radio"
-                aria-checked={on}
+                aria-pressed={on}
                 onClick={() => selectSort(key)}
                 className={`relative h-11 shrink-0 rounded-control px-3 text-label focus-visible:-outline-offset-2 whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:transition-[background-color,transform] after:duration-200 after:content-[''] ${
                   on

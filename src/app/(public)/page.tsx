@@ -41,7 +41,7 @@ export default async function Home() {
                           href={`/menus/${menu.slug}`}
                           className="flex h-full min-h-24 flex-col justify-between gap-3 rounded-card border border-line bg-surface p-4 shadow-card transition-[box-shadow,border-color] duration-200 ease-out-soft hover:border-line-strong hover:shadow-card-hover"
                         >
-                          <span className="text-heading font-bold text-ink">{menu.name}</span>{" "}
+                          <span className="text-heading font-bold text-ink [overflow-wrap:anywhere]">{menu.name}</span>{" "}
                           <span className="text-caption text-ink-3 tabular-nums">{monthDay(menu.trendingAt)} 발견</span>
                         </Link>
                       </li>
@@ -75,7 +75,7 @@ export default async function Home() {
                                 <span className="w-[4.75rem] shrink-0 text-caption whitespace-nowrap text-ink-3 tabular-nums">
                                   {monthDay(entry.date)}
                                 </span>{" "}
-                                <span className="min-w-0 flex-1 font-semibold text-ink">{entry.menuName}</span>{" "}
+                                <span className="min-w-0 flex-1 font-semibold text-ink [overflow-wrap:anywhere]">{entry.menuName}</span>{" "}
                                 <span className="text-caption text-pistachio-ink tabular-nums">
                                   개인 매장 {entry.storeCount}곳 신규 확인
                                 </span>

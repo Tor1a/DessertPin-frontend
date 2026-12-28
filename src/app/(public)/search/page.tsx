@@ -59,7 +59,7 @@ async function Results({ q }: { q: string }) {
   }
   return (
     <>
-      <h1 className={`${TITLE} break-all`}>{`"${q}" 검색 결과`}</h1>
+      <h1 className={`${TITLE} [overflow-wrap:anywhere]`}>{`"${q}" 검색 결과`}</h1>
       {results.length === 0 ? (
         <div className="mt-4">
           <EmptyNote title={`'${q}'에 해당하는 메뉴를 아직 찾지 못했어요`} />
@@ -72,7 +72,7 @@ async function Results({ q }: { q: string }) {
                 href={`/menus/${menu.slug}`}
                 className="flex min-h-16 items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3 shadow-card transition-[box-shadow,border-color] duration-200 ease-out-soft hover:border-line-strong hover:shadow-card-hover"
               >
-                <span className="min-w-0 text-heading font-bold text-ink">{menu.name}</span>{" "}
+                <span className="min-w-0 text-heading font-bold text-ink [overflow-wrap:anywhere]">{menu.name}</span>{" "}
                 <StatusBadge status={menu.status} />
               </Link>
             </li>

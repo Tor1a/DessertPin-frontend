@@ -34,11 +34,11 @@ export default function StoreItem({ store, now, distanceText, selected = false }
         selected ? "border-coral shadow-card-hover ring-2 ring-coral/30" : "border-line shadow-card"
       }`}
     >
-      <h2 className="text-heading font-bold text-ink">{store.name}</h2>
+      <h2 className="text-heading font-bold text-ink [overflow-wrap:anywhere]">{store.name}</h2>
       {store.areas.length > 0 && (
         <p className="mt-0.5 text-caption font-semibold text-ink-2">{store.areas.map((area) => area.name).join(" · ")}</p>
       )}
-      <p className="mt-0.5 text-caption text-ink-3">{store.address}</p>
+      <p className="mt-0.5 text-caption text-ink-3 [overflow-wrap:anywhere]">{store.address}</p>
       <p className="mt-2 inline-flex items-center gap-1 text-caption text-pistachio-ink tabular-nums">
         <CheckIcon size={14} strokeWidth={2.4} />
         <span>
@@ -88,7 +88,7 @@ function Offerings({ store }: { store: PublicStore }) {
           <li key={i} className="py-2.5">
             {(offering.displayName || offering.price !== null) && (
               <p className="flex items-baseline justify-between gap-3 text-body">
-                <span className="min-w-0 text-ink">{offering.displayName}</span>
+                <span className="min-w-0 text-ink [overflow-wrap:anywhere]">{offering.displayName}</span>
                 {offering.price !== null && (
                   <span className="shrink-0 font-bold text-ink tabular-nums">{priceLabel(offering.price)}</span>
                 )}
@@ -103,7 +103,7 @@ function Offerings({ store }: { store: PublicStore }) {
                     {mode}
                   </span>
                 )}{" "}
-                {offering.saleNote && <span className="text-ink-2">{offering.saleNote}</span>}{" "}
+                {offering.saleNote && <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]">{offering.saleNote}</span>}{" "}
                 {offering.sourceUrl && (
                   <a
                     href={offering.sourceUrl}

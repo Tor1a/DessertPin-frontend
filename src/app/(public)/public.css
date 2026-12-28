@@ -1,0 +1,17 @@
+@import "../_design/design.css";
+
+/*
+ * 공개 화면에만 거는 문서 단위 설정. .dp-public은 (public) 레이아웃에만 있어 /admin·/explore는 그대로다.
+ * globals.css의 overflow-x: hidden은 body를 스크롤 컨테이너로 만들어 sticky(머리글·지도)를 깨뜨린다.
+ * clip은 가로 넘침을 자르면서도 스크롤 컨테이너를 만들지 않는다.
+ * 레이어 밖에 두어 globals.css(@layer base)를 이긴다.
+ */
+html:has(.dp-public),
+body:has(.dp-public) {
+  overflow-x: clip;
+}
+
+/* OS 다크 모드에서도 스크롤바·오버스크롤 바탕이 크림 화면과 어긋나지 않게 */
+html:has(.dp-public) {
+  color-scheme: light;
+}

@@ -1,4 +1,4 @@
-import type { AreaMenuData, MenuStatus, PublicOffering, PurchaseMode } from './types';
+import type { AreaMenuData, MenuStatus, PurchaseMode } from './types';
 
 export const STATUS_LABELS: Record<Exclude<MenuStatus, 'CANDIDATE'>, string> = {
   TRENDING: '유행 중',
@@ -43,10 +43,6 @@ export function firstSeenLabel(firstSeenOn: string, now: string): string {
 export function monthDay(isoOrDay: string): string {
   const [, month, day] = kstDay(isoOrDay).split('-');
   return `${Number(month)}월 ${Number(day)}일`;
-}
-
-export function offeringConditions(o: PublicOffering): string {
-  return [PURCHASE_MODE_LABELS[o.purchaseMode], o.saleNote].filter(Boolean).join(' · ');
 }
 
 export function priceLabel(price: number): string {

@@ -11,7 +11,7 @@ type Props = {
 export default function EmptyNote({ title, children, compact = false }: Props) {
   return (
     <div
-      className={`flex flex-col items-center text-center ${
+      className={`flex flex-col items-center text-center [overflow-wrap:anywhere] ${
         compact ? "rounded-card border border-dashed border-line-strong px-5 py-8" : "px-6 py-12"
       }`}
     >

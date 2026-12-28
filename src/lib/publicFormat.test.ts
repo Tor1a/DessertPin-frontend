@@ -10,21 +10,10 @@ import {
   nearestStoreText,
   kstDay,
   monthDay,
-  offeringConditions,
   priceLabel,
   verifiedLabel,
   emptyStoresText,
 } from './publicFormat';
-import type { PublicOffering } from './types';
-
-const offering = (over: Partial<PublicOffering>): PublicOffering => ({
-  displayName: null,
-  price: null,
-  purchaseMode: 'UNKNOWN',
-  saleNote: null,
-  sourceUrl: null,
-  ...over,
-});
 
 describe('라벨', () => {
   it('메뉴 상태와 구매 방식 라벨', () => {
@@ -71,15 +60,6 @@ describe('날짜', () => {
 });
 
 describe('판매 정보', () => {
-  it('offeringConditions는 있는 것만 잇는다', () => {
-    expect(offeringConditions(offering({ purchaseMode: 'RESERVATION', saleNote: '토요일만 판매' }))).toBe(
-      '예약 필수 · 토요일만 판매',
-    );
-    expect(offeringConditions(offering({ purchaseMode: 'WALK_IN' }))).toBe('방문 구매');
-    expect(offeringConditions(offering({ saleNote: '토요일만 판매' }))).toBe('토요일만 판매');
-    expect(offeringConditions(offering({}))).toBe('');
-  });
-
   it('priceLabel', () => {
     expect(priceLabel(6500)).toBe('6,500원');
   });
