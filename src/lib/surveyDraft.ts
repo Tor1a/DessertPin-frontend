@@ -1,3 +1,4 @@
+import { monthDay } from './publicFormat';
 import type { CheckResult, PurchaseMode, SourceType, SurveyListing } from './types';
 
 export type DraftEntry = {
@@ -121,7 +122,12 @@ export function checkedLabel(iso: string | null, now: Date): string {
   return `${days}일 전`;
 }
 
-export type SaveResponse = { alreadyRecorded: boolean; recorded: number; supplySignals: number };
+export type SaveResponse = {
+  alreadyRecorded: boolean;
+  recorded: number;
+  supplySignals: number;
+  fullSurvey: boolean;
+};
 
 // 같은 조사 번호로 다시 보내면 서버는 앞서 저장한 내용을 두고 새 내용은 버린다.
 export function saveNotice(response: SaveResponse | undefined): string | null {
@@ -129,7 +135,17 @@ export function saveNotice(response: SaveResponse | undefined): string | null {
   if (response.alreadyRecorded) {
     return '이전에 보낸 조사가 이미 저장되어 있어 이번 내용은 반영되지 않았습니다. 표에서 결과를 확인하세요.';
   }
-  return response.supplySignals >= 1 ? `공급 신호 ${response.supplySignals}건을 기록했습니다.` : null;
+  const notices: string[] = [];
+  if (response.supplySignals >= 1) notices.push(`공급 신호 ${response.supplySignals}건을 기록했습니다.`);
+  if (!response.fullSurvey) notices.push('일부 메뉴만 확인했어요. 정기 조사 기한은 그대로예요.');
+  return notices.join(' ') || null;
+}
+
+// 최근 정기 조사보다 나중에 한 부분 확인만 알린다.
+export function partialCheckLabel(lastCheckedAt: string | null, lastPartialCheckedAt: string | null): string | null {
+  if (!lastPartialCheckedAt) return null;
+  if (lastCheckedAt && Date.parse(lastPartialCheckedAt) <= Date.parse(lastCheckedAt)) return null;
+  return `부분 확인 ${monthDay(lastPartialCheckedAt)}`;
 }
 
 export function hideAction(listing: SurveyListing): 'HIDE' | 'UNHIDE' {

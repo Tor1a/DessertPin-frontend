@@ -78,6 +78,7 @@ export type SurveyStore = {
   instagramHandle: string | null;
   checkTier: CheckTier;
   lastCheckedAt: string | null;
+  lastPartialCheckedAt: string | null;
   dueAt: string | null;
   results: Record<string, { result: CheckResult; checkedAt: string }>;
   listings: SurveyListing[];

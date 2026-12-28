@@ -8,6 +8,7 @@ import {
   hideAction,
   listingLabel,
   needsEvidence,
+  partialCheckLabel,
   PURCHASE_MODE_LABELS,
   saveNotice,
 } from './surveyDraft';
@@ -173,17 +174,40 @@ describe('saveNotice', () => {
   const resent = '이전에 보낸 조사가 이미 저장되어 있어 이번 내용은 반영되지 않았습니다. 표에서 결과를 확인하세요.';
 
   it('이미 저장된 조사였다는 안내가 우선한다', () => {
-    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 0 })).toBe(resent);
-    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 1 })).toBe(resent);
+    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 0, fullSurvey: true })).toBe(resent);
+    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 1, fullSurvey: true })).toBe(resent);
   });
 
   it('공급 신호를 남겼으면 건수를 알린다', () => {
-    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 2 })).toBe('공급 신호 2건을 기록했습니다.');
+    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 2, fullSurvey: true })).toBe('공급 신호 2건을 기록했습니다.');
   });
 
   it('알릴 것이 없으면 null이다', () => {
-    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 0 })).toBeNull();
+    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 0, fullSurvey: true })).toBeNull();
     expect(saveNotice(undefined)).toBeNull();
+  });
+
+  it('부분 확인이면 정기 조사 기한이 그대로라고 알린다', () => {
+    const partial = '일부 메뉴만 확인했어요. 정기 조사 기한은 그대로예요.';
+    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 0, fullSurvey: false })).toBe(partial);
+    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 1, fullSurvey: false })).toBe(
+      `공급 신호 1건을 기록했습니다. ${partial}`,
+    );
+    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 0, fullSurvey: false })).toBe(resent);
+  });
+});
+
+describe('partialCheckLabel', () => {
+  it('최근 조사보다 나중인 부분 확인을 한국 날짜로 표시한다', () => {
+    expect(partialCheckLabel(null, '2026-12-20T03:00:00Z')).toBe('부분 확인 12월 20일');
+    expect(partialCheckLabel('2026-12-19T03:00:00Z', '2026-12-20T15:00:00Z')).toBe('부분 확인 12월 21일');
+  });
+
+  it('부분 확인이 없거나 최근 조사보다 이르거나 같으면 null이다', () => {
+    expect(partialCheckLabel(null, null)).toBeNull();
+    expect(partialCheckLabel('2026-12-20T03:00:00Z', null)).toBeNull();
+    expect(partialCheckLabel('2026-12-20T03:00:00Z', '2026-12-19T03:00:00Z')).toBeNull();
+    expect(partialCheckLabel('2026-12-20T03:00:00Z', '2026-12-20T03:00:00Z')).toBeNull();
   });
 });
 

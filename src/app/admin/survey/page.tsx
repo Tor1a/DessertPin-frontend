@@ -11,6 +11,7 @@ import {
   conditionLabel,
   hideAction,
   listingLabel,
+  partialCheckLabel,
   RESULT_LABELS,
   saveNotice,
   type Draft,
@@ -317,7 +318,12 @@ function SurveyScreen() {
                         </td>
                       );
                     })}
-                    <td className={`${NUM} text-label text-ink-2`}>{checkedLabel(s.lastCheckedAt, now)}</td>
+                    <td className={`${NUM} text-label text-ink-2`}>
+                      {checkedLabel(s.lastCheckedAt, now)}
+                      <span className="block text-caption empty:hidden">
+                        {partialCheckLabel(s.lastCheckedAt, s.lastPartialCheckedAt)}
+                      </span>
+                    </td>
                     <td className={`${NUM} text-label text-ink-2`}>
                       {dueLabel(s.lastCheckedAt, s.dueAt, loaded.loadedAt)}
                     </td>
