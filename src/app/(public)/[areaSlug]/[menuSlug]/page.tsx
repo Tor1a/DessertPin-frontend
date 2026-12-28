@@ -3,15 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import ChainNotes from "@/app/_components/ChainNotes";
+import EmptyNote from "@/app/_components/EmptyNote";
 import KakaoMap from "@/app/_components/KakaoMap";
+import MenuTitle from "@/app/_components/MenuTitle";
 import StoreBrowser from "@/app/_components/StoreBrowser";
-import {
-  areaMenuRobots,
-  emptyStoresText,
-  monthDay,
-  nearestStoreText,
-  STATUS_LABELS,
-} from "@/lib/publicFormat";
+import { areaMenuRobots, emptyStoresText, nearestStoreText } from "@/lib/publicFormat";
 import { fetchAreaMenu } from "@/lib/spring";
 
 export const revalidate = 1800;
@@ -51,32 +47,46 @@ export default async function AreaMenuPage({ params }: Props) {
   const emptyText = emptyStoresText(menu.status, area.name);
   const nearestText = nearestStoreText(menu.status, nearest);
   return (
-    <main>
-      <h1>
+    <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-16 lg:px-8 lg:pt-10">
+      <MenuTitle menu={menu}>
         {area.name} {menu.name}
-      </h1>
-      <p>
-        {menu.status !== "CANDIDATE" && STATUS_LABELS[menu.status]}
-        {menu.trendingAt && ` · ${monthDay(menu.trendingAt)} 발견`}
-      </p>
-      <p>
-        <Link href={`/menus/${menu.slug}`}>전체 상권 보기</Link>
-      </p>
-      {stores.length > 0 ? (
-        <StoreBrowser
-          stores={stores}
-          sortKeys={["areaCenter", "published", "mine"]}
-          now={now}
-          fallbackCenter={center}
-        />
-      ) : (
-        <>
-          {emptyText && <p>{emptyText}</p>}
-          {nearestText && <p>{nearestText}</p>}
-          <KakaoMap pins={[]} fallbackCenter={center} />
-        </>
-      )}
-      <ChainNotes notes={chainNotes} />
+      </MenuTitle>
+      <nav aria-label="상권" className="mt-5">
+        <Link
+          href={`/menus/${menu.slug}`}
+          className="inline-flex h-11 items-center rounded-chip border border-line-strong bg-surface px-4 text-label font-semibold whitespace-nowrap text-ink transition-colors hover:border-ink hover:bg-sunken"
+        >
+          전체 상권 보기
+        </Link>
+      </nav>
+      <div className="mt-4">
+        {stores.length > 0 ? (
+          <StoreBrowser
+            stores={stores}
+            sortKeys={["areaCenter", "published", "mine"]}
+            now={now}
+            fallbackCenter={center}
+          >
+            <ChainNotes notes={chainNotes} />
+          </StoreBrowser>
+        ) : (
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+            <KakaoMap
+              pins={[]}
+              fallbackCenter={center}
+              className="h-60 w-full shrink-0 overflow-hidden rounded-card border border-line bg-map lg:sticky lg:top-24 lg:order-last lg:h-[min(560px,calc(100dvh-8rem))] lg:w-[55%]"
+            />
+            <div className="min-w-0 flex-1">
+              {(emptyText || nearestText) && (
+                <div className="rounded-card border border-line bg-surface shadow-card">
+                  <EmptyNote title={emptyText ?? nearestText!}>{emptyText && nearestText}</EmptyNote>
+                </div>
+              )}
+              <ChainNotes notes={chainNotes} />
+            </div>
+          </div>
+        )}
+      </div>
     </main>
   );
 }

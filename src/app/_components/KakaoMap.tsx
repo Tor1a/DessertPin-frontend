@@ -11,11 +11,15 @@ type Props = {
   fallbackCenter: LatLng | null;
   // 핀이 없는 지도는 서버 컴포넌트에서 그리므로 함수를 넘길 수 없다.
   onPinClick?: (id: string) => void;
+  // 지도 상자의 크기·위치. 지도를 못 그리면 상자째 빠지므로 빈 자리가 남지 않는다.
+  className?: string;
 };
+
+const DEFAULT_CLASS = "h-60 w-full overflow-hidden rounded-card border border-line bg-map lg:h-80";
 
 const APP_KEY = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? "";
 
-export default function KakaoMap({ pins, fallbackCenter, onPinClick }: Props) {
+export default function KakaoMap({ pins, fallbackCenter, onPinClick, className = DEFAULT_CLASS }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const handlePinClick = useEffectEvent((id: string) => onPinClick?.(id));
@@ -73,5 +77,10 @@ export default function KakaoMap({ pins, fallbackCenter, onPinClick }: Props) {
   if (!visible) {
     return null;
   }
-  return <div ref={containerRef} style={{ height: 320 }} />;
+  // 카카오 SDK가 지도 상자에 position: relative를 직접 넣으므로, 크기·sticky는 바깥 상자에 둔다.
+  return (
+    <div data-kakao-map="" className={className}>
+      <div ref={containerRef} className="size-full" />
+    </div>
+  );
 }
