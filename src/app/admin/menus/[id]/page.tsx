@@ -16,6 +16,7 @@ import {
   CARD,
   FIELD,
   FORM_ACTIONS,
+  HINT,
   INFO,
   INPUT,
   MUTED,
@@ -24,6 +25,8 @@ import {
   SECTION_TITLE,
   SKELETON_BASE,
 } from '../../_ui/styles';
+import IntroSection from './IntroSection';
+import PhotoSection from './PhotoSection';
 import SignalsSection from './SignalsSection';
 import TermsSection from './TermsSection';
 import TrendSection from './TrendSection';
@@ -37,6 +40,8 @@ export default function AdminMenuDetailPage() {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // 새 단계에 예전 사유가 따라붙지 않도록, 저장된 사유로 입력칸을 채우지 않는다.
+  const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [statusSaving, setStatusSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -92,17 +97,32 @@ export default function AdminMenuDetailPage() {
     }
   }
 
-  async function onChangeStatus(status: MenuStatus) {
+  async function saveStatus(path: string, body: { status?: MenuStatus; publicReason: string }) {
     setError(null);
     setStatusSaving(true);
     try {
-      await adminFetch(`/api/admin/menus/${id}/status`, { method: 'PATCH', body: { status } });
+      await adminFetch(path, { method: 'PATCH', body });
+      setReason('');
       await reload();
     } catch (err) {
       setError(message(err));
     } finally {
       setStatusSaving(false);
     }
+  }
+
+  function onChangeStatus(status: MenuStatus) {
+    return saveStatus(`/api/admin/menus/${id}/status`, { status, publicReason: reason.trim() });
+  }
+
+  // 빈 값을 저장하면 사유가 지워진다. 지울 사유도 없으면 보낼 것이 없다.
+  const canSaveReason =
+    detail !== null && detail.status !== 'CANDIDATE' && (reason.trim() !== '' || Boolean(detail.statusReason));
+
+  function onSaveReason(e: FormEvent) {
+    e.preventDefault();
+    if (!canSaveReason || statusSaving) return;
+    return saveStatus(`/api/admin/menus/${id}/status-reason`, { publicReason: reason.trim() });
   }
 
   async function onDelete() {
@@ -177,12 +197,32 @@ export default function AdminMenuDetailPage() {
             </div>
           </form>
 
-          <section className={CARD}>
+          <form noValidate onSubmit={onSaveReason} className={CARD}>
             <h2 className={SECTION_TITLE}>상태</h2>
             <p className="mt-3">
               <MenuStatusBadge status={detail.status} />
             </p>
+            {detail.statusReason && (
+              <p className="mt-3 text-body text-ink-2 [overflow-wrap:anywhere]">현재 공개 사유: {detail.statusReason}</p>
+            )}
             {hint && <p className={`${INFO} mt-3`}>{hint}</p>}
+            <label className={`${FIELD} mt-4`}>
+              공개 사유(선택){' '}
+              <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                // 단계를 바꾸려던 사유가 엔터 한 번에 현재 단계로 저장되지 않게 한다.
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
+                maxLength={100}
+                className={INPUT}
+              />{' '}
+              <small className={HINT}>
+                메뉴 페이지의 단계 옆에 보입니다. 단계를 바꿀 때 함께 저장됩니다
+                {detail.statusReason && '. 비운 채 [사유만 저장]을 누르면 사유를 지웁니다'}
+              </small>
+            </label>
             <div className={`${FORM_ACTIONS} mt-4`}>
               {NEXT_STATUSES[detail.status].map((next) => {
                 const promote = next === 'TRENDING' && detail.status === 'CANDIDATE';
@@ -198,9 +238,16 @@ export default function AdminMenuDetailPage() {
                   </button>
                 );
               })}
+              {detail.status !== 'CANDIDATE' && (
+                <button type="submit" disabled={statusSaving || !canSaveReason} className={BTN_SECONDARY}>
+                  사유만 저장
+                </button>
+              )}
             </div>
-          </section>
+          </form>
 
+          <IntroSection key={`intro-${detail.id}`} detail={detail} onChanged={onChanged} onError={setError} />
+          <PhotoSection key={`photo-${detail.id}`} detail={detail} onChanged={onChanged} onError={setError} />
           <TermsSection menuId={detail.id} terms={detail.terms} onChanged={onChanged} onError={setError} />
           <TrendSection menuId={detail.id} trend={detail.trend} onChanged={onChanged} onError={setError} />
           <div className="lg:col-span-2">

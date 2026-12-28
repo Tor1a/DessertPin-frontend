@@ -52,7 +52,9 @@ export async function adminFetch<T>(
 ): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase();
   const headers = new Headers();
-  if (init.body !== undefined) headers.set('Content-Type', 'application/json');
+  // FormData는 브라우저가 boundary를 넣은 Content-Type을 직접 붙여야 한다.
+  const form = init.body instanceof FormData ? init.body : null;
+  if (init.body !== undefined && !form) headers.set('Content-Type', 'application/json');
   if (method !== 'GET') {
     const token = await ensureCsrfToken();
     if (token) headers.set('X-XSRF-TOKEN', token);
@@ -62,7 +64,7 @@ export async function adminFetch<T>(
     method,
     headers,
     credentials: 'same-origin',
-    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    body: form ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
   });
 
   if (!res.ok) {

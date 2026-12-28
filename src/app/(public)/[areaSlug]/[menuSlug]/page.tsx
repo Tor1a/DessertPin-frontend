@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import AreaChip from "@/app/_components/AreaChips";
 import ChainNotes from "@/app/_components/ChainNotes";
 import EmptyNote from "@/app/_components/EmptyNote";
 import KakaoMap from "@/app/_components/KakaoMap";
 import MenuTitle from "@/app/_components/MenuTitle";
 import StoreBrowser from "@/app/_components/StoreBrowser";
 import { areaMenuRobots, emptyStoresText, nearestStoreText } from "@/lib/publicFormat";
-import { fetchAreaMenu } from "@/lib/spring";
+import { fetchAreaMenu, fetchPublicMenu } from "@/lib/spring";
 
 export const revalidate = 1800;
 
@@ -36,19 +37,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AreaMenuPage({ params }: Props) {
   const { areaSlug, menuSlug } = await params;
-  const data = await getAreaMenu(areaSlug, menuSlug);
+  // 상권 × 메뉴 응답에는 단계 시작일·공개 사유가 없어 메뉴 단건 응답을 함께 부른다.
+  // 단계 줄에만 쓰므로 실패해도 페이지는 그린다.
+  const [data, detail] = await Promise.all([
+    getAreaMenu(areaSlug, menuSlug),
+    fetchPublicMenu(menuSlug).catch(() => null),
+  ]);
   if (!data) {
     notFound();
   }
   // "N일 전"의 기준 시각. 서버 HTML과 하이드레이션이 같은 값을 쓰도록 한 번만 만든다.
   const now = new Date().toISOString();
-  const { area, menu, stores, chainNotes, nearest } = data;
+  const { area, menu, stores, chainNotes, nearest, otherAreas = [] } = data;
   const center = { lat: area.centerLat, lng: area.centerLng };
   const emptyText = emptyStoresText(menu.status, area.name);
   const nearestText = nearestStoreText(menu.status, nearest);
+  // 두 응답은 따로 캐시된다. 단계가 다르면 예전 단계의 시작일·사유를 붙이지 않는다.
+  const sameStatus = detail?.status === menu.status ? detail : null;
+  const titleMenu = {
+    ...menu,
+    statusSince: sameStatus?.statusSince ?? null,
+    statusReason: sameStatus?.statusReason ?? null,
+  };
   return (
     <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-16 lg:px-8 lg:pt-10">
-      <MenuTitle menu={menu}>
+      <MenuTitle menu={titleMenu}>
         {area.name} {menu.name}
       </MenuTitle>
       <nav aria-label="상권" className="mt-5">
@@ -81,6 +94,20 @@ export default async function AreaMenuPage({ params }: Props) {
                 <div className="rounded-card border border-line bg-surface shadow-card">
                   <EmptyNote title={emptyText ?? nearestText!}>{emptyText && nearestText}</EmptyNote>
                 </div>
+              )}
+              {otherAreas.length > 0 && (
+                <section aria-labelledby="other-areas" className="mt-6">
+                  <h2 id="other-areas" className="text-heading font-bold text-ink">
+                    이 메뉴를 파는 다른 상권
+                  </h2>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {otherAreas.map((other) => (
+                      <li key={other.slug}>
+                        <AreaChip area={other} menuSlug={menu.slug} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               )}
               <ChainNotes notes={chainNotes} />
             </div>

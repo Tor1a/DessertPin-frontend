@@ -23,7 +23,7 @@ export function kstDay(iso: string): string {
 }
 
 // now는 호출하는 쪽이 넘긴다. 서버 HTML과 하이드레이션이 같은 값을 내야 한다.
-function daysAgo(iso: string, now: string): number {
+export function daysAgo(iso: string, now: string): number {
   return (Date.parse(kstDay(now)) - Date.parse(kstDay(iso))) / DAY_MS;
 }
 

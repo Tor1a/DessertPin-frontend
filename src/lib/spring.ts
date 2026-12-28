@@ -1,5 +1,6 @@
 import 'server-only';
-import type { AreaMenuData, HomeData, MenuPlaces, PublicMenu, SearchData } from './types';
+import { normalizeMenuDetail } from './menuIntro';
+import type { AreaMenuData, HomeData, MenuPlaces, PublicMenuDetail, SearchData } from './types';
 
 function origin(): string {
   return process.env.SPRING_ORIGIN || 'http://localhost:8081';
@@ -12,7 +13,7 @@ function isSlug(slug: string): boolean {
 }
 
 // slug 형식이 아니면 Spring을 부르지 않고 null이다. 404도 null이고, 그 밖의 오류는 throw한다.
-export async function fetchPublicMenu(slug: string): Promise<PublicMenu | null> {
+export async function fetchPublicMenu(slug: string): Promise<PublicMenuDetail | null> {
   if (!isSlug(slug)) {
     return null;
   }
@@ -23,7 +24,7 @@ export async function fetchPublicMenu(slug: string): Promise<PublicMenu | null> 
   if (!res.ok) {
     throw new Error(`공개 메뉴 조회 실패(${slug}): HTTP ${res.status}`);
   }
-  return (await res.json()) as PublicMenu;
+  return normalizeMenuDetail(await res.json());
 }
 
 // 2xx가 아니거나 연결에 실패하면 throw한다. 빈 목록으로 바꾸지 않아 이전 캐시가 유지된다.

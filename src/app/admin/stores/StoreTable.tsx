@@ -6,6 +6,7 @@ import type {
   StoreStatus,
   StoreType,
 } from "@/lib/types";
+import { safeOrderUrl } from "@/lib/purchaseGuide";
 import { isStoreDeletable } from "@/lib/storeForm";
 import StoreEditForm, { type StoreEditValues } from "./StoreEditForm";
 import {
@@ -81,6 +82,7 @@ export default function StoreTable({
           {stores.map((s) => {
             const editing = editingId === s.id;
             const busy = pendingIds.has(s.id) || (editing && editSaving);
+            const orderUrl = safeOrderUrl(s.orderUrl);
             return (
               <Fragment key={s.id}>
                 <tr aria-busy={busy || undefined} className={editing ? "bg-cream/70" : undefined}>
@@ -88,16 +90,28 @@ export default function StoreTable({
                   <td className="min-w-44 text-label text-ink-2 [overflow-wrap:anywhere]">{s.address}</td>
                   <td className="min-w-24 text-label text-ink-2">{s.areaIds.map(areaName).join(", ")}</td>
                   <td className="text-label">
-                    {s.instagramHandle && (
-                      <a
-                        href={`https://www.instagram.com/${s.instagramHandle}/`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={LINK}
-                      >
-                        @{s.instagramHandle}
-                      </a>
-                    )}
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">
+                      {s.instagramHandle && (
+                        <a
+                          href={`https://www.instagram.com/${s.instagramHandle}/`}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          className={LINK}
+                        >
+                          @{s.instagramHandle}
+                        </a>
+                      )}
+                      {orderUrl && (
+                        <a
+                          href={orderUrl}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          className={`${LINK} whitespace-nowrap`}
+                        >
+                          예약·주문 링크
+                        </a>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <select

@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { directionsUrl, instagramUrl } from './publicFormat';
+import {
+  RECENT_DAYS,
+  STALE_DAYS,
+  isStale,
+  purchaseActions,
+  purchaseKind,
+  recentFirstSeenLabel,
+  safeOrderUrl,
+  storeModeLabels,
+} from './purchaseGuide';
+import type { PublicOffering, PurchaseMode } from './types';
+
+const offering = (purchaseMode: PurchaseMode): PublicOffering => ({
+  displayName: null,
+  price: null,
+  purchaseMode,
+  saleNote: null,
+  sourceUrl: null,
+});
+const offerings = (...modes: PurchaseMode[]) => modes.map(offering);
+
+const store = (mode: PurchaseMode, orderUrl: string | null, instagramHandle: string | null) => ({
+  name: '달콤가게',
+  lat: 37.5,
+  lng: 127,
+  instagramHandle,
+  orderUrl,
+  offerings: offerings(mode),
+});
+
+describe('purchaseKind', () => {
+  it.each([
+    [['WALK_IN', 'RESERVATION'], 'WALK_IN'],
+    [['RESERVATION'], 'RESERVATION'],
+    [['RESERVATION', 'DELIVERY_ONLY'], 'RESERVATION'],
+    [['DELIVERY_ONLY'], 'DELIVERY'],
+    [['UNKNOWN'], 'WALK_IN'],
+    [[], 'WALK_IN'],
+    [['UNKNOWN', 'DELIVERY_ONLY'], 'DELIVERY'],
+  ] as [PurchaseMode[], string][])('%j → %s', (modes, expected) => {
+    expect(purchaseKind(offerings(...modes))).toBe(expected);
+  });
+});
+
+describe('safeOrderUrl', () => {
+  it.each(['https://a.kr/x', 'http://a.kr', 'HTTPS://A.KR'])('%s는 그대로 쓴다', (url) => {
+    expect(safeOrderUrl(url)).toBe(url);
+  });
+
+  it.each(['javascript:alert(1)', 'ftp://x', '   ', null])('%j는 쓰지 않는다', (url) => {
+    expect(safeOrderUrl(url)).toBeNull();
+  });
+});
+
+describe('storeModeLabels', () => {
+  it('정해진 순서로, 중복과 UNKNOWN 없이', () => {
+    expect(storeModeLabels(offerings('RESERVATION', 'WALK_IN', 'RESERVATION', 'UNKNOWN'))).toEqual(['방문 구매', '예약 필수']);
+    expect(storeModeLabels(offerings('DELIVERY_ONLY', 'WALK_IN'))).toEqual(['방문 구매', '배달 전용']);
+    expect(storeModeLabels(offerings('UNKNOWN'))).toEqual([]);
+  });
+});
+
+describe('purchaseActions', () => {
+  const URL = 'https://a.kr/order';
+
+  it.each([
+    ['예약 + 링크 + 인스타', 'RESERVATION', URL, 'cafe', ['예약하기', '카카오맵 길찾기', '인스타그램'], null],
+    ['예약 + 인스타', 'RESERVATION', null, 'cafe', ['인스타그램에서 예약 방법 보기', '카카오맵 길찾기'], null],
+    ['예약 + 없음', 'RESERVATION', null, null, ['카카오맵 길찾기'], '예약 방법은 매장에 문의해 주세요'],
+    ['배달 + 링크', 'DELIVERY_ONLY', URL, null, ['주문하기', '카카오맵 길찾기'], null],
+    ['배달 + 링크 + 인스타', 'DELIVERY_ONLY', URL, 'cafe', ['주문하기', '카카오맵 길찾기', '인스타그램'], null],
+    ['배달 + 인스타', 'DELIVERY_ONLY', null, 'cafe', ['카카오맵 길찾기', '인스타그램'], "배달앱에서 '달콤가게' 매장을 검색해 주세요"],
+    ['방문 + 링크 + 인스타', 'WALK_IN', URL, 'cafe', ['카카오맵 길찾기', '예약·주문 링크', '인스타그램'], null],
+    ['방문 + 위험한 링크', 'WALK_IN', 'javascript:alert(1)', null, ['카카오맵 길찾기'], null],
+  ] as [string, PurchaseMode, string | null, string | null, string[], string | null][])(
+    '%s',
+    (_, mode, orderUrl, handle, labels, note) => {
+      const result = purchaseActions(store(mode, orderUrl, handle));
+      expect(result.actions.map((a) => a.label)).toEqual(labels);
+      expect(result.note).toBe(note);
+    },
+  );
+
+  it('링크 주소와 종류', () => {
+    expect(purchaseActions(store('RESERVATION', URL, 'cafe')).actions).toEqual([
+      { kind: 'order', label: '예약하기', href: URL },
+      { kind: 'directions', label: '카카오맵 길찾기', href: directionsUrl('달콤가게', 37.5, 127) },
+      { kind: 'instagram', label: '인스타그램', href: instagramUrl('cafe') },
+    ]);
+    expect(purchaseActions(store('RESERVATION', null, 'cafe')).actions[0]).toEqual({
+      kind: 'instagram',
+      label: '인스타그램에서 예약 방법 보기',
+      href: instagramUrl('cafe'),
+    });
+  });
+});
+
+const NOW = '2026-12-28T03:00:00Z';
+
+describe('isStale', () => {
+  it.each([
+    ['2026-11-28T03:00:00Z', true],
+    ['2026-11-29T03:00:00Z', false],
+    ['2026-11-28T14:59:00Z', true],
+    ['2026-11-28T15:00:00Z', false],
+  ])('%s → %s', (at, expected) => {
+    expect(STALE_DAYS).toBe(30);
+    expect(isStale(at, NOW)).toBe(expected);
+  });
+});
+
+describe('recentFirstSeenLabel', () => {
+  it.each([
+    ['2026-12-28', '12월 28일 신규'],
+    ['2026-11-29', '11월 29일 신규'],
+    ['2026-11-28', null],
+    [null, null],
+  ])('%s → %s', (day, expected) => {
+    expect(RECENT_DAYS).toBe(30);
+    expect(recentFirstSeenLabel(day, NOW)).toBe(expected);
+  });
+});

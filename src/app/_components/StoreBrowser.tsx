@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import KakaoMap from "@/app/_components/KakaoMap";
 import StoreItem from "@/app/_components/StoreItem";
 import { requestPosition } from "@/lib/geo";
+import { storeModeLabels } from "@/lib/purchaseGuide";
 import { sortDistanceText, sortStores, type SortKey } from "@/lib/storeSort";
 import type { LatLng, PublicStore } from "@/lib/types";
 
@@ -57,7 +58,13 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
     }
   }
 
-  const pins = stores.map((s) => ({ id: s.storeId, name: s.name, lat: s.lat, lng: s.lng }));
+  const pins = stores.map((s) => ({
+    id: s.storeId,
+    name: s.name,
+    lat: s.lat,
+    lng: s.lng,
+    detail: storeModeLabels(s.offerings).join(" · ") || undefined,
+  }));
 
   function selectPin(storeId: string) {
     setSelectedId(storeId);

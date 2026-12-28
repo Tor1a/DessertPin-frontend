@@ -8,6 +8,7 @@ const base = {
   lat: '37.5',
   lng: '126.7',
   instagram: '',
+  orderUrl: '',
   areaIds: [1],
 };
 
@@ -79,6 +80,41 @@ describe('parseStoreForm', () => {
   });
 });
 
+describe('parseStoreForm 예약·주문 링크', () => {
+  const FORMAT = '예약·주문 링크는 http:// 또는 https://로 시작해야 합니다';
+
+  it('앞뒤 공백을 떼고 담는다', () => {
+    const r = parseStoreForm({ ...base, orderUrl: '  https://booking.naver.com/x ' });
+    expect(r.ok && r.value.orderUrl).toBe('https://booking.naver.com/x');
+  });
+  it('비어 있으면 담지 않는다', () => {
+    const r = parseStoreForm({ ...base, orderUrl: '' });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect('orderUrl' in r.value).toBe(false);
+  });
+  it('http(s)로 시작하지 않으면 거부한다', () => {
+    for (const orderUrl of ['booking.naver.com/x', 'javascript:alert(1)']) {
+      expect(parseStoreForm({ ...base, orderUrl })).toEqual({ ok: false, message: FORMAT });
+    }
+  });
+  it('대문자 스킴은 서버가 받지 않으므로 거부한다', () => {
+    expect(parseStoreForm({ ...base, orderUrl: 'HTTPS://booking.naver.com/x' })).toEqual({ ok: false, message: FORMAT });
+  });
+  it('중간에 공백이 있거나 스킴만 있으면 거부한다', () => {
+    for (const orderUrl of ['https://a.kr/x y', 'https://']) {
+      expect(parseStoreForm({ ...base, orderUrl })).toEqual({ ok: false, message: FORMAT });
+    }
+  });
+  it('2000자까지 받고 2001자는 거부한다', () => {
+    const url = (length: number) => 'https://a.kr/'.padEnd(length, 'a');
+    expect(parseStoreForm({ ...base, orderUrl: url(2000) }).ok).toBe(true);
+    expect(parseStoreForm({ ...base, orderUrl: url(2001) })).toEqual({
+      ok: false,
+      message: '예약·주문 링크는 2000자 이하여야 합니다',
+    });
+  });
+});
+
 describe('parseAreaForm', () => {
   const area = { slug: 'bucheon-station', name: ' 부천역 ', centerLat: '37.48', centerLng: '126.78' };
   it('값을 다듬어 통과시킨다', () => {
@@ -120,6 +156,7 @@ describe('buildStorePatch', () => {
     lat: 37.5,
     lng: 126.7,
     instagramHandle: 'cafe.a',
+    orderUrl: null,
     storeType: 'INDEPENDENT',
     checkTier: 'WEEKLY',
     status: 'ACTIVE',
@@ -128,7 +165,7 @@ describe('buildStorePatch', () => {
     lastCheckedAt: null,
     areaIds: [1, 2],
   };
-  const same = { name: 'A카페', address: '부천시 원미구', lat: '37.5', lng: '126.7', instagram: '@cafe.a', areaIds: [2, 1] };
+  const same = { name: 'A카페', address: '부천시 원미구', lat: '37.5', lng: '126.7', instagram: '@cafe.a', orderUrl: '', areaIds: [2, 1] };
 
   it('바뀐 내용이 없으면 거부한다(공백, 숫자 표기, 순서 차이는 같은 값)', () => {
     expect(buildStorePatch(original, same)).toEqual({ ok: false, message: '바뀐 내용이 없습니다' });
@@ -158,6 +195,18 @@ describe('buildStorePatch', () => {
     const none = { ...original, instagramHandle: null };
     expect(buildStorePatch(none, { ...same, instagram: '' })).toEqual({ ok: false, message: '바뀐 내용이 없습니다' });
     expect(buildStorePatch(none, { ...same, instagram: 'x' })).toEqual({ ok: true, patch: { instagramHandle: 'x' } });
+  });
+  it('예약·주문 링크: 비우면 빈 문자열로 지우고, 바뀌면 담고, 같으면 담지 않는다', () => {
+    const linked = { ...original, orderUrl: 'https://a.kr' };
+    expect(buildStorePatch(linked, { ...same, orderUrl: '' })).toEqual({ ok: true, patch: { orderUrl: '' } });
+    expect(buildStorePatch(original, { ...same, orderUrl: 'https://b.kr' })).toEqual({
+      ok: true,
+      patch: { orderUrl: 'https://b.kr' },
+    });
+    expect(buildStorePatch(linked, { ...same, orderUrl: ' https://a.kr ' })).toEqual({
+      ok: false,
+      message: '바뀐 내용이 없습니다',
+    });
   });
   it('상권은 집합으로 비교하고 다르면 배열로 담는다(비우기 포함)', () => {
     expect(buildStorePatch(original, { ...same, areaIds: [1, 2, 3] })).toEqual({

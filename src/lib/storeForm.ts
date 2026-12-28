@@ -14,6 +14,10 @@ export function normalizeInstagramHandle(raw: string): string | null {
   return HANDLE.test(handle) ? handle : null;
 }
 
+// 서버가 받는 값과 같게 맞춘다: 소문자 http(s)로 시작하고 공백이 없어야 한다.
+const ORDER_URL = /^https?:\/\/\S+$/;
+const ORDER_URL_MAX = 2000;
+
 function parseCoordinate(raw: string, limit: number): number | null {
   const text = raw.trim();
   if (!/^-?\d+(\.\d+)?$/.test(text)) return null;
@@ -27,6 +31,7 @@ type StoreFormInput = {
   lat: string;
   lng: string;
   instagram: string;
+  orderUrl: string;
   areaIds: number[];
 };
 
@@ -36,6 +41,7 @@ type StoreFormValue = {
   lat: number;
   lng: number;
   instagramHandle?: string;
+  orderUrl?: string;
   areaIds: number[];
 };
 
@@ -57,6 +63,12 @@ export function parseStoreForm(
     if (handle === null) return { ok: false, message: '인스타그램 계정 형식이 올바르지 않습니다' };
     value.instagramHandle = handle;
   }
+  const orderUrl = input.orderUrl.trim();
+  if (orderUrl) {
+    if (!ORDER_URL.test(orderUrl)) return { ok: false, message: '예약·주문 링크는 http:// 또는 https://로 시작해야 합니다' };
+    if (orderUrl.length > ORDER_URL_MAX) return { ok: false, message: '예약·주문 링크는 2000자 이하여야 합니다' };
+    value.orderUrl = orderUrl;
+  }
   return { ok: true, value };
 }
 
@@ -66,6 +78,7 @@ export type StoreEditPatch = {
   lat?: number;
   lng?: number;
   instagramHandle?: string;
+  orderUrl?: string;
   areaIds?: number[];
 };
 
@@ -86,6 +99,11 @@ export function buildStorePatch(
     if (original.instagramHandle) patch.instagramHandle = '';
   } else if (v.instagramHandle !== original.instagramHandle) {
     patch.instagramHandle = v.instagramHandle;
+  }
+  if (v.orderUrl === undefined) {
+    if (original.orderUrl) patch.orderUrl = '';
+  } else if (v.orderUrl !== original.orderUrl) {
+    patch.orderUrl = v.orderUrl;
   }
   const before = new Set(original.areaIds);
   const after = new Set(v.areaIds);
