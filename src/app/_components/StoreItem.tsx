@@ -1,5 +1,6 @@
 "use client";
 
+import EndedReportButton from "@/app/_components/EndedReportButton";
 import { useTracking } from "@/app/_components/TrackingContext";
 import { CheckIcon, NavigationIcon } from "@/app/explore/_components/icons";
 import { firstSeenLabel, priceLabel, PURCHASE_MODE_LABELS, verifiedLabel } from "@/lib/publicFormat";
@@ -96,6 +97,7 @@ export default function StoreItem({ store, now, distanceText, selected = false }
           </a>
         ))}
       </p>
+      {tracking?.areaSlug && <EndedReportButton menuSlug={tracking.menuSlug} storeId={store.storeId} />}
     </li>
   );
 }

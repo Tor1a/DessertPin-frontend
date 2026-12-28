@@ -63,6 +63,11 @@ function randomId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+// 이 브라우저의 방문자 번호. 조회 기록과 제보가 같은 번호를 쓴다.
+export function currentVisitorId(): string {
+  return getVisitorId(browserStorage(), randomId);
+}
+
 function tryBeacon(body: string): boolean {
   try {
     return Boolean(navigator.sendBeacon?.(EVENTS_PATH, new Blob([body], { type: 'application/json' })));
@@ -80,7 +85,7 @@ export function sendUsage(event: UsageEvent): void {
     if (!shouldSend(navigator)) {
       return;
     }
-    const visitorId = getVisitorId(browserStorage(), randomId);
+    const visitorId = currentVisitorId();
     const body = JSON.stringify({ visitorId, ...event });
     if (tryBeacon(body)) {
       return;

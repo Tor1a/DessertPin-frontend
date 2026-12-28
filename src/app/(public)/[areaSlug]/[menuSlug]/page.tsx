@@ -7,6 +7,7 @@ import ChainNotes from "@/app/_components/ChainNotes";
 import EmptyNote from "@/app/_components/EmptyNote";
 import KakaoMap from "@/app/_components/KakaoMap";
 import MenuTitle from "@/app/_components/MenuTitle";
+import ReportForm from "@/app/_components/ReportForm";
 import StoreBrowser from "@/app/_components/StoreBrowser";
 import TrackingContext from "@/app/_components/TrackingContext";
 import TrackView from "@/app/_components/TrackView";
@@ -119,6 +120,7 @@ export default async function AreaMenuPage({ params }: Props) {
           </div>
         )}
       </div>
+      <ReportForm menuSlug={menu.slug} area={{ slug: area.slug, name: area.name }} listedStoreIds={stores.map((s) => s.storeId)} />
     </main>
   );
 }

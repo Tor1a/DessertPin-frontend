@@ -5,6 +5,7 @@ import EmptyNote from "@/app/_components/EmptyNote";
 import MenuAreaChips from "@/app/_components/MenuAreaChips";
 import MenuIntro from "@/app/_components/MenuIntro";
 import MenuTitle from "@/app/_components/MenuTitle";
+import ReportForm from "@/app/_components/ReportForm";
 import StatusHistory from "@/app/_components/StatusHistory";
 import StoreBrowser from "@/app/_components/StoreBrowser";
 import TrackingContext from "@/app/_components/TrackingContext";
@@ -91,6 +92,7 @@ export default async function MenuPage({ params }: Props) {
           <ChainNotes notes={chainNotes} />
         </>
       )}
+      <ReportForm menuSlug={menu.slug} areas={allAreas} listedStoreIds={stores.map((s) => s.storeId)} />
     </main>
   );
 }
