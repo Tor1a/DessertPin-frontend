@@ -6,6 +6,7 @@ import { isExcluded, parseSignalForm, SIGNAL_LABELS, standingLabel } from '@/lib
 import type { MenuSignal, SignalType } from '@/lib/types';
 import { StandingBadge } from '../../_ui/Badges';
 import {
+  ALERT,
   BTN_DANGER_SM,
   BTN_PRIMARY,
   CARD,
@@ -28,7 +29,7 @@ type Props = {
   menuId: number;
   signals: MenuSignal[];
   onChanged: () => Promise<void>;
-  onError: (message: string | null) => void;
+  onError: (message: null) => void;
 };
 
 export default function SignalsSection({ menuId, signals, onChanged, onError }: Props) {
@@ -39,15 +40,22 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
   const [observedOn, setObservedOn] = useState('');
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<number | null>(null);
+  // 이 섹션의 오류는 양식 옆에서만 알린다. onError는 페이지 위의 이전 오류를 지울 때만 쓴다.
+  const [error, setError] = useState<string | null>(null);
+
+  function clearErrors() {
+    onError(null);
+    setError(null);
+  }
 
   async function onAdd(e: FormEvent) {
     e.preventDefault();
-    onError(null);
+    clearErrors();
     // 날짜 경계는 한국 시간 기준이다(서버로 보내는 시각도 +09:00).
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
     const parsed = parseSignalForm({ signalType, sourceKey, evidenceUrl, note, observedOn }, today);
     if (!parsed.ok) {
-      onError(parsed.message);
+      setError(parsed.message);
       return;
     }
     setSaving(true);
@@ -59,20 +67,20 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
       setObservedOn('');
       await onChanged();
     } catch (err) {
-      onError(message(err));
+      setError(message(err));
     } finally {
       setSaving(false);
     }
   }
 
   async function onRemove(signalId: number) {
-    onError(null);
+    clearErrors();
     setRemovingId(signalId);
     try {
       await adminFetch(`/api/admin/menus/${menuId}/signals/${signalId}`, { method: 'DELETE' });
       await onChanged();
     } catch (err) {
-      onError(message(err));
+      setError(message(err));
     } finally {
       setRemovingId(null);
     }
@@ -98,7 +106,10 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
             {/* 칸마다 글자색이 있어, 빠진 신호는 행에서 자손 선택자로 덮어 흐리게 한다. */}
             {signals.map((s) => (
               <tr key={s.id} className={isExcluded(s) ? '[&_a]:text-ink-3 [&_td]:text-ink-3' : undefined}>
-                <td className="whitespace-nowrap">{SIGNAL_LABELS[s.signalType]}</td>
+                <td className="whitespace-nowrap">
+                  <span className="mr-2 text-caption text-ink-3 tabular-nums">#{s.id}</span>
+                  {SIGNAL_LABELS[s.signalType]}
+                </td>
                 <td className="min-w-32 text-ink-2 [overflow-wrap:anywhere]">{s.sourceKey ?? ''}</td>
                 <td>
                   {s.evidenceUrl && (
@@ -176,6 +187,11 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
             <small className={HINT}>게시물·판매가 처음 보인 날 (확인한 날 아님). 유효기간(공급 60일, 그 밖 30일)은 이 날짜부터 셉니다</small>
           </label>
         </div>
+        {error && (
+          <p role="alert" className={`${ALERT} mt-4`}>
+            {error}
+          </p>
+        )}
         <div className={`${FORM_ACTIONS} mt-4`}>
           <button type="submit" disabled={saving} className={BTN_PRIMARY}>
             추가
