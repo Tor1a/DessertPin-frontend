@@ -58,6 +58,18 @@ describe('adminFetch', () => {
     expect(init.body).toBe(JSON.stringify({ name: 'a', slug: 'a' }));
   });
 
+  it('FormData 본문은 Content-Type을 붙이지 않고 그대로 보낸다', async () => {
+    document.cookie = 'XSRF-TOKEN=abc; path=/';
+    fetchMock.mockResolvedValue(noContent());
+    const form = new FormData();
+    form.set('credit', '가게');
+    await adminFetch('/api/admin/menus/1/photo', { method: 'PUT', body: form });
+    const [, init] = fetchMock.mock.calls[0];
+    expect(new Headers(init.headers).has('Content-Type')).toBe(false);
+    expect(new Headers(init.headers).get('X-XSRF-TOKEN')).toBe('abc');
+    expect(init.body).toBe(form);
+  });
+
   it('401이면 /admin/login으로 이동하고 AdminApiError(401)를 던진다', async () => {
     fetchMock.mockResolvedValue(json({ code: 'UNAUTHENTICATED', message: '로그인이 필요합니다' }, 401));
     const err = (await adminFetch('/api/admin/menus').catch((e) => e)) as AdminApiError;

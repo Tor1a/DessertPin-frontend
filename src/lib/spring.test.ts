@@ -65,6 +65,11 @@ describe('spring 공개 API 호출', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('fetchPublicMenu: 소개 칸이 없는 응답은 빈 값으로 채운다', async () => {
+    fetchMock.mockResolvedValue(json({ slug: 'dujjonku', name: 'n', status: 'TRENDING', trendingAt: null }));
+    await expect(fetchPublicMenu('dujjonku')).resolves.toMatchObject({ ingredients: [], textures: [], evidence: null });
+  });
+
   const calls = [
     ['fetchHome', () => fetchHome(), '/api/public/home'],
     ['fetchMenuPlaces', () => fetchMenuPlaces('dujjonku'), '/api/public/menus/dujjonku/places'],

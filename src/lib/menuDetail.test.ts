@@ -24,6 +24,11 @@ const detail = (over: Partial<AdminMenuDetail>): AdminMenuDetail => ({
   qualifiedSignalTypes: [],
   promotable: false,
   trend: null,
+  description: null,
+  ingredients: [],
+  textures: [],
+  photo: null,
+  statusReason: null,
   ...over,
 });
 

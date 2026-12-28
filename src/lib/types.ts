@@ -1,5 +1,24 @@
 export type MenuStatus = 'CANDIDATE' | 'TRENDING' | 'STEADY' | 'FADING' | 'ARCHIVED';
 export type PublicMenu = { slug: string; name: string; status: MenuStatus; trendingAt: string | null };
+export type SearchEvidence = {
+  recentAvg: number;
+  baselineAvg: number;
+  riseRatio: number | null;
+  recentFrom: string;
+  recentTo: string;
+  source: string;
+};
+export type MenuEvidence = { search: SearchEvidence | null; newLaunchStoreCount: number; newLaunchWindowDays: number };
+export type MenuPhoto = { url: string; credit: string };
+export type PublicMenuDetail = PublicMenu & {
+  description: string | null;
+  ingredients: string[];
+  textures: string[];
+  photo: MenuPhoto | null;
+  statusSince: string | null;
+  statusReason: string | null;
+  evidence: MenuEvidence | null;
+};
 export type AdminMenu = {
   id: number;
   slug: string;
@@ -86,6 +105,11 @@ export type AdminMenuDetail = {
   qualifiedSignalTypes: SignalType[];
   promotable: boolean;
   trend: MenuTrend | null;
+  description: string | null;
+  ingredients: string[];
+  textures: string[];
+  photo: MenuPhoto | null;
+  statusReason: string | null;
 };
 
 export type MenuTrend = {
