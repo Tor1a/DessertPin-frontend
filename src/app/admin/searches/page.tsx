@@ -1,11 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import type { UnmatchedSearch } from '@/lib/types';
 import EmptyNote from '@/app/_components/EmptyNote';
 import TableSkeleton from '../_ui/TableSkeleton';
-import { ALERT, CARD, NUM, PAGE, PAGE_TITLE, TABLE, TABLE_WRAP_TALL } from '../_ui/styles';
+import { ALERT, CARD, HINT, LINK, NUM, PAGE, PAGE_TITLE, TABLE, TABLE_WRAP_TALL } from '../_ui/styles';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
 
@@ -41,6 +42,7 @@ export default function AdminSearchesPage() {
                   <th>검색어</th>
                   <th className="text-right">건수</th>
                   <th className="text-right">마지막 검색</th>
+                  <th>겹치는 후보</th>
                 </tr>
               </thead>
               <tbody>
@@ -50,6 +52,18 @@ export default function AdminSearchesPage() {
                     <td className={NUM}>{search.count}</td>
                     <td className={`${NUM} text-ink-2`}>
                       {new Date(search.lastSearchedAt).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' })}
+                    </td>
+                    <td>
+                      <ul className="flex flex-col gap-1">
+                        {search.candidates.map((c) => (
+                          <li key={`${c.kind}-${c.id}`} className="[overflow-wrap:anywhere]">
+                            <Link href={c.kind === 'MENU' ? `/admin/menus/${c.id}` : '/admin/discoveries'} className={LINK}>
+                              {c.name}
+                            </Link>
+                            {c.kind === 'DISCOVERY' && <span className={HINT}> 발견 단어</span>}
+                          </li>
+                        ))}
+                      </ul>
                     </td>
                   </tr>
                 ))}
