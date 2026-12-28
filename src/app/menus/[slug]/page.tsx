@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import ChainNotes from "@/app/_components/ChainNotes";
 import StoreBrowser from "@/app/_components/StoreBrowser";
-import { monthDay, STATUS_LABELS } from "@/lib/publicFormat";
+import { emptyStoresText, monthDay, STATUS_LABELS } from "@/lib/publicFormat";
 import { fetchMenuPlaces, fetchPublicMenu } from "@/lib/spring";
 
 export const revalidate = 1800;
@@ -31,6 +31,7 @@ export default async function MenuPage({ params }: Props) {
   // "N일 전"의 기준 시각. 서버 HTML과 하이드레이션이 같은 값을 쓰도록 한 번만 만든다.
   const now = new Date().toISOString();
   const { areas, stores, chainNotes } = places;
+  const emptyText = emptyStoresText(menu.status);
   return (
     <main>
       <h1>{menu.name}</h1>
@@ -54,7 +55,7 @@ export default async function MenuPage({ params }: Props) {
           <StoreBrowser stores={stores} sortKeys={["published", "mine"]} now={now} fallbackCenter={null} />
         </>
       ) : (
-        <p>{menu.status === "ARCHIVED" ? "현재 확인된 판매처 없음" : "아직 판매처를 확인하지 못했어요"}</p>
+        emptyText && <p>{emptyText}</p>
       )}
       <ChainNotes notes={chainNotes} />
     </main>

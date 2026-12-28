@@ -20,6 +20,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   document.head.innerHTML = '';
   Reflect.deleteProperty(window, 'kakao');
 });
@@ -73,5 +74,70 @@ describe('loadKakaoMaps', () => {
     scripts()[0].dispatchEvent(new Event('load'));
     await expect(promise).rejects.toThrow('지도');
     expect(scripts()).toHaveLength(0);
+  });
+
+  it('maps.load가 던지면 reject하고 다음 호출이 다시 시도한다', async () => {
+    const { promise, loadKakaoMaps } = await load('k');
+    Object.assign(window, {
+      kakao: {
+        maps: {
+          load: () => {
+            throw new Error('boom');
+          },
+        },
+      },
+    });
+    // onload 안에서 던진 오류가 새지 않아야 한다.
+    scripts()[0].onload?.(new Event('load'));
+    await expect(promise).rejects.toThrow('지도');
+    expect(scripts()).toHaveLength(0);
+
+    void loadKakaoMaps('k');
+    expect(scripts()).toHaveLength(1);
+  });
+
+  it('maps.load가 10초 안에 부르지 않으면 reject하고 다음 호출이 다시 시도한다', async () => {
+    vi.useFakeTimers();
+    const { promise, loadKakaoMaps } = await load('k');
+    const settled = vi.fn();
+    promise.then(settled, settled);
+    Object.assign(window, { kakao: { maps: { load: () => {} } } });
+    const first = scripts()[0];
+    first.dispatchEvent(new Event('load'));
+
+    await vi.advanceTimersByTimeAsync(9999);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toHaveBeenCalledOnce();
+    await expect(promise).rejects.toThrow('지도');
+    expect(scripts()).toHaveLength(0);
+
+    void loadKakaoMaps('k').catch(() => {});
+    expect(scripts()).toHaveLength(1);
+    expect(scripts()[0]).not.toBe(first);
+  });
+
+  it('시간이 지난 뒤 늦게 온 오류는 새 시도를 지우지 않는다', async () => {
+    vi.useFakeTimers();
+    const { promise, loadKakaoMaps } = await load('k');
+    promise.catch(() => {});
+    const first = scripts()[0];
+    await vi.advanceTimersByTimeAsync(10000);
+
+    const second = loadKakaoMaps('k');
+    second.catch(() => {});
+    first.dispatchEvent(new Event('error'));
+    expect(loadKakaoMaps('k')).toBe(second);
+    expect(scripts()).toHaveLength(1);
+  });
+
+  it('성공하면 시간 제한이 남지 않는다', async () => {
+    vi.useFakeTimers();
+    const { promise } = await load('k');
+    fakeSdk();
+    scripts()[0].dispatchEvent(new Event('load'));
+    await promise;
+    expect(vi.getTimerCount()).toBe(0);
+    expect(scripts()).toHaveLength(1);
   });
 });

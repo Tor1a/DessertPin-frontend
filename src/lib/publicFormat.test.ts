@@ -11,6 +11,7 @@ import {
   offeringConditions,
   priceLabel,
   verifiedLabel,
+  emptyStoresText,
 } from './publicFormat';
 import type { PublicOffering } from './types';
 
@@ -99,5 +100,20 @@ describe('외부 링크', () => {
 
   it('instagramUrl', () => {
     expect(instagramUrl('sweet.bakery')).toBe('https://www.instagram.com/sweet.bakery/');
+  });
+});
+
+describe('emptyStoresText', () => {
+  it('보관 메뉴는 상태 줄에 같은 문구가 있어 따로 적지 않는다', () => {
+    expect(emptyStoresText('ARCHIVED')).toBeNull();
+    expect(emptyStoresText('ARCHIVED', '성수')).toBeNull();
+  });
+
+  it('상권이 있으면 상권 이름을 넣는다', () => {
+    expect(emptyStoresText('TRENDING', '성수')).toBe('아직 성수에서 판매처를 확인하지 못했어요');
+  });
+
+  it('상권이 없으면 상권 없이 적는다', () => {
+    expect(emptyStoresText('STEADY')).toBe('아직 판매처를 확인하지 못했어요');
   });
 });

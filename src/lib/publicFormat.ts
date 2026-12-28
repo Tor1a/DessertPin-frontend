@@ -65,3 +65,11 @@ export function distanceLabel(meters: number): string {
   const rounded = Math.round(meters);
   return rounded < 1000 ? `${rounded}m` : `${(meters / 1000).toFixed(1)}km`;
 }
+
+// 보관 메뉴는 상태 라벨에 같은 문구가 있어 null이다.
+export function emptyStoresText(status: MenuStatus, areaName?: string): string | null {
+  if (status === 'ARCHIVED') {
+    return null;
+  }
+  return areaName ? `아직 ${areaName}에서 판매처를 확인하지 못했어요` : '아직 판매처를 확인하지 못했어요';
+}
