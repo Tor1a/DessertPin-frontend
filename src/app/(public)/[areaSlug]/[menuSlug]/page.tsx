@@ -43,7 +43,7 @@ export default async function AreaMenuPage({ params }: Props) {
   }
   // "N일 전"의 기준 시각. 서버 HTML과 하이드레이션이 같은 값을 쓰도록 한 번만 만든다.
   const now = new Date().toISOString();
-  const { area, menu, stores, chainNotes, nearest, otherAreas } = data;
+  const { area, menu, stores, chainNotes, nearest, otherAreas = [] } = data;
   const center = { lat: area.centerLat, lng: area.centerLng };
   const emptyText = emptyStoresText(menu.status, area.name);
   const nearestText = nearestStoreText(menu.status, nearest);

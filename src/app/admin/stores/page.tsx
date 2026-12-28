@@ -293,7 +293,7 @@ export default function AdminStoresPage() {
 
       <section className="flex flex-col gap-4">
         <h2 className={SECTION_TITLE}>매장</h2>
-        <form onSubmit={onCreateStore} className={CARD}>
+        <form onSubmit={onCreateStore} noValidate className={CARD}>
           <h3 className={SUB_TITLE}>매장 등록</h3>
           <div className={`${FORM_GRID} mt-3`}>
             <label className={FIELD}>

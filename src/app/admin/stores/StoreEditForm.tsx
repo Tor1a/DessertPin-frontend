@@ -61,7 +61,7 @@ export default function StoreEditForm({
   }
 
   return (
-    <form onSubmit={submit} className="py-1">
+    <form onSubmit={submit} noValidate className="py-1">
       <h3 className={SUB_TITLE}>{store.name} 수정</h3>
       <fieldset disabled={saving} className="mt-3 min-w-0 border-0 p-0">
         <div className={FORM_GRID}>
