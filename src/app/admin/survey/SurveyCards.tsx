@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { dueLabel } from '@/lib/opsFormat';
 import {
   checkedLabel,
@@ -23,6 +24,7 @@ type Props = {
   saving: boolean;
   error: string | null;
   saved: { storeId: string; text: string } | null;
+  savedNoticeRef: Ref<HTMLParagraphElement>;
   onOpen: (storeId: string) => void;
   onChange: (menuId: number, entry: DraftEntry) => void;
   onToggle: (menuId: number, result: CheckResult, listing: SurveyListing | undefined) => void;
@@ -40,6 +42,7 @@ export default function SurveyCards({
   saving,
   error,
   saved,
+  savedNoticeRef,
   onOpen,
   onChange,
   onToggle,
@@ -152,7 +155,11 @@ export default function SurveyCards({
                 </div>
               </form>
             )}
-            {saved?.storeId === store.id && <p className={`${INFO} mt-3`}>{saved.text}</p>}
+            {saved?.storeId === store.id && (
+              <p ref={savedNoticeRef} className={`${INFO} mt-3`}>
+                {saved.text}
+              </p>
+            )}
           </li>
         );
       })}

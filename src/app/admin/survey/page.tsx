@@ -82,7 +82,9 @@ function SurveyScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // 휴대폰에서는 화면 위 안내가 안 보이므로, 저장한 카드 아래에도 같은 문구를 남긴다.
-  const [saved, setSaved] = useState<{ storeId: string; text: string } | null>(null);
+  const [saved, setSaved] = useState<{ storeId: string; text: string; reloaded: boolean } | null>(null);
+  const cardNoticeRef = useRef<HTMLParagraphElement>(null);
+  const topNoticeRef = useRef<HTMLParagraphElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>({});
   const [sessionId, setSessionId] = useState('');
@@ -115,6 +117,12 @@ function SurveyScreen() {
   useEffect(() => {
     void load();
   }, [areaId, dueOnly, load]);
+
+  // 다시 불러온 뒤라야 폼이 접히고 카드가 빠진 최종 위치를 알 수 있다. 카드가 빠졌으면 화면 위 안내로 간다.
+  useEffect(() => {
+    if (!saved?.reloaded || window.matchMedia('(min-width: 40rem)').matches) return;
+    (cardNoticeRef.current ?? topNoticeRef.current)?.scrollIntoView({ block: 'nearest' });
+  }, [saved]);
 
   function closeRow() {
     setOpenId(null);
@@ -170,10 +178,13 @@ function SurveyScreen() {
     }
     const text = saveNotice(response);
     setNotice(text);
-    setSaved(text ? { storeId, text } : null);
+    const result = text ? { storeId, text, reloaded: false } : null;
+    setSaved(result);
     closeRow();
     setSaving(false);
     await load();
+    // 그 사이 다른 카드를 열었으면 화면을 옮기지 않는다.
+    if (result) setSaved((prev) => (prev === result ? { ...result, reloaded: true } : prev));
   }
 
   async function toggleHidden(listing: SurveyListing) {
@@ -212,7 +223,7 @@ function SurveyScreen() {
         </p>
       )}
       {notice && (
-        <p role="status" className={INFO}>
+        <p ref={topNoticeRef} role="status" className={INFO}>
           {notice}
         </p>
       )}
@@ -379,6 +390,7 @@ function SurveyScreen() {
           saving={saving}
           error={error}
           saved={saved}
+          savedNoticeRef={cardNoticeRef}
           onOpen={openRow}
           onChange={changeDraft}
           onToggle={toggle}
