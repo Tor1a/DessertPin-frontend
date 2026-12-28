@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { PinIcon } from '@/app/explore/_components/icons';
 import { AdminApiError, adminFetch } from '@/lib/adminFetch';
-import { ALERT, BTN_PRIMARY, CARD, FIELD, INPUT } from '../_ui/styles';
+import { ALERT, BTN_PRIMARY, CARD_BASE, FIELD, INPUT } from '../_ui/styles';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -39,7 +39,7 @@ export default function AdminLoginPage() {
           </span>
           <span className="text-title font-extrabold tracking-[-0.04em] text-ink">디저트핀</span>
         </p>
-        <div className={`${CARD} p-6 lg:p-8`}>
+        <div className={`${CARD_BASE} p-6 lg:p-8`}>
           <h1 className="text-title font-extrabold text-ink">관리자 로그인</h1>
           <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
             <label className={FIELD}>

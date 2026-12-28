@@ -29,12 +29,14 @@ export default function AdminNav() {
         <nav aria-label="관리자 메뉴" className="-mx-4 lg:mx-0 lg:self-stretch">
           <ul className="no-scrollbar flex gap-1 overflow-x-auto px-4 lg:h-full lg:px-0">
             {LINKS.map(({ href, label }) => {
-              const active = pathname === href || pathname.startsWith(`${href}/`);
+              const exact = pathname === href;
+              // 하위 화면(예: 메뉴 상세)에서는 '현재 페이지'가 아니라 '현재 구역'으로 알린다.
+              const active = exact || pathname.startsWith(`${href}/`);
               return (
                 <li key={href} className="flex shrink-0">
                   <Link
                     href={href}
-                    aria-current={active ? 'page' : undefined}
+                    aria-current={exact ? 'page' : active ? 'true' : undefined}
                     className={`relative flex min-h-11 items-center rounded-control px-3 text-label whitespace-nowrap transition-colors focus-visible:-outline-offset-2 after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:content-[''] ${
                       active ? 'font-bold text-ink after:bg-coral-ink' : 'font-medium text-ink-3 hover:text-ink'
                     }`}

@@ -42,6 +42,11 @@ export default function TrendSection({ menuId, trend, onChanged, onError }: Prop
           지금 조회
         </button>
       </div>
+      {notice && (
+        <p role="status" className={`${NOTICE} mt-3`}>
+          {notice}
+        </p>
+      )}
       {!trend ? (
         <p className={`${MUTED} mt-3`}>아직 조회한 적이 없습니다.</p>
       ) : (
@@ -78,11 +83,6 @@ export default function TrendSection({ menuId, trend, onChanged, onError }: Prop
             <small className={HINT}>지수는 조회 기간 안의 상대값이며 실제 검색 횟수가 아닙니다.</small>
           </p>
         </>
-      )}
-      {notice && (
-        <p role="status" className={`${NOTICE} mt-3`}>
-          {notice}
-        </p>
       )}
     </section>
   );

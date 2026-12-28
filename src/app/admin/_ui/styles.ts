@@ -5,7 +5,9 @@ export const PAGE = 'mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px
 export const PAGE_TITLE = 'text-title font-extrabold text-ink lg:text-display';
 export const SECTION_TITLE = 'text-heading font-bold text-ink';
 export const SUB_TITLE = 'text-label font-bold text-ink';
-export const CARD = 'rounded-card border border-line bg-surface p-4 shadow-card lg:p-5';
+// 안쪽 여백을 바꿀 땐 CARD_BASE에 p-*를 붙인다.
+export const CARD_BASE = 'rounded-card border border-line bg-surface shadow-card';
+export const CARD = `${CARD_BASE} p-4 lg:p-5`;
 export const MUTED = 'text-body text-ink-3';
 export const HINT = 'text-caption font-normal text-ink-3';
 
@@ -19,10 +21,10 @@ export const INFO = 'rounded-control border border-line bg-surface px-4 py-3 tex
 // 입력
 export const FIELD = 'flex min-w-0 flex-col gap-1.5 text-label font-semibold text-ink-2';
 export const INPUT =
-  'h-11 w-full min-w-0 rounded-control border border-line-strong bg-surface px-3 text-body font-normal text-ink transition-[border-color,box-shadow] placeholder:text-ink-3 hover:border-ink-3 focus:border-ink focus:ring-4 focus:ring-ink/10 focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:border-line disabled:bg-sunken disabled:text-ink-3';
+  'h-11 w-full min-w-0 rounded-control border border-line-strong bg-surface px-3 text-body font-normal text-ink transition-[border-color,box-shadow] placeholder:text-ink-3 hover:border-ink-3 focus:border-ink focus:ring-4 focus:ring-ink/10 focus:outline-hidden disabled:cursor-not-allowed disabled:border-line disabled:bg-sunken disabled:text-ink-3';
 export const SELECT = `dp-select ${INPUT}`;
 export const SELECT_SM =
-  'dp-select h-9 min-w-0 rounded-control border border-line-strong bg-surface pl-2.5 text-label text-ink transition-[border-color,box-shadow] hover:border-ink-3 focus:border-ink focus:ring-4 focus:ring-ink/10 focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:border-line disabled:bg-sunken disabled:text-ink-3';
+  'dp-select h-9 min-w-0 rounded-control border border-line-strong bg-surface pl-2.5 text-label text-ink transition-[border-color,box-shadow] hover:border-ink-3 focus:border-ink focus:ring-4 focus:ring-ink/10 focus:outline-hidden disabled:cursor-not-allowed disabled:border-line disabled:bg-sunken disabled:text-ink-3';
 export const CHECKBOX = 'size-[18px] shrink-0 cursor-pointer accent-ink disabled:cursor-not-allowed';
 export const CHECK_LABEL =
   'inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface px-3 text-label font-medium text-ink transition-colors hover:bg-cream has-checked:border-ink has-checked:bg-cream has-disabled:cursor-not-allowed has-disabled:opacity-60';
@@ -47,9 +49,12 @@ export const BTN_DANGER = `${BTN} ${MD} ${DANGER}`;
 export const BTN_PRIMARY_SM = `${BTN} ${SM} ${PRIMARY}`;
 export const BTN_SECONDARY_SM = `${BTN} ${SM} ${SECONDARY}`;
 export const BTN_DANGER_SM = `${BTN} ${SM} ${DANGER}`;
+// 표 칸 안의 작은 보조 버튼(조사 격자의 내리기·다시 올리기)
+export const BTN_SECONDARY_XS = `${BTN} h-8 px-2.5 text-caption ${SECONDARY}`;
 
-export const LINK =
-  'font-semibold text-ink underline decoration-line-strong underline-offset-2 transition-colors hover:decoration-ink';
+// 밑줄 링크. 글자 굵기·색을 바꿀 땐 LINK_BASE에 직접 붙인다(LINK에 덧붙이면 겹치는 클래스가 서로 다툰다).
+export const LINK_BASE = 'underline decoration-line-strong underline-offset-2 transition-colors hover:decoration-ink';
+export const LINK = `${LINK_BASE} font-semibold text-ink`;
 
 // 표: 둥근 카드 안에서 가로로 넘기고, 머리글 줄은 카드 안에서 고정한다.
 export const TABLE_WRAP = 'overflow-x-auto rounded-card border border-line bg-surface shadow-card';
@@ -70,4 +75,6 @@ export const DETAIL_CELL = 'bg-cream/60';
 export const DETAIL_BOX = 'sticky left-4 max-w-[calc(100vw-4.5rem)] lg:max-w-3xl';
 
 // 불러오는 동안 자리를 잡아 두는 회색 막대
-export const SKELETON = 'animate-pulse rounded-control bg-sunken';
+// 모서리를 다르게 줄 땐 SKELETON_BASE에 rounded-*를 붙인다.
+export const SKELETON_BASE = 'animate-pulse bg-sunken';
+export const SKELETON = `${SKELETON_BASE} rounded-control`;

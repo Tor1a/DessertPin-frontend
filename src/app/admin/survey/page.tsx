@@ -20,12 +20,12 @@ import TableSkeleton from '../_ui/TableSkeleton';
 import {
   ALERT,
   BTN_PRIMARY_SM,
-  BTN_SECONDARY_SM,
+  BTN_SECONDARY_XS,
   DETAIL_BOX,
   DETAIL_CELL,
   FIELD,
   INFO,
-  LINK,
+  LINK_BASE,
   NUM,
   PAGE,
   PAGE_TITLE,
@@ -218,7 +218,7 @@ export default function AdminSurveyPage() {
                             href={`https://www.instagram.com/${s.instagramHandle}/`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={`${LINK} block text-caption font-medium text-ink-2`}
+                            className={`${LINK_BASE} block text-caption font-medium text-ink-2`}
                           >
                             @{s.instagramHandle}
                           </a>
@@ -249,7 +249,7 @@ export default function AdminSurveyPage() {
                                   disabled={hidingIds.has(listing.storeMenuId)}
                                   onClick={() => toggleHidden(listing)}
                                   aria-label={`${s.name} ${m.name} ${action}`}
-                                  className={`${BTN_SECONDARY_SM} mt-0.5 h-8`}
+                                  className={`${BTN_SECONDARY_XS} mt-0.5`}
                                 >
                                   {action}
                                 </button>

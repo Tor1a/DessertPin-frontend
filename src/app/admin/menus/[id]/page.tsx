@@ -22,7 +22,7 @@ import {
   PAGE,
   PAGE_TITLE,
   SECTION_TITLE,
-  SKELETON,
+  SKELETON_BASE,
 } from '../../_ui/styles';
 import SignalsSection from './SignalsSection';
 import TermsSection from './TermsSection';
@@ -138,10 +138,10 @@ export default function AdminMenuDetailPage() {
       )}
       {!detail ? (
         !error && (
-          <div role="status" aria-busy="true" className="flex flex-col gap-4">
+          <div role="status" className="flex flex-col gap-4">
             <p className={MUTED}>불러오는 중</p>
-            <div aria-hidden="true" className={`${SKELETON} h-40 rounded-card`} />
-            <div aria-hidden="true" className={`${SKELETON} h-56 rounded-card`} />
+            <div aria-hidden="true" className={`${SKELETON_BASE} h-40 rounded-card`} />
+            <div aria-hidden="true" className={`${SKELETON_BASE} h-56 rounded-card`} />
           </div>
         )
       ) : (

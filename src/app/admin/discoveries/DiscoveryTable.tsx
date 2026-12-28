@@ -119,7 +119,7 @@ export default function DiscoveryTable({ items, menus, onChanged, onError, onReg
           <td className={`${NUM} text-ink-2`}>{d.firstSeenDate}</td>
           <td className="min-w-72 text-label text-ink-2">
             {d.exampleTitles.map((t, i) => (
-              <div key={i} className="line-clamp-1 [overflow-wrap:anywhere] not-first:mt-1 lg:line-clamp-2">
+              <div key={i} className="[overflow-wrap:anywhere] not-first:mt-1">
                 {t}
               </div>
             ))}
