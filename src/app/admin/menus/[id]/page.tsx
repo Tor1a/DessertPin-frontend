@@ -25,6 +25,7 @@ import {
   SECTION_TITLE,
   SKELETON_BASE,
 } from '../../_ui/styles';
+import ChainSection from './ChainSection';
 import IntroSection from './IntroSection';
 import PhotoSection from './PhotoSection';
 import SignalsSection from './SignalsSection';
@@ -252,6 +253,15 @@ export default function AdminMenuDetailPage() {
           <TrendSection menuId={detail.id} trend={detail.trend} onChanged={onChanged} onError={setError} />
           <div className="lg:col-span-2">
             <SignalsSection menuId={detail.id} signals={detail.signals} onChanged={onChanged} onError={setError} />
+          </div>
+          <div className="lg:col-span-2">
+            <ChainSection
+              key={`chain-${detail.id}`}
+              menuId={detail.id}
+              notes={detail.chainNotes}
+              onChanged={onChanged}
+              onError={setError}
+            />
           </div>
 
           {isDeletable(detail.status) && (

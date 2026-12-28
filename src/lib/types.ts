@@ -121,6 +121,7 @@ export type AdminMenuDetail = {
   textures: string[];
   photo: MenuPhoto | null;
   statusReason: string | null;
+  chainNotes: AdminChainNote[];
 };
 
 export type MenuTrend = {
@@ -166,7 +167,9 @@ export type AreaRef = { slug: string; name: string };
 export type AreaCount = AreaRef & { storeCount: number; latestFirstSeenOn: string | null };
 export type PublicOffering = { displayName: string | null; price: number | null; purchaseMode: PurchaseMode; saleNote: string | null; sourceUrl: string | null };
 export type PublicStore = { storeId: string; name: string; address: string; lat: number; lng: number; instagramHandle: string | null; orderUrl: string | null; areas: AreaRef[]; lastVerifiedAt: string; firstSeenOn: string | null; publishedAt: string; distanceMeters: number | null; offerings: PublicOffering[] };
-export type ChainNote = { brandName: string; sourceUrl: string; checkedOn: string };
+export type ChainMatchType = 'SAME' | 'SIMILAR';
+export type ChainNote = { brandName: string; productName: string | null; matchType: ChainMatchType; sourceUrl: string; checkedOn: string };
+export type AdminChainNote = ChainNote & { id: number };
 export type MenuPlaces = { areas: AreaCount[]; stores: PublicStore[]; chainNotes: ChainNote[] };
 export type AreaMenuData = { area: AreaRef & { centerLat: number; centerLng: number }; menu: PublicMenu; stores: PublicStore[]; chainNotes: ChainNote[]; nearest: { storeName: string; areaName: string | null } | null; otherAreas: AreaCount[] };
 export type HomeData = { newlyTrending: { slug: string; name: string; trendingAt: string }[]; arrivals: { areaSlug: string; areaName: string; entries: { date: string; menuSlug: string; menuName: string; storeCount: number }[] }[]; tracking: { slug: string; name: string }[] };
