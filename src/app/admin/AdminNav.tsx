@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { PinIcon } from '@/app/explore/_components/icons';
 
 const LINKS = [
+  { href: '/admin', label: '홈' },
   { href: '/admin/menus', label: '메뉴' },
   { href: '/admin/discoveries', label: '새 후보' },
   { href: '/admin/stores', label: '매장' },
@@ -31,7 +32,8 @@ export default function AdminNav() {
             {LINKS.map(({ href, label }) => {
               const exact = pathname === href;
               // 하위 화면(예: 메뉴 상세)에서는 '현재 페이지'가 아니라 '현재 구역'으로 알린다.
-              const active = exact || pathname.startsWith(`${href}/`);
+              // 홈은 모든 관리자 주소의 앞부분이므로 주소가 정확히 같을 때만 활성이다.
+              const active = exact || (href !== '/admin' && pathname.startsWith(`${href}/`));
               return (
                 <li key={href} className="flex shrink-0">
                   <Link
