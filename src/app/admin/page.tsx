@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { dueLabel } from '@/lib/opsFormat';
+import { dueLabel, noStoreViewLine } from '@/lib/opsFormat';
+import { monthDay } from '@/lib/publicFormat';
 import type { DashboardData } from '@/lib/types';
 import TableSkeleton from './_ui/TableSkeleton';
 import { ALERT, BTN_SECONDARY, CARD, LINK, MUTED, PAGE, PAGE_TITLE, SECTION_TITLE } from './_ui/styles';
@@ -40,7 +41,7 @@ export default function AdminHomePage() {
 }
 
 function Dashboard({ data, now }: { data: DashboardData; now: string }) {
-  const { survey, promotable, discoveries, searches } = data;
+  const { survey, promotable, discoveries, searches, noStoreViews } = data;
   return (
     <div className="grid gap-3 md:grid-cols-2 lg:gap-4">
       <section className={TILE}>
@@ -101,6 +102,26 @@ function Dashboard({ data, now }: { data: DashboardData; now: string }) {
         <Link href="/admin/searches" className={`${BTN_SECONDARY} mt-auto`}>
           검색어 보기
         </Link>
+      </section>
+
+      <section className={`${TILE} md:col-span-2`}>
+        <h2 className={SECTION_TITLE}>판매처 없는 동네 조회(최근 7일)</h2>
+        <p className={MUTED}>
+          {noStoreViews.recordingSince ? `${monthDay(noStoreViews.recordingSince)}부터 기록` : '아직 기록이 없어요'}
+        </p>
+        {noStoreViews.top.length === 0 ? (
+          <p className={MUTED}>최근 7일 동안 판매처 없는 동네 조회가 없어요</p>
+        ) : (
+          <ul className="flex w-full flex-col gap-1.5">
+            {noStoreViews.top.map((view) => (
+              <li key={`${view.areaSlug}/${view.menuSlug}`} className="text-body tabular-nums [overflow-wrap:anywhere]">
+                <Link href={`/${view.areaSlug}/${view.menuSlug}`} className={LINK}>
+                  {noStoreViewLine(view)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

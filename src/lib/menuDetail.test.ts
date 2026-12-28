@@ -29,6 +29,7 @@ const detail = (over: Partial<AdminMenuDetail>): AdminMenuDetail => ({
   textures: [],
   photo: null,
   statusReason: null,
+  chainNotes: [],
   ...over,
 });
 

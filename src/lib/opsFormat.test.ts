@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueLabel, parseDueParam, surveyCountsLabel } from './opsFormat';
+import { dueLabel, parseDueParam, noStoreViewLine, surveyCountsLabel } from './opsFormat';
 
 const now = '2026-12-28T12:00:00Z';
 const checked = '2026-12-01T00:00:00Z';
@@ -39,5 +39,13 @@ describe('parseDueParam', () => {
     expect(parseDueParam('0')).toBe(false);
     expect(parseDueParam(null)).toBe(true);
     expect(parseDueParam('1')).toBe(true);
+  });
+});
+
+describe('noStoreViewLine', () => {
+  it('상권과 메뉴, 방문자 수, 조회 수를 한 줄로 적는다', () => {
+    expect(
+      noStoreViewLine({ areaSlug: 'seongsu', areaName: '성수', menuSlug: 'dubai-cookie', menuName: '두바이 쿠키', views: 5, visitors: 3 }),
+    ).toBe('성수 · 두바이 쿠키 — 방문자 3명 · 조회 5회');
   });
 });

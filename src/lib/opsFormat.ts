@@ -1,4 +1,4 @@
-import type { SurveyCounts } from './types';
+import type { NoStoreView, SurveyCounts } from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -17,6 +17,10 @@ export function dueLabel(lastCheckedAt: string | null, dueAt: string | null, now
 
 export function surveyCountsLabel(c: SurveyCounts): string {
   return `미조사 ${c.unchecked} · 기한 지남 ${c.overdue} · 전체 ${c.total}`;
+}
+
+export function noStoreViewLine(v: NoStoreView): string {
+  return `${v.areaName} · ${v.menuName} — 방문자 ${v.visitors}명 · 조회 ${v.views}회`;
 }
 
 // 기한 필터는 기본으로 켜져 있고 주소에 due=0이 있을 때만 끈다.
