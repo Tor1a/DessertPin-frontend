@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { loadKakaoMaps, type KakaoInfoWindow } from "@/lib/kakaoMap";
 import type { LatLng } from "@/lib/types";
 
-export type MapPin = { id: string; name: string; lat: number; lng: number };
+export type MapPin = { id: string; name: string; lat: number; lng: number; detail?: string };
 
 type Props = {
   pins: MapPin[];
@@ -51,7 +51,13 @@ export default function KakaoMap({ pins, fallbackCenter, onPinClick, className =
           maps.event.addListener(marker, "click", () => {
             // 매장 이름이 HTML로 해석되지 않게 textContent로만 넣는다.
             const content = document.createElement("div");
-            content.textContent = pin.name;
+            for (const text of [pin.name, pin.detail]) {
+              if (text) {
+                const line = document.createElement("div");
+                line.textContent = text;
+                content.append(line);
+              }
+            }
             openWindow?.close();
             openWindow = new maps.InfoWindow({ content });
             openWindow.open(map, marker);

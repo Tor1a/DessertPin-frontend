@@ -1,12 +1,6 @@
 import { CheckIcon, NavigationIcon } from "@/app/explore/_components/icons";
-import {
-  directionsUrl,
-  firstSeenLabel,
-  instagramUrl,
-  priceLabel,
-  PURCHASE_MODE_LABELS,
-  verifiedLabel,
-} from "@/lib/publicFormat";
+import { firstSeenLabel, priceLabel, PURCHASE_MODE_LABELS, verifiedLabel } from "@/lib/publicFormat";
+import { isStale, purchaseActions, storeModeLabels } from "@/lib/purchaseGuide";
 import type { PublicStore, PurchaseMode } from "@/lib/types";
 
 type Props = { store: PublicStore; now: string; distanceText: string | null; selected?: boolean };
@@ -24,7 +18,19 @@ const MODE_CHIP: Record<PurchaseMode, string> = {
 const LINK_BUTTON =
   "inline-flex h-11 items-center justify-center gap-1.5 rounded-chip px-4 text-label font-bold transition-colors";
 
+function ModeChip({ mode }: { mode: PurchaseMode }) {
+  return (
+    <span
+      className={`inline-flex h-6 items-center rounded-chip px-2.5 text-micro font-semibold whitespace-nowrap ${MODE_CHIP[mode]}`}
+    >
+      {PURCHASE_MODE_LABELS[mode]}
+    </span>
+  );
+}
+
 export default function StoreItem({ store, now, distanceText, selected = false }: Props) {
+  const modeLabels = storeModeLabels(store.offerings);
+  const { actions, note } = purchaseActions(store);
   return (
     <li
       id={`store-${store.storeId}`}
@@ -35,6 +41,16 @@ export default function StoreItem({ store, now, distanceText, selected = false }
       }`}
     >
       <h2 className="text-heading font-bold text-ink [overflow-wrap:anywhere]">{store.name}</h2>
+      {modeLabels.length > 0 && (
+        <p className="mt-1.5 flex flex-wrap gap-1.5">
+          {modeLabels.map((label) => (
+            <ModeChip
+              key={label}
+              mode={store.offerings.find((o) => PURCHASE_MODE_LABELS[o.purchaseMode] === label)!.purchaseMode}
+            />
+          ))}
+        </p>
+      )}
       {store.areas.length > 0 && (
         <p className="mt-0.5 text-caption font-semibold text-ink-2">{store.areas.map((area) => area.name).join(" · ")}</p>
       )}
@@ -46,28 +62,29 @@ export default function StoreItem({ store, now, distanceText, selected = false }
           {store.firstSeenOn && <span className="text-ink-3">{` · ${firstSeenLabel(store.firstSeenOn, now)}`}</span>}
         </span>
       </p>
+      {isStale(store.lastVerifiedAt, now) && (
+        <p className="mt-0.5 text-caption font-semibold text-coral-ink">
+          확인한 지 오래됐어요 · 방문 전에 매장에 확인해 주세요
+        </p>
+      )}
       {distanceText && <p className="mt-0.5 text-caption text-ink-2 tabular-nums">{distanceText}</p>}
       <Offerings store={store} />
-      <p className="mt-4 flex flex-wrap gap-2">
-        <a
-          href={directionsUrl(store.name, store.lat, store.lng)}
-          rel={EXTERNAL_REL}
-          target="_blank"
-          className={`${LINK_BUTTON} bg-ink text-white hover:bg-ink-2`}
-        >
-          <NavigationIcon size={16} />
-          카카오맵 길찾기
-        </a>
-        {store.instagramHandle && (
+      {note && <p className="mt-4 text-caption text-ink-2 [overflow-wrap:anywhere]">{note}</p>}
+      <p className={`${note ? "mt-2" : "mt-4"} flex flex-wrap gap-2`}>
+        {actions.map((action, i) => (
           <a
-            href={instagramUrl(store.instagramHandle)}
+            key={action.kind}
+            href={action.href}
             rel={EXTERNAL_REL}
             target="_blank"
-            className={`${LINK_BUTTON} border border-line-strong bg-surface text-ink hover:bg-sunken`}
+            className={`${LINK_BUTTON} ${
+              i === 0 ? "bg-ink text-white hover:bg-ink-2" : "border border-line-strong bg-surface text-ink hover:bg-sunken"
+            }`}
           >
-            인스타그램
+            {action.kind === "directions" && <NavigationIcon size={16} />}
+            {action.label}
           </a>
-        )}
+        ))}
       </p>
     </li>
   );
@@ -96,14 +113,8 @@ function Offerings({ store }: { store: PublicStore }) {
             )}
             {(mode || offering.saleNote || offering.sourceUrl) && (
               <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-caption">
-                {mode && (
-                  <span
-                    className={`inline-flex h-6 items-center rounded-chip px-2.5 text-micro font-semibold whitespace-nowrap ${MODE_CHIP[offering.purchaseMode]}`}
-                  >
-                    {mode}
-                  </span>
-                )}{" "}
-                {offering.saleNote && <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]">{offering.saleNote}</span>}{" "}
+                {mode && <ModeChip mode={offering.purchaseMode} />}{" "}
+                {offering.saleNote && <span className="min-w-0 font-semibold text-ink [overflow-wrap:anywhere]">{offering.saleNote}</span>}{" "}
                 {offering.sourceUrl && (
                   <a
                     href={offering.sourceUrl}
