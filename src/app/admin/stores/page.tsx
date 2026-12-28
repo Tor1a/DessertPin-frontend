@@ -6,6 +6,24 @@ import { buildStorePatch, parseAreaForm, parseStoreForm, pruneAreaIds } from '@/
 import type { AdminStore, Area } from '@/lib/types';
 import type { StoreEditValues } from './StoreEditForm';
 import StoreTable, { type StorePatch } from './StoreTable';
+import {
+  ALERT,
+  BTN_DANGER_SM,
+  BTN_PRIMARY,
+  CARD,
+  CHECK_LABEL,
+  CHECKBOX,
+  FIELD,
+  FIELDSET,
+  FORM_ACTIONS,
+  FORM_GRID,
+  INPUT,
+  LEGEND,
+  PAGE,
+  PAGE_TITLE,
+  SECTION_TITLE,
+  SUB_TITLE,
+} from '../_ui/styles';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
 
@@ -187,82 +205,160 @@ export default function AdminStoresPage() {
   }
 
   return (
-    <main>
-      <h1>상권과 매장</h1>
-      {error && <p role="alert">{error}</p>}
+    <main className={PAGE}>
+      <h1 className={PAGE_TITLE}>상권과 매장</h1>
+      {error && (
+        <p role="alert" className={ALERT}>
+          {error}
+        </p>
+      )}
 
-      <section>
-        <h2>상권</h2>
-        <ul>
+      <section className={CARD}>
+        <h2 className={SECTION_TITLE}>상권</h2>
+        <ul className="mt-3 flex flex-col divide-y divide-line border-y border-line">
           {areas.map((a) => (
-            <li key={a.id}>
-              {a.name} ({a.slug}) {a.centerLat}, {a.centerLng}{' '}
+            <li key={a.id} className="flex min-h-12 items-center justify-between gap-3 py-1.5">
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="font-semibold text-ink">{a.name}</span>{' '}
+                <span className="font-mono text-label text-ink-2">({a.slug})</span>{' '}
+                <span className="text-caption text-ink-3 tabular-nums">
+                  {a.centerLat}, {a.centerLng}
+                </span>
+              </span>{' '}
               <button
                 type="button"
                 aria-label={`${a.name} 상권 삭제`}
                 disabled={deletingAreaId !== null}
                 onClick={() => onDeleteArea(a)}
+                className={BTN_DANGER_SM}
               >
                 삭제
               </button>
             </li>
           ))}
         </ul>
-        <form onSubmit={onCreateArea}>
-          <h3>상권 등록</h3>
-          <label>
-            slug <input value={areaSlug} onChange={(e) => setAreaSlug(e.target.value)} required disabled={areaSaving} />
-          </label>{' '}
-          <label>
-            이름 <input value={areaName} onChange={(e) => setAreaName(e.target.value)} required disabled={areaSaving} />
-          </label>{' '}
-          <label>
-            중심 위도 <input value={areaLat} onChange={(e) => setAreaLat(e.target.value)} required disabled={areaSaving} />
-          </label>{' '}
-          <label>
-            중심 경도 <input value={areaLng} onChange={(e) => setAreaLng(e.target.value)} required disabled={areaSaving} />
-          </label>{' '}
-          <button type="submit" disabled={areaSaving}>
-            상권 등록
-          </button>
+        <form onSubmit={onCreateArea} className="mt-5">
+          <h3 className={SUB_TITLE}>상권 등록</h3>
+          <div className={`${FORM_GRID} mt-3`}>
+            <label className={FIELD}>
+              slug{' '}
+              <input
+                value={areaSlug}
+                onChange={(e) => setAreaSlug(e.target.value)}
+                required
+                disabled={areaSaving}
+                className={INPUT}
+              />
+            </label>
+            <label className={FIELD}>
+              이름{' '}
+              <input
+                value={areaName}
+                onChange={(e) => setAreaName(e.target.value)}
+                required
+                disabled={areaSaving}
+                className={INPUT}
+              />
+            </label>
+            <label className={FIELD}>
+              중심 위도{' '}
+              <input
+                value={areaLat}
+                onChange={(e) => setAreaLat(e.target.value)}
+                required
+                disabled={areaSaving}
+                className={`${INPUT} tabular-nums`}
+              />
+            </label>
+            <label className={FIELD}>
+              중심 경도{' '}
+              <input
+                value={areaLng}
+                onChange={(e) => setAreaLng(e.target.value)}
+                required
+                disabled={areaSaving}
+                className={`${INPUT} tabular-nums`}
+              />
+            </label>
+          </div>
+          <div className={`${FORM_ACTIONS} mt-4`}>
+            <button type="submit" disabled={areaSaving} className={BTN_PRIMARY}>
+              상권 등록
+            </button>
+          </div>
         </form>
       </section>
 
-      <section>
-        <h2>매장</h2>
-        <form onSubmit={onCreateStore}>
-          <h3>매장 등록</h3>
-          <label>
-            이름 <input value={name} onChange={(e) => setName(e.target.value)} required disabled={storeSaving} />
-          </label>{' '}
-          <label>
-            주소 <input value={address} onChange={(e) => setAddress(e.target.value)} required disabled={storeSaving} />
-          </label>{' '}
-          <label>
-            위도 <input value={lat} onChange={(e) => setLat(e.target.value)} required disabled={storeSaving} />
-          </label>{' '}
-          <label>
-            경도 <input value={lng} onChange={(e) => setLng(e.target.value)} required disabled={storeSaving} />
-          </label>{' '}
-          <label>
-            인스타그램 <input value={instagram} onChange={(e) => setInstagram(e.target.value)} disabled={storeSaving} />
-          </label>
-          <fieldset disabled={storeSaving}>
-            <legend>상권</legend>
-            {areas.map((a) => (
-              <label key={a.id}>
-                <input
-                  type="checkbox"
-                  checked={areaIds.includes(a.id)}
-                  onChange={(e) => toggleArea(a.id, e.target.checked)}
-                />{' '}
-                {a.name}{' '}
-              </label>
-            ))}
+      <section className="flex flex-col gap-4">
+        <h2 className={SECTION_TITLE}>매장</h2>
+        <form onSubmit={onCreateStore} className={CARD}>
+          <h3 className={SUB_TITLE}>매장 등록</h3>
+          <div className={`${FORM_GRID} mt-3`}>
+            <label className={FIELD}>
+              이름{' '}
+              <input value={name} onChange={(e) => setName(e.target.value)} required disabled={storeSaving} className={INPUT} />
+            </label>
+            <label className={`${FIELD} lg:col-span-3`}>
+              주소{' '}
+              <input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                required
+                disabled={storeSaving}
+                className={INPUT}
+              />
+            </label>
+            <label className={FIELD}>
+              위도{' '}
+              <input
+                value={lat}
+                onChange={(e) => setLat(e.target.value)}
+                required
+                disabled={storeSaving}
+                className={`${INPUT} tabular-nums`}
+              />
+            </label>
+            <label className={FIELD}>
+              경도{' '}
+              <input
+                value={lng}
+                onChange={(e) => setLng(e.target.value)}
+                required
+                disabled={storeSaving}
+                className={`${INPUT} tabular-nums`}
+              />
+            </label>
+            <label className={`${FIELD} sm:col-span-2`}>
+              인스타그램{' '}
+              <input
+                value={instagram}
+                onChange={(e) => setInstagram(e.target.value)}
+                disabled={storeSaving}
+                className={INPUT}
+              />
+            </label>
+          </div>
+          <fieldset disabled={storeSaving} className="mt-4 min-w-0 border-0 p-0">
+            <legend className={LEGEND}>상권</legend>
+            <div className={FIELDSET}>
+              {areas.map((a) => (
+                <label key={a.id} className={CHECK_LABEL}>
+                  <input
+                    type="checkbox"
+                    checked={areaIds.includes(a.id)}
+                    onChange={(e) => toggleArea(a.id, e.target.checked)}
+                    className={CHECKBOX}
+                  />{' '}
+                  {a.name}{' '}
+                </label>
+              ))}
+            </div>
           </fieldset>
-          <button type="submit" disabled={storeSaving}>
-            매장 등록
-          </button>
+          <div className={`${FORM_ACTIONS} mt-4`}>
+            <button type="submit" disabled={storeSaving} className={BTN_PRIMARY}>
+              매장 등록
+            </button>
+          </div>
         </form>
 
         <StoreTable

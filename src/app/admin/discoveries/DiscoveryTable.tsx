@@ -4,7 +4,26 @@ import { Fragment, useRef, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { changeLabel, slugHint } from '@/lib/discovery';
 import type { AdminMenu, Discovery } from '@/lib/types';
+import {
+  BTN_PRIMARY,
+  BTN_PRIMARY_SM,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  DETAIL_BOX,
+  DETAIL_CELL,
+  FIELD,
+  FORM_ACTIONS,
+  INPUT,
+  NUM,
+  SELECT,
+  TABLE,
+  TABLE_WRAP_TALL,
+} from '../_ui/styles';
 import { errorText } from './errors';
+
+// 늘어난 후보는 피스타치오, 줄어든 후보는 흐리게 보여 준다(글자로도 +/− 표시가 있다).
+const CHANGE_TONE = (recent: number, previous: number) =>
+  previous === 0 || recent > previous ? 'text-pistachio-ink' : recent < previous ? 'text-ink-3' : 'text-ink-2';
 
 type Props = {
   items: Discovery[];
@@ -67,80 +86,87 @@ export default function DiscoveryTable({ items, menus, onChanged, onError, onReg
   }
 
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>이름</th>
-          <th>최근 7일 글</th>
-          <th>그 전 7일</th>
-          <th>처음 발견</th>
-          <th>제목 예시</th>
-          <th>동작</th>
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((d) => (
-          renderRows(d)
-        ))}
-      </tbody>
-    </table>
+    <div className={TABLE_WRAP_TALL}>
+      <table className={TABLE}>
+        <thead>
+          <tr>
+            <th>이름</th>
+            <th className="text-right">최근 7일 글</th>
+            <th className="text-right">그 전 7일</th>
+            <th className="text-right">처음 발견</th>
+            <th>제목 예시</th>
+            <th>동작</th>
+          </tr>
+        </thead>
+        <tbody>{items.map((d) => renderRows(d))}</tbody>
+      </table>
+    </div>
   );
 
   function renderRows(d: Discovery) {
     const isOpen = open?.id === d.id;
     return (
       <Fragment key={d.id}>
-        <tr>
-          <td>{d.term}</td>
-          <td>
-            {d.recentPosts} ({changeLabel(d.recentPosts, d.previousPosts)})
+        <tr className={isOpen ? 'bg-cream/70' : undefined}>
+          <td className="min-w-28 font-semibold text-ink [overflow-wrap:anywhere]">{d.term}</td>
+          <td className={NUM}>
+            {d.recentPosts}{' '}
+            <span className={`text-caption font-semibold ${CHANGE_TONE(d.recentPosts, d.previousPosts)}`}>
+              ({changeLabel(d.recentPosts, d.previousPosts)})
+            </span>
           </td>
-          <td>{d.previousPosts}</td>
-          <td>{d.firstSeenDate}</td>
-          <td>
+          <td className={`${NUM} text-ink-2`}>{d.previousPosts}</td>
+          <td className={`${NUM} text-ink-2`}>{d.firstSeenDate}</td>
+          <td className="min-w-72 text-label text-ink-2">
             {d.exampleTitles.map((t, i) => (
-              <div key={i}>{t}</div>
+              <div key={i} className="line-clamp-1 [overflow-wrap:anywhere] not-first:mt-1 lg:line-clamp-2">
+                {t}
+              </div>
             ))}
           </td>
           <td>
-            <button type="button" disabled={busy} onClick={() => openRegister(d)}>
-              등록
-            </button>{' '}
-            <button type="button" disabled={busy} onClick={() => openMerge(d)}>
-              별칭으로
-            </button>{' '}
-            <button type="button" disabled={busy} onClick={() => act(d.id, 'dismiss')}>
-              무시
-            </button>
+            <div className="flex gap-1.5">
+              <button type="button" disabled={busy} onClick={() => openRegister(d)} className={BTN_PRIMARY_SM}>
+                등록
+              </button>{' '}
+              <button type="button" disabled={busy} onClick={() => openMerge(d)} className={BTN_SECONDARY_SM}>
+                별칭으로
+              </button>{' '}
+              <button type="button" disabled={busy} onClick={() => act(d.id, 'dismiss')} className={BTN_SECONDARY_SM}>
+                무시
+              </button>
+            </div>
           </td>
         </tr>
         {isOpen && open.mode === 'register' && (
-          <tr>
-            <td colSpan={6}>
-              <form onSubmit={(e) => onRegister(e, d.id)}>
-                <label>
-                  이름 <input value={name} onChange={(e) => setName(e.target.value)} required />
+          <tr data-detail="">
+            <td colSpan={6} className={DETAIL_CELL}>
+              <form onSubmit={(e) => onRegister(e, d.id)} className={`${DETAIL_BOX} flex flex-col gap-3 py-1 sm:flex-row sm:items-end`}>
+                <label className={`${FIELD} sm:flex-1`}>
+                  이름 <input value={name} onChange={(e) => setName(e.target.value)} required className={INPUT} />
                 </label>{' '}
-                <label>
-                  slug <input value={slug} onChange={(e) => setSlug(e.target.value)} required />
+                <label className={`${FIELD} sm:flex-1`}>
+                  slug <input value={slug} onChange={(e) => setSlug(e.target.value)} required className={INPUT} />
                 </label>{' '}
-                <button type="submit" disabled={busy}>
-                  확인
-                </button>{' '}
-                <button type="button" disabled={busy} onClick={() => setOpen(null)}>
-                  취소
-                </button>
+                <div className={FORM_ACTIONS}>
+                  <button type="submit" disabled={busy} className={BTN_PRIMARY}>
+                    확인
+                  </button>{' '}
+                  <button type="button" disabled={busy} onClick={() => setOpen(null)} className={BTN_SECONDARY}>
+                    취소
+                  </button>
+                </div>
               </form>
             </td>
           </tr>
         )}
         {isOpen && open.mode === 'merge' && (
-          <tr>
-            <td colSpan={6}>
-              <form onSubmit={(e) => onMerge(e, d.id)}>
-                <label>
+          <tr data-detail="">
+            <td colSpan={6} className={DETAIL_CELL}>
+              <form onSubmit={(e) => onMerge(e, d.id)} className={`${DETAIL_BOX} flex flex-col gap-3 py-1 sm:flex-row sm:items-end`}>
+                <label className={`${FIELD} sm:flex-1`}>
                   메뉴{' '}
-                  <select value={menuId} onChange={(e) => setMenuId(e.target.value)} required>
+                  <select value={menuId} onChange={(e) => setMenuId(e.target.value)} required className={SELECT}>
                     <option value="">선택</option>
                     {menus.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -149,12 +175,14 @@ export default function DiscoveryTable({ items, menus, onChanged, onError, onReg
                     ))}
                   </select>
                 </label>{' '}
-                <button type="submit" disabled={busy || menuId === ''}>
-                  확인
-                </button>{' '}
-                <button type="button" disabled={busy} onClick={() => setOpen(null)}>
-                  취소
-                </button>
+                <div className={FORM_ACTIONS}>
+                  <button type="submit" disabled={busy || menuId === ''} className={BTN_PRIMARY}>
+                    확인
+                  </button>{' '}
+                  <button type="button" disabled={busy} onClick={() => setOpen(null)} className={BTN_SECONDARY}>
+                    취소
+                  </button>
+                </div>
               </form>
             </td>
           </tr>

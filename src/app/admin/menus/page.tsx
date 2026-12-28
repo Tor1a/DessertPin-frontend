@@ -7,6 +7,24 @@ import { adminFetch } from '@/lib/adminFetch';
 import { trendingLimitWarning } from '@/lib/menuDetail';
 import { NEXT_STATUSES } from '@/lib/menuTransitions';
 import type { AdminMenu, MenuStatus } from '@/lib/types';
+import { MenuStatusBadge } from '../_ui/Badges';
+import {
+  ALERT,
+  BTN_PRIMARY,
+  BTN_SECONDARY_SM,
+  CARD,
+  CHECK_LABEL,
+  CHECKBOX,
+  FIELD,
+  INFO,
+  INPUT,
+  LINK,
+  PAGE,
+  PAGE_TITLE,
+  SECTION_TITLE,
+  TABLE,
+  TABLE_WRAP_TALL,
+} from '../_ui/styles';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
 
@@ -18,7 +36,7 @@ export default function AdminMenusPage() {
   const [showArchived, setShowArchived] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-    const load = useCallback(async () => {
+  const load = useCallback(async () => {
     try {
       setMenus(await adminFetch<AdminMenu[]>('/api/admin/menus'));
     } catch (err) {
@@ -66,58 +84,88 @@ export default function AdminMenusPage() {
   const visible = showArchived ? menus : menus.filter((m) => m.status !== 'ARCHIVED');
 
   return (
-    <main>
-      <h1>메뉴 관리</h1>
-      <button type="button" onClick={onLogout}>
-        로그아웃
-      </button>
-      {error && <p role="alert">{error}</p>}
+    <main className={PAGE}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className={PAGE_TITLE}>메뉴 관리</h1>
+        <button type="button" onClick={onLogout} className={BTN_SECONDARY_SM}>
+          로그아웃
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className={ALERT}>
+          {error}
+        </p>
+      )}
 
-      <form onSubmit={onCreate}>
-        <h2>메뉴 등록</h2>
-        <label>
-          이름 <input value={name} onChange={(e) => setName(e.target.value)} required />
-        </label>{' '}
-        <label>
-          slug <input value={slug} onChange={(e) => setSlug(e.target.value)} required />
-        </label>{' '}
-        <button type="submit">등록</button>
+      <form onSubmit={onCreate} className={CARD}>
+        <h2 className={SECTION_TITLE}>메뉴 등록</h2>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+          <label className={`${FIELD} sm:flex-1`}>
+            이름 <input value={name} onChange={(e) => setName(e.target.value)} required className={INPUT} />
+          </label>
+          <label className={`${FIELD} sm:flex-1`}>
+            slug <input value={slug} onChange={(e) => setSlug(e.target.value)} required className={INPUT} />
+          </label>
+          <button type="submit" className={`${BTN_PRIMARY} self-start sm:self-auto`}>
+            등록
+          </button>
+        </div>
       </form>
 
-      {trendingWarning && <p>{trendingWarning}</p>}
-      <label>
-        <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> 보관된 메뉴
-        보기
-      </label>
+      <div className="flex flex-col gap-3">
+        {trendingWarning && <p className={INFO}>{trendingWarning}</p>}
+        <label className={`${CHECK_LABEL} self-start`}>
+          <input
+            type="checkbox"
+            checked={showArchived}
+            onChange={(e) => setShowArchived(e.target.checked)}
+            className={CHECKBOX}
+          />{' '}
+          보관된 메뉴 보기
+        </label>
+      </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>이름</th>
-            <th>slug</th>
-            <th>상태</th>
-            <th>상태 변경</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visible.map((m) => (
-            <tr key={m.id}>
-              <td>
-                <Link href={`/admin/menus/${m.id}`}>{m.name}</Link>
-              </td>
-              <td>{m.slug}</td>
-              <td>{m.status}</td>
-              <td>
-                {NEXT_STATUSES[m.status].map((next) => (
-                  <button key={next} type="button" onClick={() => onChangeStatus(m.id, next)}>
-                    {next}
-                  </button>
-                ))}
-              </td>
+      <div className={TABLE_WRAP_TALL}>
+        <table className={TABLE}>
+          <thead>
+            <tr>
+              <th>이름</th>
+              <th>slug</th>
+              <th>상태</th>
+              <th>상태 변경</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {visible.map((m) => (
+              <tr key={m.id}>
+                <td className="min-w-32">
+                  <Link href={`/admin/menus/${m.id}`} className={LINK}>
+                    {m.name}
+                  </Link>
+                </td>
+                <td className="font-mono text-label text-ink-2">{m.slug}</td>
+                <td>
+                  <MenuStatusBadge status={m.status} />
+                </td>
+                <td>
+                  <div className="flex gap-1.5">
+                    {NEXT_STATUSES[m.status].map((next) => (
+                      <button
+                        key={next}
+                        type="button"
+                        onClick={() => onChangeStatus(m.id, next)}
+                        className={BTN_SECONDARY_SM}
+                      >
+                        {next}
+                      </button>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
   );
 }
