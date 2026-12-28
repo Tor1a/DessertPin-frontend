@@ -184,7 +184,7 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
           <label className={FIELD}>
             처음 올라온 날짜{' '}
             <input type="date" value={observedOn} onChange={(e) => setObservedOn(e.target.value)} className={INPUT} />{' '}
-            <small className={HINT}>게시물·판매가 처음 보인 날 (확인한 날 아님). 유효기간(공급 60일, 그 밖 30일)은 이 날짜부터 셉니다</small>
+            <small className={HINT}>게시물·판매가 처음 보인 날 (확인한 날 아님). 유효기간(공급 15일, 그 밖 7일)은 이 날짜부터 셉니다</small>
           </label>
         </div>
         {error && (

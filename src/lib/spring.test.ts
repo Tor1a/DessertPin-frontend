@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { fetchAreaMenu, fetchHome, fetchMenuPlaces, fetchPublicMenu, searchMenus } from './spring';
+import { fetchAreaMenu, fetchHome, fetchMenuPlaces, fetchPublicAreas, fetchPublicMenu, searchMenus } from './spring';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -17,6 +17,17 @@ describe('spring 공개 API 호출', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  it('fetchPublicAreas: 상권 목록을 가져온다', async () => {
+    fetchMock.mockResolvedValue(json([{ slug: 'seongsu', name: '성수' }]));
+    await expect(fetchPublicAreas()).resolves.toEqual([{ slug: 'seongsu', name: '성수' }]);
+    expect(String(fetchMock.mock.calls[0][0])).toBe('http://localhost:8081/api/public/areas');
+  });
+
+  it('fetchPublicAreas: 2xx가 아니면 throw한다', async () => {
+    fetchMock.mockResolvedValue(json({}, 404));
+    await expect(fetchPublicAreas()).rejects.toThrow();
   });
 
   it('fetchPublicMenu: 404면 null', async () => {

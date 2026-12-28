@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('./spring', () => ({ fetchHome: vi.fn() }));
+vi.mock('./spring', () => ({ fetchHome: vi.fn(), fetchPublicAreas: vi.fn() }));
 
-import { loadHome } from './homeMenus';
-import { fetchHome } from './spring';
+import { loadAreas, loadHome } from './homeMenus';
+import { fetchHome, fetchPublicAreas } from './spring';
 
 const fetchHomeMock = vi.mocked(fetchHome);
 const home = { newlyTrending: [], arrivals: [], tracking: [{ slug: 'dujjonku', name: '두쫀쿠' }] };
@@ -39,5 +39,23 @@ describe('loadHome', () => {
     vi.stubEnv('NEXT_PHASE', phase);
     fetchHomeMock.mockResolvedValue(home);
     await expect(loadHome()).resolves.toEqual(home);
+  });
+});
+
+describe('loadAreas', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('빌드 단계에서 조회가 실패하면 빈 목록으로 빌드한다', async () => {
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build');
+    vi.mocked(fetchPublicAreas).mockRejectedValue(new Error('down'));
+    await expect(loadAreas()).resolves.toEqual([]);
+  });
+
+  it('실행 중의 조회 실패는 그대로 올린다', async () => {
+    vi.stubEnv('NEXT_PHASE', '');
+    vi.mocked(fetchPublicAreas).mockRejectedValue(new Error('down'));
+    await expect(loadAreas()).rejects.toThrow('down');
   });
 });

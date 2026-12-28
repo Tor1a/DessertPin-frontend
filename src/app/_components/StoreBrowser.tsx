@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import KakaoMap from "@/app/_components/KakaoMap";
 import StoreItem from "@/app/_components/StoreItem";
 import { requestPosition } from "@/lib/geo";
+import { FILTER_LABELS, availableModes, filterByModes, type FilterMode } from "@/lib/purchaseFilter";
 import { storeModeLabels } from "@/lib/purchaseGuide";
 import { sortDistanceText, sortStores, type SortKey } from "@/lib/storeSort";
 import type { LatLng, PublicStore } from "@/lib/types";
@@ -35,6 +36,7 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
   const [geoError, setGeoError] = useState(false);
   // 지도 핀으로 고른 매장. 목록 카드에 테두리를 두른다.
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [modes, setModes] = useState<FilterMode[]>([]);
   // 위치를 기다리는 동안 다른 정렬을 누르면 늦게 온 결과를 버린다.
   const latestClick = useRef(0);
 
@@ -58,7 +60,24 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
     }
   }
 
-  const pins = stores.map((s) => ({
+  const usedModes = availableModes(stores);
+  // 매장이 하나뿐이거나 방식이 한 가지면 거를 것이 없다.
+  const filterModes = stores.length >= 2 && usedModes.length >= 2 ? usedModes : [];
+  // 지도 핀과 목록이 같은 결과를 쓴다.
+  const { stores: shown, unknownExcluded } = filterByModes(stores, modes);
+
+  function applyModes(next: FilterMode[]) {
+    setModes(next);
+    if (!filterByModes(stores, next).stores.some((s) => s.storeId === selectedId)) {
+      setSelectedId(null);
+    }
+  }
+
+  function toggleMode(mode: FilterMode) {
+    applyModes(modes.includes(mode) ? modes.filter((m) => m !== mode) : [...modes, mode]);
+  }
+
+  const pins = shown.map((s) => ({
     id: s.storeId,
     name: s.name,
     lat: s.lat,
@@ -98,6 +117,29 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
       <p role="status" className="text-caption font-semibold text-coral-ink not-empty:mt-2">
         {geoError && "위치를 가져오지 못했어요"}
       </p>
+      {filterModes.length > 0 && (
+        <div role="group" aria-label="구매 방식" className="mt-3 flex flex-wrap gap-2">
+          {filterModes.map((mode) => {
+            const on = modes.includes(mode);
+            return (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleMode(mode)}
+                className={`inline-flex h-11 items-center rounded-chip border px-4 text-label font-semibold whitespace-nowrap transition-colors ${
+                  on ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink"
+                }`}
+              >
+                {FILTER_LABELS[mode]}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <p role="status" className="text-caption text-ink-3 not-empty:mt-2">
+        {unknownExcluded > 0 && `판매 방식을 확인하지 못한 매장 ${unknownExcluded}곳은 빠졌어요`}
+      </p>
       <div className="group/browser mt-4 flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
         <KakaoMap
           pins={pins}
@@ -108,7 +150,7 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
         <div className="min-w-0 flex-1">
           {/* 지도가 없으면(키 없음·불러오기 실패) 목록이 전체 폭을 쓰고, 넓은 화면에서는 두 줄로 놓는다 */}
           <ul className="grid items-start gap-3 lg:grid-cols-2 lg:group-has-[[data-kakao-map]]/browser:grid-cols-1">
-            {sortStores(stores, sortKey, myPos).map((store) => (
+            {sortStores(shown, sortKey, myPos).map((store) => (
               <StoreItem
                 key={store.storeId}
                 store={store}
@@ -118,6 +160,18 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
               />
             ))}
           </ul>
+          {modes.length > 0 && shown.length === 0 && (
+            <div className="flex flex-col items-center gap-3 py-8 text-center">
+              <p className="text-body font-bold text-ink">조건에 맞는 매장이 없어요</p>
+              <button
+                type="button"
+                onClick={() => applyModes([])}
+                className="h-11 rounded-chip border border-line-strong bg-surface px-5 text-label font-bold text-ink transition-colors hover:border-ink hover:bg-sunken"
+              >
+                필터 해제
+              </button>
+            </div>
+          )}
           {children}
         </div>
       </div>

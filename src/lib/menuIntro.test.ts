@@ -18,13 +18,14 @@ const search = (over: Partial<SearchEvidence> = {}): SearchEvidence => ({
   recentFrom: '2026-12-21',
   recentTo: '2026-12-27',
   source: 'naver-datalab',
+  weekly: [],
   ...over,
 });
 
 const evidence = (over: Partial<MenuEvidence> = {}): MenuEvidence => ({
   search: search(),
   newLaunchStoreCount: 4,
-  newLaunchWindowDays: 60,
+  newLaunchWindowDays: 15,
   ...over,
 });
 
@@ -32,7 +33,7 @@ const ratioLine = (ratio: string) =>
   `네이버 검색 관심도가 최근 7일(12월 21일~12월 27일) 평균이 직전 28일보다 ${ratio}배예요`;
 const NEW_SEARCH_LINE =
   '네이버 검색 관심도: 직전 28일에는 검색이 거의 없다가 최근 7일(12월 21일~12월 27일)에 검색되기 시작했어요';
-const STORE_LINE = '최근 60일 안에 새로 출시를 확인한 개인 매장 4곳';
+const STORE_LINE = '최근 15일 안에 새로 출시를 확인한 개인 매장 4곳';
 
 describe('searchEvidenceLine', () => {
   it.each([
@@ -105,7 +106,15 @@ describe('normalizeMenuDetail', () => {
       statusSince: null,
       statusReason: null,
       evidence: null,
+      statusHistory: [],
     });
+  });
+
+  it('주간 값이 없는 검색 근거에는 빈 배열을 채운다', () => {
+    const old: Partial<SearchEvidence> = search();
+    delete old.weekly;
+    const raw = { ...base, evidence: evidence({ search: old as SearchEvidence }) };
+    expect(normalizeMenuDetail(raw).evidence?.search?.weekly).toEqual([]);
   });
 
   it('받은 값은 그대로 둔다', () => {
@@ -118,6 +127,7 @@ describe('normalizeMenuDetail', () => {
       statusSince: '2026-12-02T16:00:00Z',
       statusReason: '사유',
       evidence: evidence(),
+      statusHistory: [{ status: 'TRENDING' as const, changedAt: '2026-12-02T16:00:00Z', reason: null, firstPublic: true }],
     };
     expect(normalizeMenuDetail(full)).toEqual(full);
   });

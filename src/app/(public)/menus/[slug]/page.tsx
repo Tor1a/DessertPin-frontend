@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import AreaChip from "@/app/_components/AreaChips";
 import ChainNotes from "@/app/_components/ChainNotes";
 import EmptyNote from "@/app/_components/EmptyNote";
+import MenuAreaChips from "@/app/_components/MenuAreaChips";
 import MenuIntro from "@/app/_components/MenuIntro";
 import MenuTitle from "@/app/_components/MenuTitle";
+import StatusHistory from "@/app/_components/StatusHistory";
 import StoreBrowser from "@/app/_components/StoreBrowser";
 import TrendEvidence from "@/app/_components/TrendEvidence";
 import { emptyStoresText } from "@/lib/publicFormat";
-import { recentFirstSeenLabel } from "@/lib/purchaseGuide";
-import { fetchMenuPlaces, fetchPublicMenu } from "@/lib/spring";
+import { fetchMenuPlaces, fetchPublicAreas, fetchPublicMenu } from "@/lib/spring";
 
 export const revalidate = 1800;
 
@@ -28,7 +28,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function MenuPage({ params }: Props) {
   const { slug } = await params;
-  const [menu, places] = await Promise.all([fetchPublicMenu(slug), fetchMenuPlaces(slug)]);
+  const [menu, places, allAreas] = await Promise.all([
+    fetchPublicMenu(slug),
+    fetchMenuPlaces(slug),
+    fetchPublicAreas(),
+  ]);
   if (!menu || !places) {
     notFound();
   }
@@ -42,6 +46,7 @@ export default async function MenuPage({ params }: Props) {
         <MenuTitle menu={menu}>{menu.name}</MenuTitle>
       </MenuIntro>
       <TrendEvidence evidence={menu.evidence} />
+      <StatusHistory history={menu.statusHistory} current={menu.status} />
       {stores.length > 0 ? (
         <>
           <nav aria-labelledby="menu-areas" className="mt-5">
@@ -58,15 +63,7 @@ export default async function MenuPage({ params }: Props) {
                     전체
                   </span>
                 </li>
-                {areas.map((area) => (
-                  <li key={area.slug} className="shrink-0">
-                    <AreaChip
-                      area={area}
-                      menuSlug={menu.slug}
-                      suffix={recentFirstSeenLabel(area.latestFirstSeenOn, now)}
-                    />
-                  </li>
-                ))}
+                <MenuAreaChips areas={areas} allAreas={allAreas} menuSlug={menu.slug} now={now} />
               </ul>
             </div>
           </nav>

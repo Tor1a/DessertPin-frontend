@@ -44,7 +44,14 @@ export function statusSinceLabel(statusSince: string | null, statusReason: strin
   return statusReason ? `${since} · ${statusReason}` : since;
 }
 
-// 예전 백엔드 응답에는 소개 칸이 없다.
+function normalizeEvidence(e: MenuEvidence | null | undefined): MenuEvidence | null {
+  if (!e) {
+    return null;
+  }
+  return { ...e, search: e.search ? { ...e.search, weekly: e.search.weekly ?? [] } : null };
+}
+
+// 예전 백엔드 응답에는 소개·이력·주간 값 칸이 없다.
 export function normalizeMenuDetail(raw: Partial<PublicMenuDetail> & PublicMenu): PublicMenuDetail {
   return {
     ...raw,
@@ -54,7 +61,8 @@ export function normalizeMenuDetail(raw: Partial<PublicMenuDetail> & PublicMenu)
     photo: raw.photo ?? null,
     statusSince: raw.statusSince ?? null,
     statusReason: raw.statusReason ?? null,
-    evidence: raw.evidence ?? null,
+    evidence: normalizeEvidence(raw.evidence),
+    statusHistory: raw.statusHistory ?? [],
   };
 }
 

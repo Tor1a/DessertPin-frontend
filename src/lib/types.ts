@@ -1,5 +1,6 @@
 export type MenuStatus = 'CANDIDATE' | 'TRENDING' | 'STEADY' | 'FADING' | 'ARCHIVED';
 export type PublicMenu = { slug: string; name: string; status: MenuStatus; trendingAt: string | null };
+export type SearchWeek = { from: string; to: string; avg: number };
 export type SearchEvidence = {
   recentAvg: number;
   baselineAvg: number;
@@ -7,9 +8,16 @@ export type SearchEvidence = {
   recentFrom: string;
   recentTo: string;
   source: string;
+  weekly: SearchWeek[];
 };
 export type MenuEvidence = { search: SearchEvidence | null; newLaunchStoreCount: number; newLaunchWindowDays: number };
 export type MenuPhoto = { url: string; credit: string };
+export type PublicStatusChange = {
+  status: Exclude<MenuStatus, 'CANDIDATE'>;
+  changedAt: string;
+  reason: string | null;
+  firstPublic: boolean;
+};
 export type PublicMenuDetail = PublicMenu & {
   description: string | null;
   ingredients: string[];
@@ -18,6 +26,7 @@ export type PublicMenuDetail = PublicMenu & {
   statusSince: string | null;
   statusReason: string | null;
   evidence: MenuEvidence | null;
+  statusHistory: PublicStatusChange[];
 };
 export type AdminMenu = {
   id: number;
