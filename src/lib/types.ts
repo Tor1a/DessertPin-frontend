@@ -197,3 +197,13 @@ export type DashboardData = {
   searches: { unmatched: number; withCandidates: number };
   noStoreViews: { recordingSince: string | null; top: NoStoreView[] };
 };
+
+export type SearchDecisionAction = 'REGISTERED' | 'ALIASED' | 'EVIDENCE' | 'DISMISSED';
+export type SearchDecision = {
+  query: string;
+  action: SearchDecisionAction;
+  menuId: number | null;
+  menuName: string | null;
+  searchesAtDecision: number;
+  decidedAt: string;
+};

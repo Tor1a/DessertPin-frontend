@@ -1,0 +1,17 @@
+import type { CandidateMatch, SearchDecisionAction } from './types';
+
+const LABELS: Record<SearchDecisionAction, string> = {
+  REGISTERED: '후보 등록',
+  ALIASED: '별칭 연결',
+  EVIDENCE: '근거 추가',
+  DISMISSED: '무시',
+};
+
+export function decisionLabel(action: SearchDecisionAction): string {
+  return LABELS[action];
+}
+
+// 근거는 후보 메뉴에만 붙일 수 있다. 발견 단어는 아직 메뉴가 아니라서 뺀다.
+export function evidenceTargets(candidates: CandidateMatch[]): CandidateMatch[] {
+  return candidates.filter((c) => c.kind === 'MENU');
+}
