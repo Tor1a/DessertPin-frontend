@@ -174,6 +174,15 @@ export type SearchData = { query: string | null; results: { slug: string; name: 
 export type CandidateMatch = { kind: 'MENU' | 'DISCOVERY'; id: number; name: string };
 export type UnmatchedSearch = { query: string; count: number; lastSearchedAt: string; candidates: CandidateMatch[] };
 
+export type NoStoreView = {
+  areaSlug: string;
+  areaName: string;
+  menuSlug: string;
+  menuName: string;
+  views: number;
+  visitors: number;
+};
+
 export type DashboardData = {
   survey: {
     unchecked: number;
@@ -183,4 +192,5 @@ export type DashboardData = {
   promotable: { id: number; name: string }[];
   discoveries: { pending: number };
   searches: { unmatched: number; withCandidates: number };
+  noStoreViews: { recordingSince: string | null; top: NoStoreView[] };
 };
