@@ -1,7 +1,10 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import EmptyNote from '@/app/_components/EmptyNote';
 import { adminFetch } from '@/lib/adminFetch';
+import { dueLabel, parseDueParam, surveyCountsLabel } from '@/lib/opsFormat';
 import {
   buildSubmission,
   checkedLabel,
@@ -21,11 +24,15 @@ import {
   ALERT,
   BTN_PRIMARY_SM,
   BTN_SECONDARY_XS,
+  CARD,
+  CHECK_LABEL,
+  CHECKBOX,
   DETAIL_BOX,
   DETAIL_CELL,
   FIELD,
   INFO,
   LINK_BASE,
+  MUTED,
   NUM,
   PAGE,
   PAGE_TITLE,
@@ -46,10 +53,29 @@ const STICKY_FIRST_COL = [
   '[&_tbody_tr:not([data-detail])>td:first-child]:shadow-[inset_-1px_0_0_var(--color-line)]',
 ].join(' ');
 
+// dueOnly와 loadedAt은 data를 받아올 때의 값이라, 다시 불러오는 동안에도 표와 어긋나지 않는다.
+type Loaded = { data: SurveyData; dueOnly: boolean; loadedAt: string };
+
 export default function AdminSurveyPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className={PAGE}>
+          <h1 className={PAGE_TITLE}>통합 조사</h1>
+          <TableSkeleton rows={6} />
+        </main>
+      }
+    >
+      <SurveyScreen />
+    </Suspense>
+  );
+}
+
+function SurveyScreen() {
+  const dueOnly = parseDueParam(useSearchParams().get('due'));
   const [areas, setAreas] = useState<Area[]>([]);
   const [areaId, setAreaId] = useState('');
-  const [data, setData] = useState<SurveyData | null>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -60,13 +86,16 @@ export default function AdminSurveyPage() {
   const loadSeq = useRef(0);
   const areaRef = useRef('');
 
-  // 어느 시점의 재조회든 현재 상권 필터를 쓴다(필터는 ref에서 읽는다).
+  // 어느 시점의 재조회든 현재 필터를 쓴다(상권은 ref에서, 기한은 주소에서 읽는다).
   const load = useCallback(() => {
     const seq = ++loadSeq.current;
-    const area = areaRef.current;
-    return adminFetch<SurveyData>(`/api/admin/survey${area ? `?areaId=${encodeURIComponent(area)}` : ''}`).then(
-      (next) => {
-        if (seq === loadSeq.current) setData(next);
+    const due = parseDueParam(new URLSearchParams(window.location.search).get('due'));
+    const params = new URLSearchParams();
+    if (areaRef.current) params.set('areaId', areaRef.current);
+    params.set('due', String(due));
+    return adminFetch<SurveyData>(`/api/admin/survey?${params}`).then(
+      (data) => {
+        if (seq === loadSeq.current) setLoaded({ data, dueOnly: due, loadedAt: new Date().toISOString() });
       },
       (err) => {
         if (seq === loadSeq.current) setError(message(err));
@@ -80,12 +109,19 @@ export default function AdminSurveyPage() {
 
   useEffect(() => {
     void load();
-  }, [areaId, load]);
+  }, [areaId, dueOnly, load]);
 
   function closeRow() {
     setOpenId(null);
     setDraft({});
     setSessionId('');
+  }
+
+  // Next는 history.replaceState를 useSearchParams에 반영하므로, 주소만 바꾸면 다시 불러온다.
+  function changeDueOnly(next: boolean) {
+    closeRow();
+    const { pathname } = window.location;
+    window.history.replaceState(null, '', next ? pathname : `${pathname}?due=0`);
   }
 
   function openRow(id: string) {
@@ -155,7 +191,10 @@ export default function AdminSurveyPage() {
   }
 
   const now = new Date();
+  const data = loaded?.data;
   const menus = data?.menus ?? [];
+  // 필터가 바뀌어 펼친 매장이 목록에서 빠지면 다른 매장의 조사 버튼을 막지 않는다.
+  const openShown = data?.stores.some((s) => s.id === openId) ?? false;
 
   return (
     <main className={PAGE}>
@@ -170,29 +209,47 @@ export default function AdminSurveyPage() {
           {notice}
         </p>
       )}
-      <label className={`${FIELD} w-full sm:w-64`}>
-        상권{' '}
-        <select
-          value={areaId}
-          onChange={(e) => {
-            closeRow();
-            areaRef.current = e.target.value;
-            setAreaId(e.target.value);
-          }}
-          disabled={saving}
-          className={SELECT}
-        >
-          <option value="">전체</option>
-          {areas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className={`${FIELD} w-full sm:w-64`}>
+          상권{' '}
+          <select
+            value={areaId}
+            onChange={(e) => {
+              closeRow();
+              areaRef.current = e.target.value;
+              setAreaId(e.target.value);
+            }}
+            disabled={saving}
+            className={SELECT}
+          >
+            <option value="">전체</option>
+            {areas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={CHECK_LABEL}>
+          <input
+            type="checkbox"
+            checked={dueOnly}
+            onChange={(e) => changeDueOnly(e.target.checked)}
+            disabled={saving}
+            className={CHECKBOX}
+          />
+          기한 지난 매장만
+        </label>
+      </div>
 
-      {!data && !error && <TableSkeleton rows={6} />}
-      {data && (
+      {!loaded && !error && <TableSkeleton rows={6} />}
+      {data && <p className={MUTED}>{surveyCountsLabel(data.counts)}</p>}
+      {loaded && loaded.dueOnly && loaded.data.stores.length === 0 && (
+        <div className={CARD}>
+          <EmptyNote title="기한이 지난 매장이 없어요" compact />
+        </div>
+      )}
+      {loaded && data && !(loaded.dueOnly && data.stores.length === 0) && (
         <div className={TABLE_WRAP_TALL}>
           <table className={`${TABLE} ${STICKY_FIRST_COL}`}>
             <thead>
@@ -202,6 +259,7 @@ export default function AdminSurveyPage() {
                   <th key={m.id}>{m.name}</th>
                 ))}
                 <th className="text-right">최근 조사</th>
+                <th className="text-right">조사 기한</th>
                 <th>조사</th>
               </tr>
             </thead>
@@ -260,10 +318,13 @@ export default function AdminSurveyPage() {
                       );
                     })}
                     <td className={`${NUM} text-label text-ink-2`}>{checkedLabel(s.lastCheckedAt, now)}</td>
+                    <td className={`${NUM} text-label text-ink-2`}>
+                      {dueLabel(s.lastCheckedAt, s.dueAt, loaded.loadedAt)}
+                    </td>
                     <td>
                       <button
                         type="button"
-                        disabled={saving || openId !== null}
+                        disabled={saving || openShown}
                         aria-label={`${s.name} 조사`}
                         onClick={() => openRow(s.id)}
                         className={BTN_PRIMARY_SM}
@@ -274,7 +335,7 @@ export default function AdminSurveyPage() {
                   </tr>
                   {openId === s.id && (
                     <tr data-detail="">
-                      <td colSpan={menus.length + 3} className={DETAIL_CELL}>
+                      <td colSpan={menus.length + 4} className={DETAIL_CELL}>
                         <div className={DETAIL_BOX}>
                           <SurveyEditor
                             store={s}

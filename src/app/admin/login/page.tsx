@@ -19,7 +19,7 @@ export default function AdminLoginPage() {
     setSubmitting(true);
     try {
       await adminFetch<void>('/api/admin/login', { method: 'POST', body: { username, password } });
-      router.push('/admin/menus');
+      router.push('/admin');
     } catch (err) {
       if (err instanceof AdminApiError && err.code === 'BAD_CREDENTIALS') {
         setError('아이디 또는 비밀번호가 맞지 않습니다');

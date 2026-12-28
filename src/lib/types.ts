@@ -72,9 +72,11 @@ export type SurveyStore = {
   results: Record<string, { result: CheckResult; checkedAt: string }>;
   listings: SurveyListing[];
 };
+export type SurveyCounts = { unchecked: number; overdue: number; total: number };
 export type SurveyData = {
   menus: { id: number; name: string; status: MenuStatus }[];
   stores: SurveyStore[];
+  counts: SurveyCounts;
 };
 
 export type TermRelation = 'ALIAS' | 'RELATED_BRAND';
@@ -160,4 +162,16 @@ export type MenuPlaces = { areas: AreaCount[]; stores: PublicStore[]; chainNotes
 export type AreaMenuData = { area: AreaRef & { centerLat: number; centerLng: number }; menu: PublicMenu; stores: PublicStore[]; chainNotes: ChainNote[]; nearest: { storeName: string; areaName: string | null } | null; otherAreas: AreaCount[] };
 export type HomeData = { newlyTrending: { slug: string; name: string; trendingAt: string }[]; arrivals: { areaSlug: string; areaName: string; entries: { date: string; menuSlug: string; menuName: string; storeCount: number }[] }[]; tracking: { slug: string; name: string }[] };
 export type SearchData = { query: string | null; results: { slug: string; name: string; status: MenuStatus }[] };
-export type UnmatchedSearch = { query: string; count: number; lastSearchedAt: string };
+export type CandidateMatch = { kind: 'MENU' | 'DISCOVERY'; id: number; name: string };
+export type UnmatchedSearch = { query: string; count: number; lastSearchedAt: string; candidates: CandidateMatch[] };
+
+export type DashboardData = {
+  survey: {
+    unchecked: number;
+    overdue: number;
+    top: { storeId: string; name: string; lastCheckedAt: string | null; dueAt: string | null }[];
+  };
+  promotable: { id: number; name: string }[];
+  discoveries: { pending: number };
+  searches: { unmatched: number; withCandidates: number };
+};

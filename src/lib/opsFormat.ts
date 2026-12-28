@@ -1,0 +1,25 @@
+import type { SurveyCounts } from './types';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// 조사한 적이 없으면 기한도 없다. 날수는 달력 날짜가 아니라 시간 차이로 센다.
+export function dueLabel(lastCheckedAt: string | null, dueAt: string | null, now: string): string {
+  if (lastCheckedAt === null || dueAt === null) {
+    return '미조사';
+  }
+  const remaining = Date.parse(dueAt) - Date.parse(now);
+  const days = Math.floor(Math.abs(remaining) / DAY_MS);
+  if (days === 0) {
+    return '오늘까지';
+  }
+  return remaining < 0 ? `${days}일 지남` : `${days}일 남음`;
+}
+
+export function surveyCountsLabel(c: SurveyCounts): string {
+  return `미조사 ${c.unchecked} · 기한 지남 ${c.overdue} · 전체 ${c.total}`;
+}
+
+// 기한 필터는 기본으로 켜져 있고 주소에 due=0이 있을 때만 끈다.
+export function parseDueParam(value: string | null): boolean {
+  return value !== '0';
+}
