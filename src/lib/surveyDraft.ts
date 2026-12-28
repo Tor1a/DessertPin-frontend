@@ -7,6 +7,7 @@ export type DraftEntry = {
   sourcePublishedOn?: string; // YYYY-MM-DD (한국 날짜)
   purchaseMode?: PurchaseMode;
   saleNote?: string;
+  newLaunch?: boolean;
 };
 export type Draft = Record<number, DraftEntry>; // menuId → 판정
 
@@ -44,6 +45,11 @@ export function needsEvidence(listing: SurveyListing | undefined, result: CheckR
   return result === 'FOUND' && (listing === undefined || !listing.active);
 }
 
+// 백엔드 규칙: 그 매장 × 메뉴의 첫 판매처를 만드는 FOUND만 신규 출시로 표시할 수 있다. 그 밖에 보내면 조사 전체가 거부된다.
+export function canMarkNewLaunch(listing: SurveyListing | undefined, result: CheckResult): boolean {
+  return result === 'FOUND' && listing === undefined;
+}
+
 export function buildSubmission(
   sessionId: string,
   draft: Draft,
@@ -67,8 +73,10 @@ export function buildSubmission(
       continue;
     }
     if (!d.sourceType) return { ok: false, message: '새 판매처는 근거 종류를 골라야 합니다' };
+    // 판매처를 되살리는 판정에 체크가 남아 있으면 버린다.
+    const launch = canMarkNewLaunch(listing, d.result) && d.newLaunch ? { newLaunch: true } : {};
     if (d.sourceType !== 'PUBLIC_POST') {
-      entries.push({ menuId, result: d.result, sourceType: d.sourceType, ...condition });
+      entries.push({ menuId, result: d.result, sourceType: d.sourceType, ...condition, ...launch });
       continue;
     }
     const url = d.sourceUrl?.trim();
@@ -86,6 +94,7 @@ export function buildSubmission(
       sourceUrl: url,
       sourcePublishedAt: `${on}T00:00:00+09:00`,
       ...condition,
+      ...launch,
     });
   }
   return { ok: true, body: { sessionId, entries } };
@@ -112,13 +121,15 @@ export function checkedLabel(iso: string | null, now: Date): string {
   return `${days}일 전`;
 }
 
-export type SaveResponse = { alreadyRecorded: boolean; recorded: number };
+export type SaveResponse = { alreadyRecorded: boolean; recorded: number; supplySignals: number };
 
 // 같은 조사 번호로 다시 보내면 서버는 앞서 저장한 내용을 두고 새 내용은 버린다.
 export function saveNotice(response: SaveResponse | undefined): string | null {
-  return response?.alreadyRecorded
-    ? '이전에 보낸 조사가 이미 저장되어 있어 이번 내용은 반영되지 않았습니다. 표에서 결과를 확인하세요.'
-    : null;
+  if (!response) return null;
+  if (response.alreadyRecorded) {
+    return '이전에 보낸 조사가 이미 저장되어 있어 이번 내용은 반영되지 않았습니다. 표에서 결과를 확인하세요.';
+  }
+  return response.supplySignals >= 1 ? `공급 신호 ${response.supplySignals}건을 기록했습니다.` : null;
 }
 
 export function hideAction(listing: SurveyListing): 'HIDE' | 'UNHIDE' {
