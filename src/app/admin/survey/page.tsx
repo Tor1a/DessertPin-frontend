@@ -41,6 +41,7 @@ import {
   TABLE,
   TABLE_WRAP_TALL,
 } from '../_ui/styles';
+import SurveyCards from './SurveyCards';
 import SurveyEditor from './SurveyEditor';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
@@ -251,7 +252,7 @@ function SurveyScreen() {
         </div>
       )}
       {loaded && data && !(loaded.dueOnly && data.stores.length === 0) && (
-        <div className={TABLE_WRAP_TALL}>
+        <div className={`${TABLE_WRAP_TALL} hidden sm:block`}>
           <table className={`${TABLE} ${STICKY_FIRST_COL}`}>
             <thead>
               <tr>
@@ -361,6 +362,21 @@ function SurveyScreen() {
             </tbody>
           </table>
         </div>
+      )}
+      {loaded && data && !(loaded.dueOnly && data.stores.length === 0) && (
+        <SurveyCards
+          stores={data.stores}
+          menus={menus}
+          loadedAt={loaded.loadedAt}
+          openId={openShown ? openId : null}
+          draft={draft}
+          saving={saving}
+          error={error}
+          onOpen={openRow}
+          onChange={changeDraft}
+          onSave={save}
+          onCancel={closeRow}
+        />
       )}
     </main>
   );

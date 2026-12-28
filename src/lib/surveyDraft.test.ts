@@ -4,6 +4,7 @@ import {
   canMarkNewLaunch,
   checkedLabel,
   conditionLabel,
+  entryProgress,
   foundEntry,
   hideAction,
   listingLabel,
@@ -11,6 +12,7 @@ import {
   partialCheckLabel,
   PURCHASE_MODE_LABELS,
   saveNotice,
+  toggleResult,
 } from './surveyDraft';
 import type { SurveyListing } from './types';
 
@@ -366,5 +368,51 @@ describe('conditionLabel', () => {
   it('확인되지 않았으면 비운다', () => {
     expect(conditionLabel(listing({}))).toBe('');
     expect(conditionLabel(listing({ saleNote: '' }))).toBe('');
+  });
+});
+
+describe('toggleResult', () => {
+  it('빈 초안에 판매 확인을 고르면 현재 판매처 값을 채운다', () => {
+    const current = listing({ purchaseMode: 'RESERVATION', saleNote: '금·토만' });
+    expect(toggleResult({}, 1, 'FOUND', current)).toEqual({ 1: foundEntry(current) });
+  });
+
+  it('같은 결과를 다시 누르면 해제되어 제출 항목에서 빠진다', () => {
+    const draft = toggleResult(toggleResult({}, 1, 'NOT_FOUND', undefined), 2, 'ENDED', undefined);
+    const next = toggleResult(draft, 1, 'NOT_FOUND', undefined);
+    expect(next).toEqual({ 2: { result: 'ENDED' } });
+    expect(buildSubmission(id, next, [])).toEqual({
+      ok: true,
+      body: { sessionId: id, entries: [{ menuId: 2, result: 'ENDED' }] },
+    });
+  });
+
+  it('판매 확인이 아닌 결과로 바꾸면 근거와 신규 출시 표시를 지운다', () => {
+    const draft = {
+      1: {
+        result: 'FOUND' as const,
+        sourceType: 'PUBLIC_POST' as const,
+        sourceUrl: 'https://example.com/p',
+        sourcePublishedOn: '2026-12-01',
+        newLaunch: true,
+        purchaseMode: 'WALK_IN' as const,
+        saleNote: '주말만',
+      },
+    };
+    expect(toggleResult(draft, 1, 'NOT_FOUND', undefined)).toEqual({
+      1: { result: 'NOT_FOUND', purchaseMode: 'WALK_IN', saleNote: '주말만' },
+    });
+    expect(draft[1].result).toBe('FOUND');
+  });
+
+  it('다른 결과에서 판매 확인으로 바꾸면 판매 조건을 채운다', () => {
+    expect(toggleResult({ 1: { result: 'ENDED' } }, 1, 'FOUND', undefined)).toEqual({ 1: foundEntry(undefined) });
+  });
+});
+
+describe('entryProgress', () => {
+  it('입력한 메뉴 수를 알려 준다', () => {
+    const draft = { 1: { result: 'NOT_FOUND' as const }, 2: { result: 'INCONCLUSIVE' as const } };
+    expect(entryProgress(5, draft)).toBe('5개 메뉴 중 2개 입력 · 전부 입력하면 정기 조사로 기록돼요');
   });
 });

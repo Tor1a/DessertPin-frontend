@@ -39,6 +39,34 @@ export function foundEntry(listing: SurveyListing | undefined): DraftEntry {
   return { result: 'FOUND', purchaseMode: listing?.purchaseMode ?? 'UNKNOWN', saleNote: listing?.saleNote ?? '' };
 }
 
+// 고른 결과를 다시 누르면 해제한다. 판매 확인이 아닌 결과로 바꾸면 근거와 신규 출시 표시는 남기지 않는다.
+export function toggleResult(
+  draft: Draft,
+  menuId: number,
+  result: CheckResult,
+  listing: SurveyListing | undefined,
+): Draft {
+  const next = { ...draft };
+  const entry = draft[menuId];
+  if (entry?.result === result) {
+    delete next[menuId];
+  } else if (result === 'FOUND') {
+    next[menuId] = { ...entry, ...foundEntry(listing) };
+  } else {
+    const changed: DraftEntry = { ...entry, result };
+    delete changed.sourceType;
+    delete changed.sourceUrl;
+    delete changed.sourcePublishedOn;
+    delete changed.newLaunch;
+    next[menuId] = changed;
+  }
+  return next;
+}
+
+export function entryProgress(menuCount: number, draft: Draft): string {
+  return `${menuCount}개 메뉴 중 ${Object.keys(draft).length}개 입력 · 전부 입력하면 정기 조사로 기록돼요`;
+}
+
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 // 백엔드 규칙: 새 판매처를 만들거나 종료한 판매처를 되살리는 FOUND만 근거가 필요하다.

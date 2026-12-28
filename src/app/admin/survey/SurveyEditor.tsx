@@ -1,14 +1,15 @@
+import { useId } from 'react';
 import {
   canMarkNewLaunch,
-  foundEntry,
   needsEvidence,
   PURCHASE_MODE_LABELS,
   RESULT_LABELS,
   SOURCE_LABELS,
+  toggleResult,
   type Draft,
   type DraftEntry,
 } from '@/lib/surveyDraft';
-import type { CheckResult, PurchaseMode, SourceType, SurveyData, SurveyStore } from '@/lib/types';
+import type { CheckResult, PurchaseMode, SourceType, SurveyData, SurveyListing, SurveyStore } from '@/lib/types';
 import { RESULT_TONE } from '../_ui/Badges';
 import {
   BTN_PRIMARY,
@@ -23,7 +24,7 @@ import {
   SUB_TITLE,
 } from '../_ui/styles';
 
-const RESULTS: CheckResult[] = ['FOUND', 'NOT_FOUND', 'ENDED', 'INCONCLUSIVE'];
+export const RESULTS: CheckResult[] = ['FOUND', 'NOT_FOUND', 'ENDED', 'INCONCLUSIVE'];
 const PURCHASE_MODES = Object.keys(PURCHASE_MODE_LABELS) as PurchaseMode[];
 const SOURCES: SourceType[] = ['PUBLIC_POST', 'OWNER_SUBMISSION', 'VISIT'];
 
@@ -36,6 +37,118 @@ type Props = {
   onSave: () => void;
   onCancel: () => void;
 };
+
+type EntryFieldsProps = {
+  menu: SurveyData['menus'][number];
+  listing: SurveyListing | undefined;
+  entry: DraftEntry | undefined;
+  onChange: (entry: DraftEntry) => void;
+};
+
+// 판정 아래에 펼치는 근거·판매 조건 입력. 표의 편집 행과 휴대폰 카드가 함께 쓴다.
+export function EntryFields({ menu, listing, entry, onChange }: EntryFieldsProps) {
+  // 표와 카드가 함께 DOM에 있으므로 id는 인스턴스마다 달라야 한다.
+  const launchHintId = useId();
+  if (!entry) return null;
+  const evidence = needsEvidence(listing, entry.result);
+  if (!evidence && entry.result !== 'FOUND') return null;
+
+  return (
+    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      {evidence && (
+        <>
+          {' '}
+          <label className={FIELD}>
+            {menu.name} 근거 종류{' '}
+            <select
+              value={entry.sourceType ?? ''}
+              onChange={(e) =>
+                onChange({ ...entry, sourceType: (e.target.value || undefined) as SourceType | undefined })
+              }
+              className={SELECT}
+            >
+              <option value="">선택</option>
+              {SOURCES.map((s) => (
+                <option key={s} value={s}>
+                  {SOURCE_LABELS[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {entry.sourceType === 'PUBLIC_POST' && (
+            <>
+              {' '}
+              <label className={FIELD}>
+                {menu.name} 게시물 링크{' '}
+                <input
+                  type="url"
+                  value={entry.sourceUrl ?? ''}
+                  onChange={(e) => onChange({ ...entry, sourceUrl: e.target.value })}
+                  className={INPUT}
+                />
+              </label>{' '}
+              <label className={FIELD}>
+                {menu.name} 게시일{' '}
+                <input
+                  type="date"
+                  value={entry.sourcePublishedOn ?? ''}
+                  onChange={(e) => onChange({ ...entry, sourcePublishedOn: e.target.value })}
+                  className={INPUT}
+                />
+              </label>
+            </>
+          )}
+          {canMarkNewLaunch(listing, entry.result) && (
+            <div className="flex flex-col items-start gap-1.5 sm:col-span-2">
+              <label className={CHECK_LABEL}>
+                <input
+                  type="checkbox"
+                  checked={entry.newLaunch ?? false}
+                  onChange={(e) => onChange({ ...entry, newLaunch: e.target.checked })}
+                  aria-describedby={launchHintId}
+                  className={CHECKBOX}
+                />
+                신규 출시 확인
+              </label>
+              <p id={launchHintId} className={HINT}>
+                매장이 이 메뉴를 새로 내놓았다는 근거가 있을 때만 고르세요. 처음 조사했다는 이유만으로 고르지
+                않습니다.
+              </p>
+            </div>
+          )}
+        </>
+      )}
+      {entry.result === 'FOUND' && (
+        <>
+          {' '}
+          <label className={FIELD}>
+            {menu.name} 구매 방식{' '}
+            <select
+              value={entry.purchaseMode ?? 'UNKNOWN'}
+              onChange={(e) => onChange({ ...entry, purchaseMode: e.target.value as PurchaseMode })}
+              className={SELECT}
+            >
+              {PURCHASE_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {PURCHASE_MODE_LABELS[m]}
+                </option>
+              ))}
+            </select>
+          </label>{' '}
+          <label className={FIELD}>
+            {menu.name} 판매 조건{' '}
+            <input
+              value={entry.saleNote ?? ''}
+              placeholder="금·토만"
+              onChange={(e) => onChange({ ...entry, saleNote: e.target.value })}
+              className={INPUT}
+            />
+          </label>
+        </>
+      )}
+    </div>
+  );
+}
 
 export default function SurveyEditor({ store, menus, draft, saving, onChange, onSave, onCancel }: Props) {
   return (
@@ -51,8 +164,6 @@ export default function SurveyEditor({ store, menus, draft, saving, onChange, on
         {menus.map((menu) => {
           const entry = draft[menu.id];
           const listing = store.listings.find((l) => l.menuId === menu.id);
-          const evidence = entry ? needsEvidence(listing, entry.result) : false;
-          const launchHintId = `new-launch-hint-${menu.id}`;
           return (
             <div
               key={menu.id}
@@ -67,12 +178,7 @@ export default function SurveyEditor({ store, menus, draft, saving, onChange, on
                     key={r}
                     type="button"
                     aria-pressed={entry?.result === r}
-                    onClick={() =>
-                      onChange(
-                        menu.id,
-                        entry?.result === r ? null : r === 'FOUND' ? { ...entry, ...foundEntry(listing) } : { ...entry, result: r },
-                      )
-                    }
+                    onClick={() => onChange(menu.id, toggleResult(draft, menu.id, r, listing)[menu.id] ?? null)}
                     className={`inline-flex h-9 items-center rounded-chip border px-3 text-caption font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                       entry?.result === r
                         ? `${RESULT_TONE[r]} ring-2 ring-current/25`
@@ -83,101 +189,12 @@ export default function SurveyEditor({ store, menus, draft, saving, onChange, on
                   </button>
                 ))}
               </div>
-              {((entry && evidence) || entry?.result === 'FOUND') && (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {entry && evidence && (
-                    <>
-                      {' '}
-                      <label className={FIELD}>
-                        {menu.name} 근거 종류{' '}
-                        <select
-                          value={entry.sourceType ?? ''}
-                          onChange={(e) =>
-                            onChange(menu.id, { ...entry, sourceType: (e.target.value || undefined) as SourceType | undefined })
-                          }
-                          className={SELECT}
-                        >
-                          <option value="">선택</option>
-                          {SOURCES.map((s) => (
-                            <option key={s} value={s}>
-                              {SOURCE_LABELS[s]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {entry.sourceType === 'PUBLIC_POST' && (
-                        <>
-                          {' '}
-                          <label className={FIELD}>
-                            {menu.name} 게시물 링크{' '}
-                            <input
-                              type="url"
-                              value={entry.sourceUrl ?? ''}
-                              onChange={(e) => onChange(menu.id, { ...entry, sourceUrl: e.target.value })}
-                              className={INPUT}
-                            />
-                          </label>{' '}
-                          <label className={FIELD}>
-                            {menu.name} 게시일{' '}
-                            <input
-                              type="date"
-                              value={entry.sourcePublishedOn ?? ''}
-                              onChange={(e) => onChange(menu.id, { ...entry, sourcePublishedOn: e.target.value })}
-                              className={INPUT}
-                            />
-                          </label>
-                        </>
-                      )}
-                      {canMarkNewLaunch(listing, entry.result) && (
-                        <div className="flex flex-col items-start gap-1.5 sm:col-span-2">
-                          <label className={CHECK_LABEL}>
-                            <input
-                              type="checkbox"
-                              checked={entry.newLaunch ?? false}
-                              onChange={(e) => onChange(menu.id, { ...entry, newLaunch: e.target.checked })}
-                              aria-describedby={launchHintId}
-                              className={CHECKBOX}
-                            />
-                            신규 출시 확인
-                          </label>
-                          <p id={launchHintId} className={HINT}>
-                            매장이 이 메뉴를 새로 내놓았다는 근거가 있을 때만 고르세요. 처음 조사했다는 이유만으로 고르지
-                            않습니다.
-                          </p>
-                        </div>
-                      )}
-                    </>
-                  )}
-                  {entry?.result === 'FOUND' && (
-                    <>
-                      {' '}
-                      <label className={FIELD}>
-                        {menu.name} 구매 방식{' '}
-                        <select
-                          value={entry.purchaseMode ?? 'UNKNOWN'}
-                          onChange={(e) => onChange(menu.id, { ...entry, purchaseMode: e.target.value as PurchaseMode })}
-                          className={SELECT}
-                        >
-                          {PURCHASE_MODES.map((m) => (
-                            <option key={m} value={m}>
-                              {PURCHASE_MODE_LABELS[m]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>{' '}
-                      <label className={FIELD}>
-                        {menu.name} 판매 조건{' '}
-                        <input
-                          value={entry.saleNote ?? ''}
-                          placeholder="금·토만"
-                          onChange={(e) => onChange(menu.id, { ...entry, saleNote: e.target.value })}
-                          className={INPUT}
-                        />
-                      </label>
-                    </>
-                  )}
-                </div>
-              )}
+              <EntryFields
+                menu={menu}
+                listing={listing}
+                entry={entry}
+                onChange={(next) => onChange(menu.id, next)}
+              />
             </div>
           );
         })}
