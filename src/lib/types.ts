@@ -60,6 +60,7 @@ export type SurveyData = {
 export type TermRelation = 'ALIAS' | 'RELATED_BRAND';
 export type SignalType = 'SUPPLY' | 'EXTERNAL_DEMAND' | 'INTERNAL_DEMAND' | 'OBSERVATION';
 export type MenuTerm = { id: number; term: string; relation: TermRelation };
+export type SignalStanding = 'COUNTED' | 'EXPIRED' | 'DUPLICATE';
 export type MenuSignal = {
   id: number;
   signalType: SignalType;
@@ -67,6 +68,9 @@ export type MenuSignal = {
   evidenceUrl: string | null;
   note: string | null;
   observedAt: string;
+  standing: SignalStanding;
+  expiresAt: string | null;
+  duplicateOfId: number | null;
 };
 export type AdminMenuDetail = {
   id: number;

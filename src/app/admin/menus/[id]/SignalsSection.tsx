@@ -2,8 +2,9 @@
 
 import { useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { parseSignalForm, SIGNAL_LABELS } from '@/lib/menuDetail';
+import { isExcluded, parseSignalForm, SIGNAL_LABELS, standingLabel } from '@/lib/menuDetail';
 import type { MenuSignal, SignalType } from '@/lib/types';
+import { StandingBadge } from '../../_ui/Badges';
 import {
   BTN_DANGER_SM,
   BTN_PRIMARY,
@@ -88,13 +89,15 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
               <th>출처</th>
               <th>링크</th>
               <th>메모</th>
+              <th>판정</th>
               <th className="text-right">처음 올라온 날짜</th>
               <th />
             </tr>
           </thead>
           <tbody>
+            {/* 칸마다 글자색이 있어, 빠진 신호는 행에서 자손 선택자로 덮어 흐리게 한다. */}
             {signals.map((s) => (
-              <tr key={s.id}>
+              <tr key={s.id} className={isExcluded(s) ? '[&_a]:text-ink-3 [&_td]:text-ink-3' : undefined}>
                 <td className="whitespace-nowrap">{SIGNAL_LABELS[s.signalType]}</td>
                 <td className="min-w-32 text-ink-2 [overflow-wrap:anywhere]">{s.sourceKey ?? ''}</td>
                 <td>
@@ -105,6 +108,9 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
                   )}
                 </td>
                 <td className="min-w-40 text-ink-2 [overflow-wrap:anywhere]">{s.note ?? ''}</td>
+                <td>
+                  <StandingBadge excluded={isExcluded(s)}>{standingLabel(s)}</StandingBadge>
+                </td>
                 <td className={NUM}>
                   {new Date(s.observedAt).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })}
                 </td>
@@ -122,7 +128,7 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
             ))}
             {signals.length === 0 && (
               <tr data-detail="">
-                <td colSpan={6} className={MUTED}>
+                <td colSpan={7} className={MUTED}>
                   기록된 신호가 없습니다
                 </td>
               </tr>
@@ -150,7 +156,7 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
           <label className={FIELD}>
             출처{' '}
             <input value={sourceKey} onChange={(e) => setSourceKey(e.target.value)} maxLength={200} className={INPUT} />{' '}
-            <small className={HINT}>계정명 또는 게시물 ID (같은 게시물은 같은 값으로)</small>
+            <small className={HINT}>계정명 또는 게시물 ID (같은 근거는 한 번만 셉니다). 매장 출시는 조사 화면의 [신규 출시 확인]으로 기록하세요</small>
           </label>
           <label className={FIELD}>
             링크{' '}
@@ -167,7 +173,7 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
           <label className={FIELD}>
             처음 올라온 날짜{' '}
             <input type="date" value={observedOn} onChange={(e) => setObservedOn(e.target.value)} className={INPUT} />{' '}
-            <small className={HINT}>게시물·판매가 처음 보인 날 (확인한 날 아님)</small>
+            <small className={HINT}>게시물·판매가 처음 보인 날 (확인한 날 아님). 유효기간(공급 60일, 그 밖 30일)은 이 날짜부터 셉니다</small>
           </label>
         </div>
         <div className={`${FORM_ACTIONS} mt-4`}>

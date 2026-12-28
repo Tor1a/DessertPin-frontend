@@ -31,6 +31,12 @@ export function ResultBadge({ result, children }: { result: CheckResult | null; 
   return <span className={`${CHIP} ${RESULT_TONE[result]}`}>{children}</span>;
 }
 
+// 신호 판정. 판정에서 빠지는 신호는 흐리게 그린다.
+export function StandingBadge({ excluded, children }: { excluded: boolean; children: string }) {
+  const tone = excluded ? 'border-transparent bg-sunken text-ink-3' : 'border-line-strong bg-surface text-ink';
+  return <span className={`${CHIP} ${tone}`}>{children}</span>;
+}
+
 // 매장 상태 등 보조 정보를 담는 중립 칩
 export function NeutralChip({ children }: { children: string }) {
   return (

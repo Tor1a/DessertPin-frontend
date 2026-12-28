@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isDeletable, parseSignalForm, promotionHint, trendingLimitWarning } from './menuDetail';
-import type { AdminMenuDetail } from './types';
+import { isDeletable, isExcluded, parseSignalForm, promotionHint, standingLabel, trendingLimitWarning } from './menuDetail';
+import type { AdminMenuDetail, SignalStanding } from './types';
 
 const TODAY = '2026-12-21';
 const base = {
@@ -88,12 +88,12 @@ describe('parseSignalForm', () => {
 describe('promotionHint', () => {
   it('신호가 없으면 안내한다', () => {
     expect(promotionHint(detail({}))).toBe(
-      '서로 다른 종류의 신호가 2종 이상 모이면 유행으로 올릴 수 있습니다. 현재 인정된 신호: 없음',
+      '서로 다른 종류의 신호가 2종 이상 모이면 유행으로 올릴 수 있습니다. (만료·중복 제외) 현재 인정된 신호: 없음',
     );
   });
   it('인정된 신호 종류를 보여준다', () => {
     expect(promotionHint(detail({ qualifiedSignalTypes: ['EXTERNAL_DEMAND'] }))).toBe(
-      '서로 다른 종류의 신호가 2종 이상 모이면 유행으로 올릴 수 있습니다. 현재 인정된 신호: 외부 수요(검색 추이)',
+      '서로 다른 종류의 신호가 2종 이상 모이면 유행으로 올릴 수 있습니다. (만료·중복 제외) 현재 인정된 신호: 외부 수요(검색 추이)',
     );
   });
   it('조건을 채우면 알린다', () => {
@@ -103,6 +103,33 @@ describe('promotionHint', () => {
   });
   it('후보가 아니면 비운다', () => {
     expect(promotionHint(detail({ status: 'TRENDING' }))).toBe('');
+  });
+});
+
+describe('standingLabel', () => {
+  const label = (standing: SignalStanding, expiresAt: string | null, duplicateOfId: number | null = null) =>
+    standingLabel({ standing, expiresAt, duplicateOfId });
+
+  it('인정은 만료되는 한국 날짜까지로 보여준다', () => {
+    expect(label('COUNTED', '2027-02-25T14:59:59Z')).toBe('인정 · 2027-02-25까지');
+    expect(label('COUNTED', '2027-02-25T15:00:00Z')).toBe('인정 · 2027-02-26까지');
+  });
+  it('만료는 만료된 한국 날짜를 보여준다', () => {
+    expect(label('EXPIRED', '2026-11-29T15:00:00Z')).toBe('만료 · 2026-11-30');
+  });
+  it('중복은 원본 번호를 보여준다', () => {
+    expect(label('DUPLICATE', null, 12)).toBe('중복 · #12와 같은 근거');
+  });
+  it('원본 번호가 없으면 중복만 보여준다', () => {
+    expect(label('DUPLICATE', null)).toBe('중복');
+  });
+});
+
+describe('isExcluded', () => {
+  it('인정이 아니면 판정에서 빠진다', () => {
+    expect(isExcluded({ standing: 'COUNTED' })).toBe(false);
+    expect(isExcluded({ standing: 'EXPIRED' })).toBe(true);
+    expect(isExcluded({ standing: 'DUPLICATE' })).toBe(true);
   });
 });
 
