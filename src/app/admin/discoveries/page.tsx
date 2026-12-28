@@ -5,6 +5,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { runNotice } from '@/lib/discovery';
 import type { AdminMenu, DiscoveryList } from '@/lib/types';
+import EmptyNote from '@/app/_components/EmptyNote';
+import TableSkeleton from '../_ui/TableSkeleton';
+import {
+  ALERT,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD,
+  FORM_ACTIONS,
+  NOTICE,
+  PAGE,
+  PAGE_TITLE,
+  SKELETON,
+} from '../_ui/styles';
 import DiscoveryTable from './DiscoveryTable';
 import { errorText } from './errors';
 
@@ -86,33 +99,51 @@ export default function AdminDiscoveriesPage() {
   }
 
   return (
-    <main>
-      <h1>새로 발견된 후보</h1>
-      {error && <p role="alert">{error}</p>}
-      {registered !== null && (
-        <p role="status">
-          메뉴를 등록했습니다. <Link href={`/admin/menus/${registered}`}>등록한 메뉴 보기</Link>
+    <main className={PAGE}>
+      <h1 className={PAGE_TITLE}>새로 발견된 후보</h1>
+      {error && (
+        <p role="alert" className={ALERT}>
+          {error}
         </p>
       )}
-      {list && (
-        <>
-          <p>{runNotice(list)}</p>
-          {list.lastRun && (
-            <p>
-              마지막 실행: {new Date(list.lastRun.startedAt).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' })}
-            </p>
-          )}
-        </>
+      {registered !== null && (
+        <p role="status" className={NOTICE}>
+          메뉴를 등록했습니다.{' '}
+          <Link href={`/admin/menus/${registered}`} className="underline underline-offset-2">
+            등록한 메뉴 보기
+          </Link>
+        </p>
       )}
-      <button type="button" disabled={busy || list?.running} onClick={onRun}>
-        지금 실행
-      </button>{' '}
-      <button type="button" disabled={busy} onClick={onReload}>
-        새로고침
-      </button>
+      <div className={`${CARD} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between`}>
+        <div className="min-w-0">
+          {list ? (
+            <>
+              <p className="text-body font-semibold text-ink tabular-nums">{runNotice(list)}</p>
+              {list.lastRun && (
+                <p className="mt-0.5 text-caption text-ink-3 tabular-nums">
+                  마지막 실행: {new Date(list.lastRun.startedAt).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' })}
+                </p>
+              )}
+            </>
+          ) : (
+            !error && <div aria-hidden="true" className={`${SKELETON} h-5 w-64 max-w-full`} />
+          )}
+        </div>
+        <div className={FORM_ACTIONS}>
+          <button type="button" disabled={busy || list?.running} onClick={onRun} className={BTN_PRIMARY}>
+            지금 실행
+          </button>{' '}
+          <button type="button" disabled={busy} onClick={onReload} className={BTN_SECONDARY}>
+            새로고침
+          </button>
+        </div>
+      </div>
+      {!list && !error && <TableSkeleton />}
       {list &&
         (list.items.length === 0 ? (
-          <p>새로 발견된 후보가 없습니다.</p>
+          <div className={CARD}>
+            <EmptyNote title="새로 발견된 후보가 없습니다." compact />
+          </div>
         ) : (
           <DiscoveryTable
             items={list.items}

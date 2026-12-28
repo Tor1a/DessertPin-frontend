@@ -1,0 +1,32 @@
+@import "../_design/design.css";
+
+/* 관리자 화면에만 쓰는 토큰: 상태·조사 결과 뱃지의 '주의' 색 (amber-soft 면 위 amber-ink 글자 6.1:1) */
+@theme {
+  --color-amber-soft: #fdf1dc;
+  --color-amber-ink: #8a4b08;
+}
+
+/*
+ * 관리자 화면에만 거는 문서 단위 설정. .dp-admin은 admin 레이아웃에만 있어 공개 화면·/explore는 그대로다.
+ * public.css와 같은 이유로 overflow-x를 clip으로 바꿔 고정 머리글(sticky)이 동작하게 한다.
+ * 레이어 밖에 두어 globals.css(@layer base)를 이긴다.
+ */
+html:has(.dp-admin),
+body:has(.dp-admin) {
+  overflow-x: clip;
+}
+
+html:has(.dp-admin) {
+  color-scheme: light;
+}
+
+@layer components {
+  /* .dp-root가 select의 배경을 지우므로 화살표를 직접 그린다. 유틸리티가 이 값을 덮어쓸 수 있게 components 레이어에 둔다. */
+  .dp-admin .dp-select {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2377645a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+  }
+}

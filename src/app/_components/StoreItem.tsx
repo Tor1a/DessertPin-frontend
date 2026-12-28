@@ -1,0 +1,124 @@
+import { CheckIcon, NavigationIcon } from "@/app/explore/_components/icons";
+import {
+  directionsUrl,
+  firstSeenLabel,
+  instagramUrl,
+  priceLabel,
+  PURCHASE_MODE_LABELS,
+  verifiedLabel,
+} from "@/lib/publicFormat";
+import type { PublicStore, PurchaseMode } from "@/lib/types";
+
+type Props = { store: PublicStore; now: string; distanceText: string | null; selected?: boolean };
+
+const EXTERNAL_REL = "noopener noreferrer nofollow";
+
+// 구매 방식마다 칩 색을 다르게 둔다. 색만으로 뜻을 전하지 않도록 글자를 함께 쓴다.
+const MODE_CHIP: Record<PurchaseMode, string> = {
+  RESERVATION: "bg-coral-soft text-coral-deep",
+  WALK_IN: "bg-pistachio-soft text-pistachio-ink",
+  DELIVERY_ONLY: "bg-sunken text-ink-2",
+  UNKNOWN: "",
+};
+
+const LINK_BUTTON =
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-chip px-4 text-label font-bold transition-colors";
+
+export default function StoreItem({ store, now, distanceText, selected = false }: Props) {
+  return (
+    <li
+      id={`store-${store.storeId}`}
+      tabIndex={-1}
+      data-selected={selected || undefined}
+      className={`scroll-mt-24 rounded-card border bg-surface p-4 transition-[box-shadow,border-color] duration-200 ease-out-soft lg:p-5 ${
+        selected ? "border-coral shadow-card-hover ring-2 ring-coral/30" : "border-line shadow-card"
+      }`}
+    >
+      <h2 className="text-heading font-bold text-ink [overflow-wrap:anywhere]">{store.name}</h2>
+      {store.areas.length > 0 && (
+        <p className="mt-0.5 text-caption font-semibold text-ink-2">{store.areas.map((area) => area.name).join(" · ")}</p>
+      )}
+      <p className="mt-0.5 text-caption text-ink-3 [overflow-wrap:anywhere]">{store.address}</p>
+      <p className="mt-2 inline-flex items-center gap-1 text-caption text-pistachio-ink tabular-nums">
+        <CheckIcon size={14} strokeWidth={2.4} />
+        <span>
+          {verifiedLabel(store.lastVerifiedAt, now)}
+          {store.firstSeenOn && <span className="text-ink-3">{` · ${firstSeenLabel(store.firstSeenOn, now)}`}</span>}
+        </span>
+      </p>
+      {distanceText && <p className="mt-0.5 text-caption text-ink-2 tabular-nums">{distanceText}</p>}
+      <Offerings store={store} />
+      <p className="mt-4 flex flex-wrap gap-2">
+        <a
+          href={directionsUrl(store.name, store.lat, store.lng)}
+          rel={EXTERNAL_REL}
+          target="_blank"
+          className={`${LINK_BUTTON} bg-ink text-white hover:bg-ink-2`}
+        >
+          <NavigationIcon size={16} />
+          카카오맵 길찾기
+        </a>
+        {store.instagramHandle && (
+          <a
+            href={instagramUrl(store.instagramHandle)}
+            rel={EXTERNAL_REL}
+            target="_blank"
+            className={`${LINK_BUTTON} border border-line-strong bg-surface text-ink hover:bg-sunken`}
+          >
+            인스타그램
+          </a>
+        )}
+      </p>
+    </li>
+  );
+}
+
+function Offerings({ store }: { store: PublicStore }) {
+  const rows = store.offerings.filter(
+    (o) => o.displayName || o.price !== null || PURCHASE_MODE_LABELS[o.purchaseMode] || o.saleNote || o.sourceUrl,
+  );
+  if (rows.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="mt-3 divide-y divide-line border-y border-line">
+      {rows.map((offering, i) => {
+        const mode = PURCHASE_MODE_LABELS[offering.purchaseMode];
+        return (
+          <li key={i} className="py-2.5">
+            {(offering.displayName || offering.price !== null) && (
+              <p className="flex items-baseline justify-between gap-3 text-body">
+                <span className="min-w-0 text-ink [overflow-wrap:anywhere]">{offering.displayName}</span>
+                {offering.price !== null && (
+                  <span className="shrink-0 font-bold text-ink tabular-nums">{priceLabel(offering.price)}</span>
+                )}
+              </p>
+            )}
+            {(mode || offering.saleNote || offering.sourceUrl) && (
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-caption">
+                {mode && (
+                  <span
+                    className={`inline-flex h-6 items-center rounded-chip px-2.5 text-micro font-semibold whitespace-nowrap ${MODE_CHIP[offering.purchaseMode]}`}
+                  >
+                    {mode}
+                  </span>
+                )}{" "}
+                {offering.saleNote && <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]">{offering.saleNote}</span>}{" "}
+                {offering.sourceUrl && (
+                  <a
+                    href={offering.sourceUrl}
+                    rel={EXTERNAL_REL}
+                    target="_blank"
+                    className="-my-2.5 inline-flex min-h-11 items-center rounded-sm font-semibold text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink"
+                  >
+                    근거 보기
+                  </a>
+                )}
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

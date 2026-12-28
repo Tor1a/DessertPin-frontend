@@ -4,6 +4,22 @@ import { useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { parseSignalForm, SIGNAL_LABELS } from '@/lib/menuDetail';
 import type { MenuSignal, SignalType } from '@/lib/types';
+import {
+  BTN_DANGER_SM,
+  BTN_PRIMARY,
+  CARD,
+  FIELD,
+  FORM_ACTIONS,
+  HINT,
+  INPUT,
+  LINK,
+  MUTED,
+  NUM,
+  SECTION_TITLE,
+  SELECT,
+  SUB_TITLE,
+  TABLE,
+} from '../../_ui/styles';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
 
@@ -62,77 +78,103 @@ export default function SignalsSection({ menuId, signals, onChanged, onError }: 
   }
 
   return (
-    <section>
-      <h2>신호</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>종류</th>
-            <th>출처</th>
-            <th>링크</th>
-            <th>메모</th>
-            <th>처음 올라온 날짜</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {signals.map((s) => (
-            <tr key={s.id}>
-              <td>{SIGNAL_LABELS[s.signalType]}</td>
-              <td>{s.sourceKey ?? ''}</td>
-              <td>
-                {s.evidenceUrl && (
-                  <a href={s.evidenceUrl} target="_blank" rel="noreferrer">
-                    링크
-                  </a>
-                )}
-              </td>
-              <td>{s.note ?? ''}</td>
-              <td>{new Date(s.observedAt).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })}</td>
-              <td>
-                <button type="button" disabled={removingId === s.id} onClick={() => onRemove(s.id)}>
-                  삭제
-                </button>
-              </td>
-            </tr>
-          ))}
-          {signals.length === 0 && (
+    <section className={CARD}>
+      <h2 className={SECTION_TITLE}>신호</h2>
+      <div className="mt-3 overflow-x-auto rounded-control border border-line">
+        <table className={TABLE}>
+          <thead>
             <tr>
-              <td colSpan={6}>기록된 신호가 없습니다</td>
+              <th>종류</th>
+              <th>출처</th>
+              <th>링크</th>
+              <th>메모</th>
+              <th className="text-right">처음 올라온 날짜</th>
+              <th />
             </tr>
-          )}
-        </tbody>
-      </table>
-      <form onSubmit={onAdd}>
-        <h3>신호 추가</h3>
-        <label>
-          종류{' '}
-          <select value={signalType} onChange={(e) => setSignalType(e.target.value as SignalType)}>
-            {(Object.keys(SIGNAL_LABELS) as SignalType[]).map((t) => (
-              <option key={t} value={t}>
-                {SIGNAL_LABELS[t]}
-              </option>
+          </thead>
+          <tbody>
+            {signals.map((s) => (
+              <tr key={s.id}>
+                <td className="whitespace-nowrap">{SIGNAL_LABELS[s.signalType]}</td>
+                <td className="min-w-32 text-ink-2 [overflow-wrap:anywhere]">{s.sourceKey ?? ''}</td>
+                <td>
+                  {s.evidenceUrl && (
+                    <a href={s.evidenceUrl} target="_blank" rel="noreferrer" className={LINK}>
+                      링크
+                    </a>
+                  )}
+                </td>
+                <td className="min-w-40 text-ink-2 [overflow-wrap:anywhere]">{s.note ?? ''}</td>
+                <td className={NUM}>
+                  {new Date(s.observedAt).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })}
+                </td>
+                <td className="text-right">
+                  <button
+                    type="button"
+                    disabled={removingId === s.id}
+                    onClick={() => onRemove(s.id)}
+                    className={BTN_DANGER_SM}
+                  >
+                    삭제
+                  </button>
+                </td>
+              </tr>
             ))}
-          </select>
-        </label>{' '}
-        <label>
-          출처 <input value={sourceKey} onChange={(e) => setSourceKey(e.target.value)} maxLength={200} />{' '}
-          <small>계정명 또는 게시물 ID (같은 게시물은 같은 값으로)</small>
-        </label>{' '}
-        <label>
-          링크 <input value={evidenceUrl} onChange={(e) => setEvidenceUrl(e.target.value)} maxLength={2000} />
-        </label>{' '}
-        <label>
-          메모 <input value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>{' '}
-        <label>
-          처음 올라온 날짜{' '}
-          <input type="date" value={observedOn} onChange={(e) => setObservedOn(e.target.value)} />{' '}
-          <small>게시물·판매가 처음 보인 날 (확인한 날 아님)</small>
-        </label>{' '}
-        <button type="submit" disabled={saving}>
-          추가
-        </button>
+            {signals.length === 0 && (
+              <tr data-detail="">
+                <td colSpan={6} className={MUTED}>
+                  기록된 신호가 없습니다
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <form onSubmit={onAdd} className="mt-5 border-t border-line pt-4">
+        <h3 className={SUB_TITLE}>신호 추가</h3>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <label className={FIELD}>
+            종류{' '}
+            <select
+              value={signalType}
+              onChange={(e) => setSignalType(e.target.value as SignalType)}
+              className={SELECT}
+            >
+              {(Object.keys(SIGNAL_LABELS) as SignalType[]).map((t) => (
+                <option key={t} value={t}>
+                  {SIGNAL_LABELS[t]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={FIELD}>
+            출처{' '}
+            <input value={sourceKey} onChange={(e) => setSourceKey(e.target.value)} maxLength={200} className={INPUT} />{' '}
+            <small className={HINT}>계정명 또는 게시물 ID (같은 게시물은 같은 값으로)</small>
+          </label>
+          <label className={FIELD}>
+            링크{' '}
+            <input
+              value={evidenceUrl}
+              onChange={(e) => setEvidenceUrl(e.target.value)}
+              maxLength={2000}
+              className={INPUT}
+            />
+          </label>
+          <label className={FIELD}>
+            메모 <input value={note} onChange={(e) => setNote(e.target.value)} className={INPUT} />
+          </label>
+          <label className={FIELD}>
+            처음 올라온 날짜{' '}
+            <input type="date" value={observedOn} onChange={(e) => setObservedOn(e.target.value)} className={INPUT} />{' '}
+            <small className={HINT}>게시물·판매가 처음 보인 날 (확인한 날 아님)</small>
+          </label>
+        </div>
+        <div className={`${FORM_ACTIONS} mt-4`}>
+          <button type="submit" disabled={saving} className={BTN_PRIMARY}>
+            추가
+          </button>
+        </div>
       </form>
     </section>
   );

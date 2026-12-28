@@ -8,6 +8,8 @@ import {
   type DraftEntry,
 } from '@/lib/surveyDraft';
 import type { CheckResult, PurchaseMode, SourceType, SurveyData, SurveyStore } from '@/lib/types';
+import { RESULT_TONE } from '../_ui/Badges';
+import { BTN_PRIMARY, BTN_SECONDARY, FIELD, FORM_ACTIONS, INPUT, SELECT, SUB_TITLE } from '../_ui/styles';
 
 const RESULTS: CheckResult[] = ['FOUND', 'NOT_FOUND', 'ENDED', 'INCONCLUSIVE'];
 const PURCHASE_MODES = Object.keys(PURCHASE_MODE_LABELS) as PurchaseMode[];
@@ -30,109 +32,133 @@ export default function SurveyEditor({ store, menus, draft, saving, onChange, on
         e.preventDefault();
         if (!saving) onSave();
       }}
+      className="py-1"
     >
-      <h3>{store.name} 조사</h3>
-      <fieldset disabled={saving}>
+      <h3 className={SUB_TITLE}>{store.name} 조사</h3>
+      <fieldset disabled={saving} className="mt-3 flex min-w-0 flex-col gap-3 border-0 p-0">
         {menus.map((menu) => {
           const entry = draft[menu.id];
           const listing = store.listings.find((l) => l.menuId === menu.id);
           const evidence = entry ? needsEvidence(listing, entry.result) : false;
           return (
-            <div key={menu.id} role="group" aria-label={`${menu.name} 판정`}>
-              <strong>{menu.name}</strong>{' '}
-              {RESULTS.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={entry?.result === r}
-                  onClick={() =>
-                    onChange(
-                      menu.id,
-                      entry?.result === r ? null : r === 'FOUND' ? { ...entry, ...foundEntry(listing) } : { ...entry, result: r },
-                    )
-                  }
-                >
-                  {RESULT_LABELS[r]}
-                </button>
-              ))}
-              {entry && evidence && (
-                <>
-                  {' '}
-                  <label>
-                    {menu.name} 근거 종류{' '}
-                    <select
-                      value={entry.sourceType ?? ''}
-                      onChange={(e) =>
-                        onChange(menu.id, { ...entry, sourceType: (e.target.value || undefined) as SourceType | undefined })
-                      }
-                    >
-                      <option value="">선택</option>
-                      {SOURCES.map((s) => (
-                        <option key={s} value={s}>
-                          {SOURCE_LABELS[s]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {entry.sourceType === 'PUBLIC_POST' && (
+            <div
+              key={menu.id}
+              role="group"
+              aria-label={`${menu.name} 판정`}
+              className="rounded-control border border-line bg-surface p-3"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <strong className="mr-1 text-label font-bold text-ink">{menu.name}</strong>{' '}
+                {RESULTS.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={entry?.result === r}
+                    onClick={() =>
+                      onChange(
+                        menu.id,
+                        entry?.result === r ? null : r === 'FOUND' ? { ...entry, ...foundEntry(listing) } : { ...entry, result: r },
+                      )
+                    }
+                    className={`inline-flex h-9 items-center rounded-chip border px-3 text-caption font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                      entry?.result === r
+                        ? `${RESULT_TONE[r]} ring-2 ring-current/25`
+                        : 'border-line-strong bg-surface text-ink-2 hover:bg-sunken'
+                    }`}
+                  >
+                    {RESULT_LABELS[r]}
+                  </button>
+                ))}
+              </div>
+              {((entry && evidence) || entry?.result === 'FOUND') && (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {entry && evidence && (
                     <>
                       {' '}
-                      <label>
-                        {menu.name} 게시물 링크{' '}
-                        <input
-                          type="url"
-                          value={entry.sourceUrl ?? ''}
-                          onChange={(e) => onChange(menu.id, { ...entry, sourceUrl: e.target.value })}
-                        />
+                      <label className={FIELD}>
+                        {menu.name} 근거 종류{' '}
+                        <select
+                          value={entry.sourceType ?? ''}
+                          onChange={(e) =>
+                            onChange(menu.id, { ...entry, sourceType: (e.target.value || undefined) as SourceType | undefined })
+                          }
+                          className={SELECT}
+                        >
+                          <option value="">선택</option>
+                          {SOURCES.map((s) => (
+                            <option key={s} value={s}>
+                              {SOURCE_LABELS[s]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {entry.sourceType === 'PUBLIC_POST' && (
+                        <>
+                          {' '}
+                          <label className={FIELD}>
+                            {menu.name} 게시물 링크{' '}
+                            <input
+                              type="url"
+                              value={entry.sourceUrl ?? ''}
+                              onChange={(e) => onChange(menu.id, { ...entry, sourceUrl: e.target.value })}
+                              className={INPUT}
+                            />
+                          </label>{' '}
+                          <label className={FIELD}>
+                            {menu.name} 게시일{' '}
+                            <input
+                              type="date"
+                              value={entry.sourcePublishedOn ?? ''}
+                              onChange={(e) => onChange(menu.id, { ...entry, sourcePublishedOn: e.target.value })}
+                              className={INPUT}
+                            />
+                          </label>
+                        </>
+                      )}
+                    </>
+                  )}
+                  {entry?.result === 'FOUND' && (
+                    <>
+                      {' '}
+                      <label className={FIELD}>
+                        {menu.name} 구매 방식{' '}
+                        <select
+                          value={entry.purchaseMode ?? 'UNKNOWN'}
+                          onChange={(e) => onChange(menu.id, { ...entry, purchaseMode: e.target.value as PurchaseMode })}
+                          className={SELECT}
+                        >
+                          {PURCHASE_MODES.map((m) => (
+                            <option key={m} value={m}>
+                              {PURCHASE_MODE_LABELS[m]}
+                            </option>
+                          ))}
+                        </select>
                       </label>{' '}
-                      <label>
-                        {menu.name} 게시일{' '}
+                      <label className={FIELD}>
+                        {menu.name} 판매 조건{' '}
                         <input
-                          type="date"
-                          value={entry.sourcePublishedOn ?? ''}
-                          onChange={(e) => onChange(menu.id, { ...entry, sourcePublishedOn: e.target.value })}
+                          value={entry.saleNote ?? ''}
+                          placeholder="금·토만"
+                          onChange={(e) => onChange(menu.id, { ...entry, saleNote: e.target.value })}
+                          className={INPUT}
                         />
                       </label>
                     </>
                   )}
-                </>
-              )}
-              {entry?.result === 'FOUND' && (
-                <>
-                  {' '}
-                  <label>
-                    {menu.name} 구매 방식{' '}
-                    <select
-                      value={entry.purchaseMode ?? 'UNKNOWN'}
-                      onChange={(e) => onChange(menu.id, { ...entry, purchaseMode: e.target.value as PurchaseMode })}
-                    >
-                      {PURCHASE_MODES.map((m) => (
-                        <option key={m} value={m}>
-                          {PURCHASE_MODE_LABELS[m]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>{' '}
-                  <label>
-                    {menu.name} 판매 조건{' '}
-                    <input
-                      value={entry.saleNote ?? ''}
-                      placeholder="금·토만"
-                      onChange={(e) => onChange(menu.id, { ...entry, saleNote: e.target.value })}
-                    />
-                  </label>
-                </>
+                </div>
               )}
             </div>
           );
         })}
       </fieldset>
-      <button type="submit" disabled={saving}>
-        저장
-      </button>{' '}
-      <button type="button" onClick={onCancel} disabled={saving}>
-        취소
-      </button>
+      <div className={`${FORM_ACTIONS} mt-4`}>
+        <button type="submit" disabled={saving} className={BTN_PRIMARY}>
+          저장
+        </button>{' '}
+        <button type="button" onClick={onCancel} disabled={saving} className={BTN_SECONDARY}>
+          취소
+        </button>
+      </div>
     </form>
   );
 }

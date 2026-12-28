@@ -7,6 +7,23 @@ import { adminFetch } from '@/lib/adminFetch';
 import { isDeletable, promotionHint } from '@/lib/menuDetail';
 import { NEXT_STATUSES } from '@/lib/menuTransitions';
 import type { AdminMenuDetail, MenuStatus } from '@/lib/types';
+import { MenuStatusBadge } from '../../_ui/Badges';
+import {
+  ALERT,
+  BTN_DANGER,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD,
+  FIELD,
+  FORM_ACTIONS,
+  INFO,
+  INPUT,
+  MUTED,
+  PAGE,
+  PAGE_TITLE,
+  SECTION_TITLE,
+  SKELETON_BASE,
+} from '../../_ui/styles';
 import SignalsSection from './SignalsSection';
 import TermsSection from './TermsSection';
 import TrendSection from './TrendSection';
@@ -104,58 +121,103 @@ export default function AdminMenuDetailPage() {
   const hint = detail ? promotionHint(detail) : '';
 
   return (
-    <main>
+    <main className={PAGE}>
       <p>
-        <Link href="/admin/menus">← 메뉴 목록</Link>
+        <Link
+          href="/admin/menus"
+          className="-ml-2 inline-flex min-h-11 items-center rounded-control px-2 text-label font-semibold text-ink-2 transition-colors hover:text-ink"
+        >
+          ← 메뉴 목록
+        </Link>
       </p>
-      <h1>메뉴 상세</h1>
-      {error && <p role="alert">{error}</p>}
+      <h1 className={`${PAGE_TITLE} -mt-3`}>메뉴 상세</h1>
+      {error && (
+        <p role="alert" className={ALERT}>
+          {error}
+        </p>
+      )}
       {!detail ? (
-        !error && <p>불러오는 중</p>
+        !error && (
+          <div role="status" className="flex flex-col gap-4">
+            <p className={MUTED}>불러오는 중</p>
+            <div aria-hidden="true" className={`${SKELETON_BASE} h-40 rounded-card`} />
+            <div aria-hidden="true" className={`${SKELETON_BASE} h-56 rounded-card`} />
+          </div>
+        )
       ) : (
-        <>
-          <form onSubmit={onRename}>
-            <h2>이름·주소</h2>
-            <label>
-              이름 <input value={name} onChange={(e) => setName(e.target.value)} maxLength={50} required />
-            </label>{' '}
-            <label>
-              slug <input value={slug} onChange={(e) => setSlug(e.target.value)} maxLength={60} required />
-            </label>{' '}
-            <button type="submit" disabled={saving}>
-              저장
-            </button>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2 lg:gap-6">
+          <form onSubmit={onRename} className={CARD}>
+            <h2 className={SECTION_TITLE}>이름·주소</h2>
+            <div className="mt-4 flex flex-col gap-3">
+              <label className={FIELD}>
+                이름{' '}
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={50}
+                  required
+                  className={INPUT}
+                />
+              </label>
+              <label className={FIELD}>
+                slug{' '}
+                <input
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  maxLength={60}
+                  required
+                  className={INPUT}
+                />
+              </label>
+              <div className={FORM_ACTIONS}>
+                <button type="submit" disabled={saving} className={BTN_PRIMARY}>
+                  저장
+                </button>
+              </div>
+            </div>
           </form>
 
-          <section>
-            <h2>상태</h2>
-            <p>{detail.status}</p>
-            {hint && <p>{hint}</p>}
-            {NEXT_STATUSES[detail.status].map((next) => (
-              <button
-                key={next}
-                type="button"
-                disabled={statusSaving || (detail.status === 'CANDIDATE' && next === 'TRENDING' && !detail.promotable)}
-                onClick={() => onChangeStatus(next)}
-              >
-                {next === 'TRENDING' && detail.status === 'CANDIDATE' ? '유행으로 올리기' : next}
-              </button>
-            ))}
+          <section className={CARD}>
+            <h2 className={SECTION_TITLE}>상태</h2>
+            <p className="mt-3">
+              <MenuStatusBadge status={detail.status} />
+            </p>
+            {hint && <p className={`${INFO} mt-3`}>{hint}</p>}
+            <div className={`${FORM_ACTIONS} mt-4`}>
+              {NEXT_STATUSES[detail.status].map((next) => {
+                const promote = next === 'TRENDING' && detail.status === 'CANDIDATE';
+                return (
+                  <button
+                    key={next}
+                    type="button"
+                    disabled={statusSaving || (detail.status === 'CANDIDATE' && next === 'TRENDING' && !detail.promotable)}
+                    onClick={() => onChangeStatus(next)}
+                    className={promote ? BTN_PRIMARY : BTN_SECONDARY}
+                  >
+                    {promote ? '유행으로 올리기' : next}
+                  </button>
+                );
+              })}
+            </div>
           </section>
 
           <TermsSection menuId={detail.id} terms={detail.terms} onChanged={onChanged} onError={setError} />
           <TrendSection menuId={detail.id} trend={detail.trend} onChanged={onChanged} onError={setError} />
-          <SignalsSection menuId={detail.id} signals={detail.signals} onChanged={onChanged} onError={setError} />
+          <div className="lg:col-span-2">
+            <SignalsSection menuId={detail.id} signals={detail.signals} onChanged={onChanged} onError={setError} />
+          </div>
 
           {isDeletable(detail.status) && (
-            <section>
-              <h2>삭제</h2>
-              <button type="button" disabled={deleting} onClick={onDelete}>
-                메뉴 삭제
-              </button>
+            <section className="rounded-card border border-coral/30 bg-surface p-4 shadow-card lg:col-span-2 lg:p-5">
+              <h2 className={SECTION_TITLE}>삭제</h2>
+              <div className={`${FORM_ACTIONS} mt-3`}>
+                <button type="button" disabled={deleting} onClick={onDelete} className={BTN_DANGER}>
+                  메뉴 삭제
+                </button>
+              </div>
             </section>
           )}
-        </>
+        </div>
       )}
     </main>
   );

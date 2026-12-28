@@ -1,0 +1,92 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import ChainNotes from "@/app/_components/ChainNotes";
+import EmptyNote from "@/app/_components/EmptyNote";
+import KakaoMap from "@/app/_components/KakaoMap";
+import MenuTitle from "@/app/_components/MenuTitle";
+import StoreBrowser from "@/app/_components/StoreBrowser";
+import { areaMenuRobots, emptyStoresText, nearestStoreText } from "@/lib/publicFormat";
+import { fetchAreaMenu } from "@/lib/spring";
+
+export const revalidate = 1800;
+
+// 빌드 때는 아무것도 만들지 않고 첫 요청 때 생성한다.
+export async function generateStaticParams() {
+  return [];
+}
+
+// generateMetadata와 페이지가 같은 데이터를 한 번만 부른다.
+const getAreaMenu = cache(fetchAreaMenu);
+
+type Props = PageProps<"/[areaSlug]/[menuSlug]">;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { areaSlug, menuSlug } = await params;
+  const data = await getAreaMenu(areaSlug, menuSlug);
+  if (!data) {
+    return { title: "디저트핀" };
+  }
+  return {
+    title: `${data.area.name} ${data.menu.name}`,
+    robots: areaMenuRobots(data.stores.length),
+  };
+}
+
+export default async function AreaMenuPage({ params }: Props) {
+  const { areaSlug, menuSlug } = await params;
+  const data = await getAreaMenu(areaSlug, menuSlug);
+  if (!data) {
+    notFound();
+  }
+  // "N일 전"의 기준 시각. 서버 HTML과 하이드레이션이 같은 값을 쓰도록 한 번만 만든다.
+  const now = new Date().toISOString();
+  const { area, menu, stores, chainNotes, nearest } = data;
+  const center = { lat: area.centerLat, lng: area.centerLng };
+  const emptyText = emptyStoresText(menu.status, area.name);
+  const nearestText = nearestStoreText(menu.status, nearest);
+  return (
+    <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-16 lg:px-8 lg:pt-10">
+      <MenuTitle menu={menu}>
+        {area.name} {menu.name}
+      </MenuTitle>
+      <nav aria-label="상권" className="mt-5">
+        <Link
+          href={`/menus/${menu.slug}`}
+          className="inline-flex h-11 items-center rounded-chip border border-line-strong bg-surface px-4 text-label font-semibold whitespace-nowrap text-ink transition-colors hover:border-ink hover:bg-sunken"
+        >
+          전체 상권 보기
+        </Link>
+      </nav>
+      <div className="mt-4">
+        {stores.length > 0 ? (
+          <StoreBrowser
+            stores={stores}
+            sortKeys={["areaCenter", "published", "mine"]}
+            now={now}
+            fallbackCenter={center}
+          >
+            <ChainNotes notes={chainNotes} />
+          </StoreBrowser>
+        ) : (
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+            <KakaoMap
+              pins={[]}
+              fallbackCenter={center}
+              className="h-60 w-full shrink-0 overflow-hidden rounded-card border border-line bg-map lg:sticky lg:top-24 lg:order-last lg:h-[min(560px,calc(100dvh-8rem))] lg:w-[55%]"
+            />
+            <div className="min-w-0 flex-1">
+              {(emptyText || nearestText) && (
+                <div className="rounded-card border border-line bg-surface shadow-card">
+                  <EmptyNote title={emptyText ?? nearestText!}>{emptyText && nearestText}</EmptyNote>
+                </div>
+              )}
+              <ChainNotes notes={chainNotes} />
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

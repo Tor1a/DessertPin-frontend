@@ -102,7 +102,24 @@ http PATCH "/api/admin/menus/$ID/status" -H 'Content-Type: application/json' -H 
   --data-binary '{"status":"TRENDING"}'
 expect_status 200; ok
 
-STEP="13 홈에 메뉴 반영(최대 10초)"
+STEP="13 검색 결과에 메뉴 표시"
+http GET /search --get --data-urlencode "q=$NAME"
+expect_status 200
+grep -q "$NAME" "$BODY" || fail "검색 화면에 메뉴 이름이 없음"
+# 검색창에도 검색어가 남으므로 결과 링크까지 확인한다.
+grep -q "href=\"/menus/$SLUG\"" "$BODY" || fail "검색 결과에 메뉴 링크가 없음"; ok
+
+STEP="14 판매처가 없는 메뉴의 판매처 API"
+http GET "/api/public/menus/$SLUG/places"
+expect_status 200
+grep -q '"stores":\[\]' "$BODY" || fail "stores가 빈 배열이 아님: $(head -c 300 "$BODY")"; ok
+
+STEP="15 공개 홈 API"
+http GET /api/public/home
+expect_status 200
+grep -q '"tracking"' "$BODY" || fail "본문에 tracking이 없음: $(head -c 300 "$BODY")"; ok
+
+STEP="16 홈에 메뉴 반영(최대 10초)"
 found=""
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   SOFT=1 http GET / || STATUS=000
@@ -111,7 +128,7 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
 done
 [ -n "$found" ] || fail "10초 안에 홈에 메뉴가 나타나지 않음 (마지막 상태 $STATUS)"; ok
 
-STEP="14 메뉴 페이지 반영(최대 10초)"
+STEP="17 메뉴 페이지 반영(최대 10초)"
 found=""
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   SOFT=1 http GET "/menus/$SLUG" || STATUS=000
@@ -120,32 +137,43 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
 done
 [ -n "$found" ] || fail "10초 안에 메뉴 페이지가 200으로 바뀌지 않음 (마지막 상태 $STATUS)"; ok
 
-STEP="15 비밀키 없는 /internal/revalidate"
+STEP="18 비밀키 없는 /internal/revalidate"
 http POST /internal/revalidate -H 'Content-Type: application/json' --data-binary '{"paths":["/"]}'
 expect_status 401; ok
 
-STEP="16 상권 등록"
+STEP="19 상권 등록"
 http POST /api/admin/areas -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary "{\"slug\":\"$SLUG\",\"name\":\"$NAME\",\"centerLat\":37.5,\"centerLng\":127.0}"
 expect_status 201
 AREA_ID="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$BODY" | head -n 1)"
 [ -n "$AREA_ID" ] || fail "응답에서 상권 id를 찾지 못했습니다: $(head -c 300 "$BODY")"; ok
 
-STEP="17 매장 등록"
+STEP="20 예약어 slug의 상권 등록은 거절"
+http POST /api/admin/areas -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
+  --data-binary "{\"slug\":\"search\",\"name\":\"예약어-$TS\",\"centerLat\":37.5,\"centerLng\":127.0}"
+expect_status 400
+grep -q 'VALIDATION_FAILED' "$BODY" || fail "본문에 VALIDATION_FAILED가 없음: $(head -c 300 "$BODY")"; ok
+
+STEP="21 상권 × 메뉴 페이지(판매처 없음)"
+http GET "/$SLUG/$SLUG"
+expect_status 200
+grep -q '판매처를 확인하지 못했어요' "$BODY" || fail "판매처 없음 안내가 없음"; ok
+
+STEP="22 매장 등록"
 http POST /api/admin/stores -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary "{\"name\":\"$STORE_NAME\",\"address\":\"서울 스모크로 $TS\",\"lat\":37.5,\"lng\":127.0,\"areaIds\":[$AREA_ID]}"
 expect_status 201
 STORE_ID="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\{0,1\}\([0-9A-Za-z-][0-9A-Za-z-]*\)"\{0,1\}.*/\1/p' "$BODY" | head -n 1)"
 [ -n "$STORE_ID" ] || fail "응답에서 매장 id를 찾지 못했습니다: $(head -c 300 "$BODY")"; ok
 
-STEP="18 매장 주소 수정"
+STEP="23 매장 주소 수정"
 NEW_ADDRESS="서울 수정로 $TS"
 http PATCH "/api/admin/stores/$STORE_ID" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary "{\"address\":\"$NEW_ADDRESS\"}"
 expect_status 200
 grep -q "\"address\":\"$NEW_ADDRESS\"" "$BODY" || fail "응답에 새 주소가 없음: $(head -c 300 "$BODY")"; ok
 
-STEP="19 매장을 INDEPENDENT로 변경"
+STEP="24 매장을 INDEPENDENT로 변경"
 http PATCH "/api/admin/stores/$STORE_ID" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary '{"storeType":"INDEPENDENT"}'
 expect_status 200; ok
@@ -153,19 +181,19 @@ expect_status 200; ok
 SESSION_ID="$(uuidgen | tr 'A-Z' 'a-z')"
 CHECK_BODY="{\"sessionId\":\"$SESSION_ID\",\"entries\":[{\"menuId\":$ID,\"result\":\"FOUND\",\"sourceType\":\"VISIT\",\"purchaseMode\":\"RESERVATION\",\"saleNote\":\"금·토만\"}]}"
 
-STEP="20 조사 저장"
+STEP="25 조사 저장"
 http POST "/api/admin/stores/$STORE_ID/checks" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary "$CHECK_BODY"
 expect_status 200
 grep -q '"alreadyRecorded":false' "$BODY" || fail "alreadyRecorded:false가 아님: $(head -c 300 "$BODY")"; ok
 
-STEP="21 같은 조사 재전송"
+STEP="26 같은 조사 재전송"
 http POST "/api/admin/stores/$STORE_ID/checks" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary "$CHECK_BODY"
 expect_status 200
 grep -q '"alreadyRecorded":true' "$BODY" || fail "alreadyRecorded:true가 아님: $(head -c 300 "$BODY")"; ok
 
-STEP="22 조사 표에 결과 반영"
+STEP="27 조사 표에 결과 반영"
 http GET "/api/admin/survey?areaId=$AREA_ID"
 expect_status 200
 grep -q "\"name\":\"$STORE_NAME\"" "$BODY" || fail "조사 표에 매장이 없음: $(head -c 300 "$BODY")"
@@ -173,25 +201,25 @@ grep -q '"result":"FOUND"' "$BODY" || fail "조사 표에 FOUND가 없음: $(hea
 grep -q '"purchaseMode":"RESERVATION"' "$BODY" || fail "조사 표에 purchaseMode RESERVATION이 없음: $(head -c 300 "$BODY")"
 grep -q '"saleNote":"금·토만"' "$BODY" || fail "조사 표에 판매 조건이 없음: $(head -c 300 "$BODY")"; ok
 
-STEP="23 매장 삭제"
+STEP="28 매장 삭제"
 http DELETE "/api/admin/stores/$STORE_ID" -H "X-XSRF-TOKEN: $(xsrf)"
 expect_status 204; ok
 
-STEP="24 상권 삭제"
+STEP="29 상권 삭제"
 http DELETE "/api/admin/areas/$AREA_ID" -H "X-XSRF-TOKEN: $(xsrf)"
 expect_status 204; ok
 
-STEP="25 메뉴를 FADING으로 변경"
+STEP="30 메뉴를 FADING으로 변경"
 http PATCH "/api/admin/menus/$ID/status" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary '{"status":"FADING"}'
 expect_status 200; ok
 
-STEP="26 메뉴를 ARCHIVED로 변경"
+STEP="31 메뉴를 ARCHIVED로 변경"
 http PATCH "/api/admin/menus/$ID/status" -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(xsrf)" \
   --data-binary '{"status":"ARCHIVED"}'
 expect_status 200; ok
 
-STEP="27 홈에서 메뉴 사라짐(최대 10초)"
+STEP="32 홈에서 메뉴 사라짐(최대 10초)"
 gone=""
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   SOFT=1 http GET / || STATUS=000
@@ -200,12 +228,21 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
 done
 [ -n "$gone" ] || fail "10초 안에 홈에서 메뉴가 사라지지 않음 (마지막 상태 $STATUS)"; ok
 
-STEP="28 새 후보 목록 조회"
+STEP="33 새 후보 목록 조회"
 http GET /api/admin/discoveries
 expect_status 200
 grep -q '"items"' "$BODY" || fail "본문에 items가 없음: $(head -c 300 "$BODY")"; ok
 
-STEP="29 로그아웃 뒤 me"
+STEP="34 결과 없는 검색어가 관리자 목록에 반영"
+# 검색어 정규화(소문자, 공백 제거)를 거쳐도 달라지지 않는 값을 쓴다.
+NO_RESULT_QUERY="스모크없음$TS"
+http GET /search --get --data-urlencode "q=$NO_RESULT_QUERY"
+expect_status 200
+http GET /api/admin/searches/unmatched
+expect_status 200
+grep -q "\"query\":\"$NO_RESULT_QUERY\"" "$BODY" || fail "미등록 검색어가 없음: $(head -c 300 "$BODY")"; ok
+
+STEP="35 로그아웃 뒤 me"
 http POST /api/admin/logout -H "X-XSRF-TOKEN: $(xsrf)"
 case "$STATUS" in 2??) ;; *) fail "로그아웃 상태 코드 $STATUS" ;; esac
 http GET /api/admin/me

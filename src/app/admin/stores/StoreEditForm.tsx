@@ -1,5 +1,18 @@
 import { useState, type FormEvent } from "react";
 import type { AdminStore, Area } from "@/lib/types";
+import {
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CHECK_LABEL,
+  CHECKBOX,
+  FIELD,
+  FIELDSET,
+  FORM_ACTIONS,
+  FORM_GRID,
+  INPUT,
+  LEGEND,
+  SUB_TITLE,
+} from "../_ui/styles";
 
 export type StoreEditValues = {
   name: string;
@@ -46,68 +59,80 @@ export default function StoreEditForm({
   }
 
   return (
-    <form onSubmit={submit}>
-      <h3>{store.name} 수정</h3>
-      <fieldset disabled={saving}>
-        <label>
-          이름{" "}
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-        </label>{" "}
-        <label>
-          주소{" "}
-          <input
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            required
-          />
-        </label>{" "}
-        <label>
-          위도{" "}
-          <input
-            value={lat}
-            onChange={(e) => setLat(e.target.value)}
-            required
-          />
-        </label>{" "}
-        <label>
-          경도{" "}
-          <input
-            value={lng}
-            onChange={(e) => setLng(e.target.value)}
-            required
-          />
-        </label>{" "}
-        <label>
-          인스타그램{" "}
-          <input
-            value={instagram}
-            onChange={(e) => setInstagram(e.target.value)}
-          />
-        </label>
-        <fieldset>
-          <legend>상권</legend>
-          {areas.map((a) => (
-            <label key={a.id}>
-              <input
-                type="checkbox"
-                checked={areaIds.includes(a.id)}
-                onChange={(e) => toggleArea(a.id, e.target.checked)}
-              />{" "}
-              {a.name}{" "}
-            </label>
-          ))}
+    <form onSubmit={submit} className="py-1">
+      <h3 className={SUB_TITLE}>{store.name} 수정</h3>
+      <fieldset disabled={saving} className="mt-3 min-w-0 border-0 p-0">
+        <div className={FORM_GRID}>
+          <label className={FIELD}>
+            이름{" "}
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              className={INPUT}
+            />
+          </label>
+          <label className={`${FIELD} lg:col-span-3`}>
+            주소{" "}
+            <input
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              required
+              className={INPUT}
+            />
+          </label>
+          <label className={FIELD}>
+            위도{" "}
+            <input
+              value={lat}
+              onChange={(e) => setLat(e.target.value)}
+              required
+              className={`${INPUT} tabular-nums`}
+            />
+          </label>
+          <label className={FIELD}>
+            경도{" "}
+            <input
+              value={lng}
+              onChange={(e) => setLng(e.target.value)}
+              required
+              className={`${INPUT} tabular-nums`}
+            />
+          </label>
+          <label className={`${FIELD} sm:col-span-2`}>
+            인스타그램{" "}
+            <input
+              value={instagram}
+              onChange={(e) => setInstagram(e.target.value)}
+              className={INPUT}
+            />
+          </label>
+        </div>
+        <fieldset className="mt-4 min-w-0 border-0 p-0">
+          <legend className={LEGEND}>상권</legend>
+          <div className={FIELDSET}>
+            {areas.map((a) => (
+              <label key={a.id} className={CHECK_LABEL}>
+                <input
+                  type="checkbox"
+                  checked={areaIds.includes(a.id)}
+                  onChange={(e) => toggleArea(a.id, e.target.checked)}
+                  className={CHECKBOX}
+                />{" "}
+                {a.name}{" "}
+              </label>
+            ))}
+          </div>
         </fieldset>
       </fieldset>
-      <button type="submit" disabled={saving}>
-        저장
-      </button>{" "}
-      <button type="button" onClick={onCancel} disabled={saving}>
-        취소
-      </button>
+      <div className={`${FORM_ACTIONS} mt-4`}>
+        <button type="submit" disabled={saving} className={BTN_PRIMARY}>
+          저장
+        </button>{" "}
+        <button type="button" onClick={onCancel} disabled={saving} className={BTN_SECONDARY}>
+          취소
+        </button>
+      </div>
     </form>
   );
 }
