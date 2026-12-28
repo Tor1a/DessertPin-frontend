@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { haversineMeters, sortStores } from './storeSort';
+import { haversineMeters, sortDistanceText, sortStores } from './storeSort';
 import type { PublicStore } from './types';
 
 const store = (name: string, over: Partial<PublicStore>): PublicStore => ({
@@ -56,5 +56,27 @@ describe('haversineMeters', () => {
     const meters = haversineMeters({ lat: 37.5665, lng: 126.978 }, { lat: 35.1796, lng: 129.0756 });
     expect(meters).toBeGreaterThan(320_000);
     expect(meters).toBeLessThan(330_000);
+  });
+});
+
+describe('sortDistanceText', () => {
+  const target = store('가', { lat: 37.51, lng: 127, distanceMeters: 350 });
+  const myPos = { lat: 37.5, lng: 127 };
+
+  it('상권 중심 순이면 상권 중심 거리', () => {
+    expect(sortDistanceText(target, 'areaCenter', myPos)).toBe('상권 중심에서 350m');
+  });
+
+  it('내 위치 순이면 내 위치 거리', () => {
+    expect(sortDistanceText(target, 'mine', myPos)).toBe('내 위치에서 1.1km');
+  });
+
+  it('최근 등재 순이면 거리를 적지 않는다', () => {
+    expect(sortDistanceText(target, 'published', myPos)).toBeNull();
+  });
+
+  it('거리를 모르면 적지 않는다', () => {
+    expect(sortDistanceText(store('나', {}), 'areaCenter', null)).toBeNull();
+    expect(sortDistanceText(target, 'mine', null)).toBeNull();
   });
 });

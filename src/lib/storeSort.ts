@@ -1,3 +1,4 @@
+import { distanceLabel } from './publicFormat';
 import type { LatLng, PublicStore } from './types';
 
 export type SortKey = 'published' | 'areaCenter' | 'mine';
@@ -27,4 +28,15 @@ export function sortStores(stores: PublicStore[], key: SortKey, myPos: LatLng | 
     return haversineMeters(myPos!, s);
   };
   return [...stores].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'ko'));
+}
+
+// 거리는 정렬 기준과 같은 것만 적는다. 최근 등재 순이면 적지 않는다.
+export function sortDistanceText(store: PublicStore, key: SortKey, myPos: LatLng | null): string | null {
+  if (key === 'areaCenter' && store.distanceMeters !== null) {
+    return `상권 중심에서 ${distanceLabel(store.distanceMeters)}`;
+  }
+  if (key === 'mine' && myPos) {
+    return `내 위치에서 ${distanceLabel(haversineMeters(myPos, store))}`;
+  }
+  return null;
 }

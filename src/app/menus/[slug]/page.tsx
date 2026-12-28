@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fetchPublicMenu } from "@/lib/spring";
+import { Fragment } from "react";
+import ChainNotes from "@/app/_components/ChainNotes";
+import StoreBrowser from "@/app/_components/StoreBrowser";
+import { monthDay, STATUS_LABELS } from "@/lib/publicFormat";
+import { fetchMenuPlaces, fetchPublicMenu } from "@/lib/spring";
 
 export const revalidate = 1800;
 
@@ -19,18 +24,39 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function MenuPage({ params }: Props) {
   const { slug } = await params;
-  const menu = await fetchPublicMenu(slug);
-  if (!menu) {
+  const [menu, places] = await Promise.all([fetchPublicMenu(slug), fetchMenuPlaces(slug)]);
+  if (!menu || !places) {
     notFound();
   }
+  // "N일 전"의 기준 시각. 서버 HTML과 하이드레이션이 같은 값을 쓰도록 한 번만 만든다.
+  const now = new Date().toISOString();
+  const { areas, stores, chainNotes } = places;
   return (
     <main>
       <h1>{menu.name}</h1>
       <p>
-        {menu.status === "ARCHIVED"
-          ? "현재 확인된 판매처 없음"
-          : "아직 판매처를 확인하지 못했어요"}
+        {menu.status !== "CANDIDATE" && STATUS_LABELS[menu.status]}
+        {menu.trendingAt && ` · ${monthDay(menu.trendingAt)} 발견`}
       </p>
+      {stores.length > 0 ? (
+        <>
+          <p>
+            상권: 전체
+            {areas.map((area) => (
+              <Fragment key={area.slug}>
+                {" · "}
+                <Link href={`/${area.slug}/${menu.slug}`}>
+                  {area.name} {area.storeCount}
+                </Link>
+              </Fragment>
+            ))}
+          </p>
+          <StoreBrowser stores={stores} sortKeys={["published", "mine"]} now={now} fallbackCenter={null} />
+        </>
+      ) : (
+        <p>{menu.status === "ARCHIVED" ? "현재 확인된 판매처 없음" : "아직 판매처를 확인하지 못했어요"}</p>
+      )}
+      <ChainNotes notes={chainNotes} />
     </main>
   );
 }
