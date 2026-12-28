@@ -1,4 +1,4 @@
-import type { MenuStatus, PublicOffering, PurchaseMode } from './types';
+import type { AreaMenuData, MenuStatus, PublicOffering, PurchaseMode } from './types';
 
 export const STATUS_LABELS: Record<Exclude<MenuStatus, 'CANDIDATE'>, string> = {
   TRENDING: '유행 중',
@@ -72,4 +72,18 @@ export function emptyStoresText(status: MenuStatus, areaName?: string): string |
     return null;
   }
   return areaName ? `아직 ${areaName}에서 판매처를 확인하지 못했어요` : '아직 판매처를 확인하지 못했어요';
+}
+
+// 보관 메뉴에는 가까운 곳을 안내하지 않는다.
+export function nearestStoreText(status: MenuStatus, nearest: AreaMenuData['nearest']): string | null {
+  if (status === 'ARCHIVED' || !nearest) {
+    return null;
+  }
+  const area = nearest.areaName ? ` (${nearest.areaName})` : '';
+  return `현재 등록된 판매처 중 가장 가까운 곳: ${nearest.storeName}${area}`;
+}
+
+// 매장이 3곳 미만인 상권 × 메뉴 페이지는 색인하지 않는다.
+export function areaMenuRobots(storeCount: number): { index: boolean; follow: boolean } | undefined {
+  return storeCount < 3 ? { index: false, follow: true } : undefined;
 }

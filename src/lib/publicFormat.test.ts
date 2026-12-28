@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   PURCHASE_MODE_LABELS,
   STATUS_LABELS,
+  areaMenuRobots,
   directionsUrl,
   distanceLabel,
   firstSeenLabel,
   instagramUrl,
+  nearestStoreText,
   kstDay,
   monthDay,
   offeringConditions,
@@ -115,5 +117,35 @@ describe('emptyStoresText', () => {
 
   it('상권이 없으면 상권 없이 적는다', () => {
     expect(emptyStoresText('STEADY')).toBe('아직 판매처를 확인하지 못했어요');
+  });
+});
+
+describe('nearestStoreText', () => {
+  it('매장 이름과 상권 이름을 적는다', () => {
+    expect(nearestStoreText('TRENDING', { storeName: '달콤제과', areaName: '연남' })).toBe(
+      '현재 등록된 판매처 중 가장 가까운 곳: 달콤제과 (연남)',
+    );
+  });
+
+  it('상권 이름이 없으면 괄호째 뺀다', () => {
+    expect(nearestStoreText('STEADY', { storeName: '달콤제과', areaName: null })).toBe(
+      '현재 등록된 판매처 중 가장 가까운 곳: 달콤제과',
+    );
+  });
+
+  it('가까운 매장이 없거나 보관 메뉴면 null', () => {
+    expect(nearestStoreText('FADING', null)).toBeNull();
+    expect(nearestStoreText('ARCHIVED', { storeName: '달콤제과', areaName: '연남' })).toBeNull();
+  });
+});
+
+describe('areaMenuRobots', () => {
+  it('매장이 3곳 미만이면 색인하지 않고 링크는 따라간다', () => {
+    expect(areaMenuRobots(0)).toEqual({ index: false, follow: true });
+    expect(areaMenuRobots(2)).toEqual({ index: false, follow: true });
+  });
+
+  it('3곳 이상이면 지정하지 않는다', () => {
+    expect(areaMenuRobots(3)).toBeUndefined();
   });
 });

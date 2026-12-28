@@ -9,7 +9,8 @@ export type MapPin = { id: string; name: string; lat: number; lng: number };
 type Props = {
   pins: MapPin[];
   fallbackCenter: LatLng | null;
-  onPinClick: (id: string) => void;
+  // 핀이 없는 지도는 서버 컴포넌트에서 그리므로 함수를 넘길 수 없다.
+  onPinClick?: (id: string) => void;
 };
 
 const APP_KEY = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? "";
@@ -17,7 +18,7 @@ const APP_KEY = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? "";
 export default function KakaoMap({ pins, fallbackCenter, onPinClick }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
-  const handlePinClick = useEffectEvent((id: string) => onPinClick(id));
+  const handlePinClick = useEffectEvent((id: string) => onPinClick?.(id));
   // 배열·객체가 새로 만들어져도 내용이 같으면 지도를 다시 그리지 않는다.
   const viewKey = JSON.stringify({ pins, fallbackCenter });
   const visible = APP_KEY !== "" && !failed && (pins.length > 0 || fallbackCenter !== null);
