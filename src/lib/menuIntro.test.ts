@@ -6,6 +6,8 @@ import {
   parseTagList,
   searchEvidenceLine,
   statusSinceLabel,
+  parseDescription,
+  photoUploadError,
 } from './menuIntro';
 import type { MenuEvidence, SearchEvidence } from './types';
 
@@ -138,5 +140,41 @@ describe('parseTagList', () => {
   it('항목은 20자까지 받고 21자는 거절한다', () => {
     expect(parseTagList('가'.repeat(20)).ok).toBe(true);
     expect(parseTagList('가'.repeat(21))).toEqual({ ok: false, error: '항목은 20자 이하여야 합니다' });
+  });
+});
+
+describe('parseDescription', () => {
+  it('앞뒤 공백을 지운다', () => {
+    expect(parseDescription('  쫀득한 쿠키  ')).toEqual({ ok: true, value: '쫀득한 쿠키' });
+  });
+
+  it('공백만 있으면 빈 문자열(지움)', () => {
+    expect(parseDescription('   ')).toEqual({ ok: true, value: '' });
+  });
+
+  it('80자까지 받고 81자는 거절한다', () => {
+    expect(parseDescription(` ${'가'.repeat(80)} `).ok).toBe(true);
+    expect(parseDescription('가'.repeat(81))).toEqual({ ok: false, error: '소개는 80자 이하여야 합니다' });
+  });
+});
+
+describe('photoUploadError', () => {
+  const MB2 = 2 * 1024 * 1024;
+
+  it('2MB 파일과 40자 출처까지 받는다', () => {
+    expect(photoUploadError(MB2, '가'.repeat(40))).toBeNull();
+  });
+
+  it('파일이 없으면 거절한다', () => {
+    expect(photoUploadError(null, '가게')).toBe('사진 파일을 선택해 주세요');
+  });
+
+  it('2MB를 넘으면 거절한다', () => {
+    expect(photoUploadError(MB2 + 1, '가게')).toBe('사진은 2MB 이하여야 합니다');
+  });
+
+  it('출처가 비었거나 41자면 거절한다', () => {
+    expect(photoUploadError(1, '  ')).toBe('사진 출처는 1~40자로 적어 주세요');
+    expect(photoUploadError(1, '가'.repeat(41))).toBe('사진 출처는 1~40자로 적어 주세요');
   });
 });

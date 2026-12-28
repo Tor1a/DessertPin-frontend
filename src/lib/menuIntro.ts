@@ -4,6 +4,9 @@ import type { MenuEvidence, PublicMenu, PublicMenuDetail, SearchEvidence } from 
 const MIN_SHOWN_RATIO = 1.1;
 const MAX_TAGS = 5;
 const MAX_TAG_LENGTH = 20;
+const MAX_DESCRIPTION_LENGTH = 80;
+const MAX_CREDIT_LENGTH = 40;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 // 감소하거나 거의 그대로인 수치는 유행의 이유가 아니라서 적지 않는다.
 export function searchEvidenceLine(s: SearchEvidence | null): string | null {
@@ -64,4 +67,24 @@ export function parseTagList(input: string): { ok: true; value: string[] } | { o
     return { ok: false, error: `항목은 ${MAX_TAG_LENGTH}자 이하여야 합니다` };
   }
   return { ok: true, value };
+}
+
+// 빈 문자열은 그대로 보낸다. 서버는 이 값을 받으면 소개를 지운다.
+export function parseDescription(input: string): { ok: true; value: string } | { ok: false; error: string } {
+  const value = input.trim();
+  return value.length > MAX_DESCRIPTION_LENGTH
+    ? { ok: false, error: `소개는 ${MAX_DESCRIPTION_LENGTH}자 이하여야 합니다` }
+    : { ok: true, value };
+}
+
+// 업로드 전에 거를 수 있는 것만 본다. 파일 형식은 서버가 내용으로 판별한다.
+export function photoUploadError(fileSize: number | null, credit: string): string | null {
+  if (fileSize === null) {
+    return '사진 파일을 선택해 주세요';
+  }
+  if (fileSize > MAX_PHOTO_BYTES) {
+    return '사진은 2MB 이하여야 합니다';
+  }
+  const length = credit.trim().length;
+  return length < 1 || length > MAX_CREDIT_LENGTH ? `사진 출처는 1~${MAX_CREDIT_LENGTH}자로 적어 주세요` : null;
 }
