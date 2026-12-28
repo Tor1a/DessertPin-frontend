@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { dueLabel, parseDueParam, surveyCountsLabel } from './opsFormat';
+
+const now = '2026-12-28T12:00:00Z';
+const checked = '2026-12-01T00:00:00Z';
+const HOUR = 60 * 60 * 1000;
+const fromNow = (hours: number) => new Date(Date.parse(now) + hours * HOUR).toISOString();
+
+describe('dueLabel', () => {
+  it('조사한 적이 없으면 미조사', () => {
+    expect(dueLabel(null, null, now)).toBe('미조사');
+  });
+
+  it('하루 이상 지났으면 지난 날수를 내림한다', () => {
+    expect(dueLabel(checked, fromNow(-(8 * 24 + 1)), now)).toBe('8일 지남');
+    expect(dueLabel(checked, fromNow(-24), now)).toBe('1일 지남');
+  });
+
+  it('하루 이상 남았으면 남은 날수를 내림한다', () => {
+    expect(dueLabel(checked, fromNow(2 * 24 + 5), now)).toBe('2일 남음');
+    expect(dueLabel(checked, fromNow(24), now)).toBe('1일 남음');
+  });
+
+  it('차이가 24시간 미만이면 지났든 남았든 오늘까지', () => {
+    expect(dueLabel(checked, fromNow(-23), now)).toBe('오늘까지');
+    expect(dueLabel(checked, now, now)).toBe('오늘까지');
+    expect(dueLabel(checked, fromNow(3), now)).toBe('오늘까지');
+  });
+});
+
+describe('surveyCountsLabel', () => {
+  it('미조사·기한 지남·전체 수를 적는다', () => {
+    expect(surveyCountsLabel({ unchecked: 1, overdue: 2, total: 9 })).toBe('미조사 1 · 기한 지남 2 · 전체 9');
+  });
+});
+
+describe('parseDueParam', () => {
+  it("'0'일 때만 끈다", () => {
+    expect(parseDueParam('0')).toBe(false);
+    expect(parseDueParam(null)).toBe(true);
+    expect(parseDueParam('1')).toBe(true);
+  });
+});
