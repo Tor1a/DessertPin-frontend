@@ -9,7 +9,7 @@ import KakaoMap from "@/app/_components/KakaoMap";
 import MenuTitle from "@/app/_components/MenuTitle";
 import StoreBrowser from "@/app/_components/StoreBrowser";
 import { areaMenuRobots, emptyStoresText, nearestStoreText } from "@/lib/publicFormat";
-import { fetchAreaMenu } from "@/lib/spring";
+import { fetchAreaMenu, fetchPublicMenu } from "@/lib/spring";
 
 export const revalidate = 1800;
 
@@ -37,7 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AreaMenuPage({ params }: Props) {
   const { areaSlug, menuSlug } = await params;
-  const data = await getAreaMenu(areaSlug, menuSlug);
+  // 상권 × 메뉴 응답에는 단계 시작일·공개 사유가 없어 메뉴 단건 응답을 함께 부른다.
+  const [data, detail] = await Promise.all([getAreaMenu(areaSlug, menuSlug), fetchPublicMenu(menuSlug)]);
   if (!data) {
     notFound();
   }
@@ -49,7 +50,7 @@ export default async function AreaMenuPage({ params }: Props) {
   const nearestText = nearestStoreText(menu.status, nearest);
   return (
     <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-16 lg:px-8 lg:pt-10">
-      <MenuTitle menu={menu}>
+      <MenuTitle menu={detail ?? menu}>
         {area.name} {menu.name}
       </MenuTitle>
       <nav aria-label="상권" className="mt-5">

@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import AreaChip from "@/app/_components/AreaChips";
 import ChainNotes from "@/app/_components/ChainNotes";
 import EmptyNote from "@/app/_components/EmptyNote";
+import MenuIntro from "@/app/_components/MenuIntro";
 import MenuTitle from "@/app/_components/MenuTitle";
 import StoreBrowser from "@/app/_components/StoreBrowser";
+import TrendEvidence from "@/app/_components/TrendEvidence";
 import { emptyStoresText } from "@/lib/publicFormat";
 import { recentFirstSeenLabel } from "@/lib/purchaseGuide";
 import { fetchMenuPlaces, fetchPublicMenu } from "@/lib/spring";
@@ -36,7 +38,10 @@ export default async function MenuPage({ params }: Props) {
   const emptyText = emptyStoresText(menu.status);
   return (
     <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-16 lg:px-8 lg:pt-10">
-      <MenuTitle menu={menu}>{menu.name}</MenuTitle>
+      <MenuIntro menu={menu}>
+        <MenuTitle menu={menu}>{menu.name}</MenuTitle>
+      </MenuIntro>
+      <TrendEvidence evidence={menu.evidence} />
       {stores.length > 0 ? (
         <>
           <nav aria-labelledby="menu-areas" className="mt-5">
