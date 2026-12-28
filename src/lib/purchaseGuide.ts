@@ -59,7 +59,7 @@ export function purchaseActions(
   if (kind === 'DELIVERY') {
     return url
       ? result([order('주문하기'), directions, instagram()])
-      : result([directions, instagram()], `배달앱에서 '${store.name}'을 검색해 주세요`);
+      : result([directions, instagram()], `배달앱에서 '${store.name}' 매장을 검색해 주세요`);
   }
   return result([directions, order('예약·주문 링크'), instagram()]);
 }

@@ -71,7 +71,7 @@ describe('purchaseActions', () => {
     ['예약 + 없음', 'RESERVATION', null, null, ['카카오맵 길찾기'], '예약 방법은 매장에 문의해 주세요'],
     ['배달 + 링크', 'DELIVERY_ONLY', URL, null, ['주문하기', '카카오맵 길찾기'], null],
     ['배달 + 링크 + 인스타', 'DELIVERY_ONLY', URL, 'cafe', ['주문하기', '카카오맵 길찾기', '인스타그램'], null],
-    ['배달 + 인스타', 'DELIVERY_ONLY', null, 'cafe', ['카카오맵 길찾기', '인스타그램'], "배달앱에서 '달콤가게'을 검색해 주세요"],
+    ['배달 + 인스타', 'DELIVERY_ONLY', null, 'cafe', ['카카오맵 길찾기', '인스타그램'], "배달앱에서 '달콤가게' 매장을 검색해 주세요"],
     ['방문 + 링크 + 인스타', 'WALK_IN', URL, 'cafe', ['카카오맵 길찾기', '예약·주문 링크', '인스타그램'], null],
     ['방문 + 위험한 링크', 'WALK_IN', 'javascript:alert(1)', null, ['카카오맵 길찾기'], null],
   ] as [string, PurchaseMode, string | null, string | null, string[], string | null][])(
