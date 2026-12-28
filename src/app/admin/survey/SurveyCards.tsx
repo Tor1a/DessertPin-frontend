@@ -156,7 +156,7 @@ export default function SurveyCards({
               </form>
             )}
             {saved?.storeId === store.id && (
-              <p ref={savedNoticeRef} className={`${INFO} mt-3`}>
+              <p ref={savedNoticeRef} className={`${INFO} mt-3 scroll-mt-28`}>
                 {saved.text}
               </p>
             )}

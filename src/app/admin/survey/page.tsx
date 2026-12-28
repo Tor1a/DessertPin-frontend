@@ -223,7 +223,7 @@ function SurveyScreen() {
         </p>
       )}
       {notice && (
-        <p ref={topNoticeRef} role="status" className={INFO}>
+        <p ref={topNoticeRef} role="status" className={`${INFO} scroll-mt-28`}>
           {notice}
         </p>
       )}
