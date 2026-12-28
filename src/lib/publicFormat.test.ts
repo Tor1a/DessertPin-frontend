@@ -13,6 +13,7 @@ import {
   priceLabel,
   verifiedLabel,
   emptyStoresText,
+  kstDateTime,
 } from './publicFormat';
 
 describe('라벨', () => {
@@ -127,5 +128,11 @@ describe('areaMenuRobots', () => {
 
   it('3곳 이상이면 지정하지 않는다', () => {
     expect(areaMenuRobots(3)).toBeUndefined();
+  });
+});
+
+describe('kstDateTime', () => {
+  it('UTC 시각을 한국 날짜와 시각으로 바꾼다', () => {
+    expect(kstDateTime('2026-12-27T15:30:05Z')).toBe('2026-12-28 00:30:05');
   });
 });

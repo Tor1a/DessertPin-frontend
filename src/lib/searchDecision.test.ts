@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decisionLabel, evidenceTargets, searchOriginLine } from './searchDecision';
+import { decisionLabel, evidenceTargets, keepOpen, searchOriginLine } from './searchDecision';
 import type { CandidateMatch } from './types';
 
 describe('decisionLabel', () => {
@@ -29,5 +29,19 @@ describe('searchOriginLine', () => {
     expect(
       searchOriginLine({ query: '두쫀쿠', action: 'ALIASED', decidedAt: '2026-12-27T15:30:00Z', searchesAtDecision: 7 }),
     ).toBe("검색어 '두쫀쿠' 7회 · 12월 28일 별칭 연결");
+  });
+});
+
+describe('keepOpen', () => {
+  const open = { query: '두쫀쿠', mode: 'REGISTERED' };
+
+  it('그 검색어 줄이 남아 있으면 폼을 유지한다', () => {
+    expect(keepOpen(open, [{ query: '소금빵' }, { query: '두쫀쿠' }])).toBe(open);
+  });
+  it('그 검색어 줄이 없어지면 닫는다', () => {
+    expect(keepOpen(open, [{ query: '소금빵' }])).toBeNull();
+  });
+  it('열린 폼이 없으면 null', () => {
+    expect(keepOpen(null, [{ query: '소금빵' }])).toBeNull();
   });
 });

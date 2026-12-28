@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { slugHint } from '@/lib/discovery';
-import { decisionLabel, evidenceTargets } from '@/lib/searchDecision';
+import { kstDateTime } from '@/lib/publicFormat';
+import { decisionLabel, evidenceTargets, keepOpen } from '@/lib/searchDecision';
 import type { AdminMenu, SearchDecision, SearchDecisionAction, UnmatchedSearch } from '@/lib/types';
 import EmptyNote from '@/app/_components/EmptyNote';
 import TableSkeleton from '../_ui/TableSkeleton';
@@ -61,6 +62,7 @@ export default function AdminSearchesPage() {
     setSearches(unmatched);
     setDecisions(decided);
     setMenus(allMenus);
+    setOpen((current) => keepOpen(current, unmatched));
   }, []);
 
   useEffect(() => {
@@ -74,10 +76,14 @@ export default function AdminSearchesPage() {
     setBusy(true);
     try {
       await adminFetch<unknown>(path, init);
-      setOpen(null);
-      apply(await fetchAll());
     } catch (err) {
       setError(message(err));
+    }
+    // 실패해도(이미 처리됨 등) 다시 읽어 낡은 줄과 버튼을 없앤다. 처리 오류 메시지는 유지한다.
+    try {
+      apply(await fetchAll());
+    } catch (err) {
+      setError((current) => current ?? message(err));
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -240,7 +246,7 @@ export default function AdminSearchesPage() {
                       <th>검색어</th>
                       <th>처리</th>
                       <th>메뉴</th>
-                      <th className="text-right">처리일</th>
+                      <th className="text-right">처리 시각</th>
                       <th>동작</th>
                     </tr>
                   </thead>
@@ -257,7 +263,7 @@ export default function AdminSearchesPage() {
                           )}
                         </td>
                         <td className={`${NUM} text-ink-2`}>
-                          {new Date(d.decidedAt).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })}
+                          {kstDateTime(d.decidedAt)}
                         </td>
                         <td>
                           <button type="button" disabled={busy} onClick={() => onUndo(d.query)} className={BTN_SECONDARY_SM}>

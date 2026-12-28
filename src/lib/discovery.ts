@@ -25,8 +25,15 @@ export function runNotice(list: DiscoveryList): string {
   return counts;
 }
 
+const ORIGIN_DECISION_LABELS: Record<DiscoveryOrigin['decision'], string> = {
+  PENDING: '처리 대기',
+  REGISTERED: '등록',
+  MERGED: '병합',
+  DISMISSED: '무시',
+};
+
 export function discoveryOriginLine(o: DiscoveryOrigin): string {
-  return `블로그 '${o.term}' 글 ${o.postCount}건 · ${monthDay(o.firstSeenDate)} 처음 발견`;
+  return `블로그 '${o.term}' 글 ${o.postCount}건 · ${monthDay(o.firstSeenDate)} 처음 발견 · ${ORIGIN_DECISION_LABELS[o.decision]}`;
 }
 
 export function changeLabel(recent: number, previous: number): string {
