@@ -20,6 +20,7 @@ export type StoreEditValues = {
   lat: string;
   lng: string;
   instagram: string;
+  orderUrl: string;
   areaIds: number[];
 };
 
@@ -43,11 +44,12 @@ export default function StoreEditForm({
   const [lat, setLat] = useState(String(store.lat));
   const [lng, setLng] = useState(String(store.lng));
   const [instagram, setInstagram] = useState(store.instagramHandle ?? "");
+  const [orderUrl, setOrderUrl] = useState(store.orderUrl ?? "");
   const [areaIds, setAreaIds] = useState<number[]>(store.areaIds);
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!saving) onSave({ name, address, lat, lng, instagram, areaIds });
+    if (!saving) onSave({ name, address, lat, lng, instagram, orderUrl, areaIds });
   }
 
   function toggleArea(id: number, checked: boolean) {
@@ -104,6 +106,17 @@ export default function StoreEditForm({
             <input
               value={instagram}
               onChange={(e) => setInstagram(e.target.value)}
+              className={INPUT}
+            />
+          </label>
+          <label className={`${FIELD} sm:col-span-2`}>
+            예약·주문 링크{" "}
+            <input
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              value={orderUrl}
+              onChange={(e) => setOrderUrl(e.target.value)}
               className={INPUT}
             />
           </label>

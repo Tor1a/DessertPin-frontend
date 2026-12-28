@@ -48,6 +48,7 @@ export default function AdminStoresPage() {
   const [lat, setLat] = useState('');
   const [lng, setLng] = useState('');
   const [instagram, setInstagram] = useState('');
+  const [orderUrl, setOrderUrl] = useState('');
   const [areaIds, setAreaIds] = useState<number[]>([]);
 
   const loadAreas = useCallback(async () => {
@@ -102,7 +103,7 @@ export default function AdminStoresPage() {
   async function onCreateStore(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const parsed = parseStoreForm({ name, address, lat, lng, instagram, areaIds });
+    const parsed = parseStoreForm({ name, address, lat, lng, instagram, orderUrl, areaIds });
     if (!parsed.ok) {
       setError(parsed.message);
       return;
@@ -115,6 +116,7 @@ export default function AdminStoresPage() {
       setLat('');
       setLng('');
       setInstagram('');
+      setOrderUrl('');
       setAreaIds([]);
       await loadStores();
     } catch (err) {
@@ -333,6 +335,18 @@ export default function AdminStoresPage() {
               <input
                 value={instagram}
                 onChange={(e) => setInstagram(e.target.value)}
+                disabled={storeSaving}
+                className={INPUT}
+              />
+            </label>
+            <label className={`${FIELD} sm:col-span-2`}>
+              예약·주문 링크{' '}
+              <input
+                type="url"
+                inputMode="url"
+                placeholder="https://"
+                value={orderUrl}
+                onChange={(e) => setOrderUrl(e.target.value)}
                 disabled={storeSaving}
                 className={INPUT}
               />
