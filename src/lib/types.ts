@@ -1,3 +1,5 @@
+import type { ReportKind } from './report';
+
 export type MenuStatus = 'CANDIDATE' | 'TRENDING' | 'STEADY' | 'FADING' | 'ARCHIVED';
 export type PublicMenu = { slug: string; name: string; status: MenuStatus; trendingAt: string | null };
 export type SearchWeek = { from: string; to: string; avg: number };
@@ -249,3 +251,33 @@ export type SearchDecision = {
   searchesAtDecision: number;
   decidedAt: string;
 };
+
+export type ReportItem = {
+  id: number;
+  seenOn: string | null;
+  evidenceUrl: string | null;
+  storeLink: string | null;
+  purchaseMode: PurchaseMode | null;
+  note: string | null;
+  createdAt: string;
+};
+export type ReportGroup = {
+  key: string;
+  kind: ReportKind;
+  menuId: number;
+  menuName: string;
+  storeId: string | null;
+  storeName: string | null;
+  areaId: number | null;
+  areaName: string | null;
+  reporters: number;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  decidedAt: string | null;
+  decisionReason: string | null;
+  linkedStoreId: string | null;
+  items: ReportItem[];
+};
+export type AdminReports = { pending: ReportGroup[]; recent: ReportGroup[] };
