@@ -24,7 +24,7 @@ export default function TrendEvidence({ evidence }: { evidence: MenuEvidence | n
         )}
         {bars && <SearchTrendChart bars={bars} />}
       </div>
-      {searchEvidenceLine(evidence?.search ?? null) !== null && (
+      {(bars !== null || searchEvidenceLine(evidence?.search ?? null) !== null) && (
         <p className="mt-2 text-caption text-ink-3">검색 관심도는 네이버 검색량의 상대 지수예요. 실제 판매량이 아니에요.</p>
       )}
     </section>
