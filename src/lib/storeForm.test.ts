@@ -120,6 +120,7 @@ describe('buildStorePatch', () => {
     lat: 37.5,
     lng: 126.7,
     instagramHandle: 'cafe.a',
+    orderUrl: null,
     storeType: 'INDEPENDENT',
     checkTier: 'WEEKLY',
     status: 'ACTIVE',

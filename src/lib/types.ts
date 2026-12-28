@@ -20,6 +20,7 @@ export type AdminStore = {
   lat: number;
   lng: number;
   instagramHandle: string | null;
+  orderUrl: string | null;
   storeType: StoreType;
   checkTier: CheckTier;
   status: StoreStatus;
@@ -127,11 +128,12 @@ export type DiscoveryList = {
 
 export type LatLng = { lat: number; lng: number };
 export type AreaRef = { slug: string; name: string };
+export type AreaCount = AreaRef & { storeCount: number; latestFirstSeenOn: string | null };
 export type PublicOffering = { displayName: string | null; price: number | null; purchaseMode: PurchaseMode; saleNote: string | null; sourceUrl: string | null };
-export type PublicStore = { storeId: string; name: string; address: string; lat: number; lng: number; instagramHandle: string | null; areas: AreaRef[]; lastVerifiedAt: string; firstSeenOn: string | null; publishedAt: string; distanceMeters: number | null; offerings: PublicOffering[] };
+export type PublicStore = { storeId: string; name: string; address: string; lat: number; lng: number; instagramHandle: string | null; orderUrl: string | null; areas: AreaRef[]; lastVerifiedAt: string; firstSeenOn: string | null; publishedAt: string; distanceMeters: number | null; offerings: PublicOffering[] };
 export type ChainNote = { brandName: string; sourceUrl: string; checkedOn: string };
-export type MenuPlaces = { areas: (AreaRef & { storeCount: number })[]; stores: PublicStore[]; chainNotes: ChainNote[] };
-export type AreaMenuData = { area: AreaRef & { centerLat: number; centerLng: number }; menu: PublicMenu; stores: PublicStore[]; chainNotes: ChainNote[]; nearest: { storeName: string; areaName: string | null } | null };
+export type MenuPlaces = { areas: AreaCount[]; stores: PublicStore[]; chainNotes: ChainNote[] };
+export type AreaMenuData = { area: AreaRef & { centerLat: number; centerLng: number }; menu: PublicMenu; stores: PublicStore[]; chainNotes: ChainNote[]; nearest: { storeName: string; areaName: string | null } | null; otherAreas: AreaCount[] };
 export type HomeData = { newlyTrending: { slug: string; name: string; trendingAt: string }[]; arrivals: { areaSlug: string; areaName: string; entries: { date: string; menuSlug: string; menuName: string; storeCount: number }[] }[]; tracking: { slug: string; name: string }[] };
 export type SearchData = { query: string | null; results: { slug: string; name: string; status: MenuStatus }[] };
 export type UnmatchedSearch = { query: string; count: number; lastSearchedAt: string };

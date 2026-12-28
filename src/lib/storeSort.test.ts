@@ -9,6 +9,7 @@ const store = (name: string, over: Partial<PublicStore>): PublicStore => ({
   lat: 37.5,
   lng: 127,
   instagramHandle: null,
+  orderUrl: null,
   areas: [],
   lastVerifiedAt: '2026-12-20T00:00:00Z',
   firstSeenOn: null,
