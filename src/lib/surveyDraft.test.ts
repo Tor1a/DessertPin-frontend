@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildSubmission,
+  canMarkNewLaunch,
   checkedLabel,
   conditionLabel,
   foundEntry,
@@ -169,12 +170,63 @@ describe('buildSubmission 숨김·종료 판매처', () => {
 });
 
 describe('saveNotice', () => {
-  it('이미 저장된 조사였을 때만 안내를 돌려준다', () => {
-    expect(saveNotice({ alreadyRecorded: true, recorded: 0 })).toBe(
-      '이전에 보낸 조사가 이미 저장되어 있어 이번 내용은 반영되지 않았습니다. 표에서 결과를 확인하세요.',
-    );
-    expect(saveNotice({ alreadyRecorded: false, recorded: 2 })).toBeNull();
+  const resent = '이전에 보낸 조사가 이미 저장되어 있어 이번 내용은 반영되지 않았습니다. 표에서 결과를 확인하세요.';
+
+  it('이미 저장된 조사였다는 안내가 우선한다', () => {
+    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 0 })).toBe(resent);
+    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 1 })).toBe(resent);
+  });
+
+  it('공급 신호를 남겼으면 건수를 알린다', () => {
+    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 2 })).toBe('공급 신호 2건을 기록했습니다.');
+  });
+
+  it('알릴 것이 없으면 null이다', () => {
+    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 0 })).toBeNull();
     expect(saveNotice(undefined)).toBeNull();
+  });
+});
+
+describe('canMarkNewLaunch', () => {
+  it('판매처가 없는 판매 확인에만 표시할 수 있다', () => {
+    expect(canMarkNewLaunch(undefined, 'FOUND')).toBe(true);
+    expect(canMarkNewLaunch(listing({}), 'FOUND')).toBe(false);
+    expect(canMarkNewLaunch(listing({ active: false }), 'FOUND')).toBe(false);
+    expect(canMarkNewLaunch(listing({ hiddenReason: 'ADMIN' }), 'FOUND')).toBe(false);
+    expect(canMarkNewLaunch(undefined, 'NOT_FOUND')).toBe(false);
+    expect(canMarkNewLaunch(undefined, 'ENDED')).toBe(false);
+    expect(canMarkNewLaunch(undefined, 'INCONCLUSIVE')).toBe(false);
+  });
+});
+
+describe('buildSubmission 신규 출시', () => {
+  const post = {
+    result: 'FOUND',
+    sourceType: 'PUBLIC_POST',
+    sourceUrl: 'https://a',
+    sourcePublishedOn: '2026-12-20',
+    newLaunch: true,
+  } as const;
+  const entriesOf = (...args: Parameters<typeof buildSubmission>) => {
+    const r = buildSubmission(...args);
+    if (!r.ok) throw new Error(r.message);
+    return r.body.entries;
+  };
+
+  it('새 판매처의 FOUND에 표시한 신규 출시를 싣는다', () => {
+    expect(entriesOf(id, { 1: post }, [])[0]).toHaveProperty('newLaunch', true);
+    const visit = { result: 'FOUND', sourceType: 'VISIT', newLaunch: true } as const;
+    expect(entriesOf(id, { 1: visit }, [])[0]).toHaveProperty('newLaunch', true);
+  });
+
+  it('판매처가 이미 있으면 체크가 남아 있어도 싣지 않는다', () => {
+    expect(entriesOf(id, { 1: post }, [listing({ active: false })])[0]).not.toHaveProperty('newLaunch');
+    expect(entriesOf(id, { 1: post }, [listing({})])[0]).not.toHaveProperty('newLaunch');
+  });
+
+  it('FOUND가 아니거나 표시하지 않았으면 싣지 않는다', () => {
+    expect(entriesOf(id, { 1: { ...post, result: 'NOT_FOUND' } }, [])[0]).not.toHaveProperty('newLaunch');
+    expect(entriesOf(id, { 1: { ...post, newLaunch: false } }, [])[0]).not.toHaveProperty('newLaunch');
   });
 });
 

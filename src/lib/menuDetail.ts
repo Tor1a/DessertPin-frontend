@@ -1,4 +1,5 @@
-import type { AdminMenuDetail, MenuStatus, SignalType, TermRelation } from './types';
+import { kstDay } from './publicFormat';
+import type { AdminMenuDetail, MenuSignal, MenuStatus, SignalType, TermRelation } from './types';
 
 export const SIGNAL_LABELS: Record<SignalType, string> = {
   SUPPLY: '공급(매장 출시)',
@@ -62,7 +63,19 @@ export function promotionHint(detail: AdminMenuDetail): string {
   if (detail.status !== 'CANDIDATE') return '';
   if (detail.promotable) return '신호 조건을 채웠습니다. 유행으로 올릴 수 있습니다.';
   const current = detail.qualifiedSignalTypes.map((t) => SIGNAL_LABELS[t]).join(', ') || '없음';
-  return `서로 다른 종류의 신호가 2종 이상 모이면 유행으로 올릴 수 있습니다. 현재 인정된 신호: ${current}`;
+  return `서로 다른 종류의 신호가 2종 이상 모이면 유행으로 올릴 수 있습니다. (만료·중복 제외) 현재 인정된 신호: ${current}`;
+}
+
+export function standingLabel(s: Pick<MenuSignal, 'standing' | 'expiresAt' | 'duplicateOfId'>): string {
+  if (s.standing === 'DUPLICATE') {
+    return s.duplicateOfId === null ? '중복' : `중복 · #${s.duplicateOfId}와 같은 근거`;
+  }
+  const day = s.expiresAt === null ? '' : kstDay(s.expiresAt);
+  return s.standing === 'COUNTED' ? `인정 · ${day}까지` : `만료 · ${day}`;
+}
+
+export function isExcluded(s: Pick<MenuSignal, 'standing'>): boolean {
+  return s.standing !== 'COUNTED';
 }
 
 export function trendingLimitWarning(trendingCount: number): string | null {

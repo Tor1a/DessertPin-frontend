@@ -1,4 +1,5 @@
 import {
+  canMarkNewLaunch,
   foundEntry,
   needsEvidence,
   PURCHASE_MODE_LABELS,
@@ -9,7 +10,18 @@ import {
 } from '@/lib/surveyDraft';
 import type { CheckResult, PurchaseMode, SourceType, SurveyData, SurveyStore } from '@/lib/types';
 import { RESULT_TONE } from '../_ui/Badges';
-import { BTN_PRIMARY, BTN_SECONDARY, FIELD, FORM_ACTIONS, INPUT, SELECT, SUB_TITLE } from '../_ui/styles';
+import {
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CHECK_LABEL,
+  CHECKBOX,
+  FIELD,
+  FORM_ACTIONS,
+  HINT,
+  INPUT,
+  SELECT,
+  SUB_TITLE,
+} from '../_ui/styles';
 
 const RESULTS: CheckResult[] = ['FOUND', 'NOT_FOUND', 'ENDED', 'INCONCLUSIVE'];
 const PURCHASE_MODES = Object.keys(PURCHASE_MODE_LABELS) as PurchaseMode[];
@@ -40,6 +52,7 @@ export default function SurveyEditor({ store, menus, draft, saving, onChange, on
           const entry = draft[menu.id];
           const listing = store.listings.find((l) => l.menuId === menu.id);
           const evidence = entry ? needsEvidence(listing, entry.result) : false;
+          const launchHintId = `new-launch-hint-${menu.id}`;
           return (
             <div
               key={menu.id}
@@ -114,6 +127,24 @@ export default function SurveyEditor({ store, menus, draft, saving, onChange, on
                             />
                           </label>
                         </>
+                      )}
+                      {canMarkNewLaunch(listing, entry.result) && (
+                        <div className="flex flex-col items-start gap-1.5 sm:col-span-2">
+                          <label className={CHECK_LABEL}>
+                            <input
+                              type="checkbox"
+                              checked={entry.newLaunch ?? false}
+                              onChange={(e) => onChange(menu.id, { ...entry, newLaunch: e.target.checked })}
+                              aria-describedby={launchHintId}
+                              className={CHECKBOX}
+                            />
+                            신규 출시 확인
+                          </label>
+                          <p id={launchHintId} className={HINT}>
+                            매장이 이 메뉴를 새로 내놓았다는 근거가 있을 때만 고르세요. 처음 조사했다는 이유만으로 고르지
+                            않습니다.
+                          </p>
+                        </div>
                       )}
                     </>
                   )}
