@@ -10,7 +10,7 @@ const CHIP =
   "inline-flex h-11 items-center rounded-chip border px-4 text-label font-semibold whitespace-nowrap transition-colors";
 
 export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
-  const { myArea, choose, clear } = useMyArea(areas);
+  const { myArea, choose, clear } = useMyArea(areas, { pruneInvalid: true });
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   if (areas.length === 0) return null;

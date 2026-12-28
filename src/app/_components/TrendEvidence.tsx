@@ -13,7 +13,7 @@ export default function TrendEvidence({ evidence }: { evidence: MenuEvidence | n
     <section aria-labelledby="trend-evidence" className="mt-6">
       <div className="rounded-card border border-line bg-surface p-4 shadow-card lg:p-5">
         <h2 id="trend-evidence" className="text-heading font-bold text-ink">
-          왜 유행일까요?
+          {lines.length > 0 ? "왜 유행일까요?" : "검색 관심도 추이"}
         </h2>
         {lines.length > 0 && (
           <ul className="mt-2 space-y-1.5 text-body text-ink-2 tabular-nums">

@@ -48,11 +48,13 @@ const choose = (area: AreaRef) => write(JSON.stringify({ slug: area.slug, name: 
 const clear = () => write(null);
 
 // 서버 렌더와 하이드레이션에서는 항상 미설정이라 서버 HTML이 방문자마다 같다.
-export function useMyArea(areas: AreaRef[]) {
+// pruneInvalid는 목록에 없는 저장값을 지울지 정한다. 목록이 최신에 가까운 홈에서만 켠다.
+// 다른 화면의 목록은 오래됐을 수 있어, 모르는 상권은 지우지 않고 미설정으로만 보여준다.
+export function useMyArea(areas: AreaRef[], { pruneInvalid }: { pruneInvalid: boolean }) {
   const raw = useSyncExternalStore(subscribe, read, serverSnapshot);
   const myArea = useMemo(() => parseMyArea(raw, areas), [raw, areas]);
   useEffect(() => {
-    if (shouldDiscardMyArea(raw, areas)) write(null);
-  }, [raw, areas]);
+    if (pruneInvalid && shouldDiscardMyArea(raw, areas)) write(null);
+  }, [raw, areas, pruneInvalid]);
   return { myArea, choose, clear };
 }

@@ -12,7 +12,7 @@ type Props = { arrivals: HomeData["arrivals"]; areas: AreaRef[] };
 
 // 홈의 "새로 들어온 디저트". 내 동네 카드를 맨 앞으로 올리려고 클라이언트에서 그린다.
 export default function HomeArrivals({ arrivals, areas }: Props) {
-  const { myArea } = useMyArea(areas);
+  const { myArea } = useMyArea(areas, { pruneInvalid: true });
   return (
     <section aria-labelledby="home-arrivals">
       <h2 id="home-arrivals" className="text-title font-bold text-ink">

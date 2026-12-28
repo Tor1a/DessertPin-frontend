@@ -16,7 +16,7 @@ type Props = {
 };
 
 export default function MenuAreaChips({ areas, allAreas, menuSlug, now }: Props) {
-  const { myArea } = useMyArea(allAreas);
+  const { myArea } = useMyArea(allAreas, { pruneInvalid: false });
   return orderAreaChips(areas, myArea).map(({ area, mine }) => (
     <li key={area.slug} className="shrink-0">
       <AreaChip area={area} menuSlug={menuSlug} mine={mine} suffix={recentFirstSeenLabel(area.latestFirstSeenOn, now)} />
