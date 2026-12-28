@@ -5,6 +5,7 @@ import EmptyNote from "@/app/_components/EmptyNote";
 import MenuAreaChips from "@/app/_components/MenuAreaChips";
 import MenuIntro from "@/app/_components/MenuIntro";
 import MenuTitle from "@/app/_components/MenuTitle";
+import StatusHistory from "@/app/_components/StatusHistory";
 import StoreBrowser from "@/app/_components/StoreBrowser";
 import TrendEvidence from "@/app/_components/TrendEvidence";
 import { emptyStoresText } from "@/lib/publicFormat";
@@ -45,6 +46,7 @@ export default async function MenuPage({ params }: Props) {
         <MenuTitle menu={menu}>{menu.name}</MenuTitle>
       </MenuIntro>
       <TrendEvidence evidence={menu.evidence} />
+      <StatusHistory history={menu.statusHistory} current={menu.status} />
       {stores.length > 0 ? (
         <>
           <nav aria-labelledby="menu-areas" className="mt-5">

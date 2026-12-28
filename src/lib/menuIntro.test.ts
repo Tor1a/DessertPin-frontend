@@ -18,6 +18,7 @@ const search = (over: Partial<SearchEvidence> = {}): SearchEvidence => ({
   recentFrom: '2026-12-21',
   recentTo: '2026-12-27',
   source: 'naver-datalab',
+  weekly: [],
   ...over,
 });
 
@@ -105,7 +106,15 @@ describe('normalizeMenuDetail', () => {
       statusSince: null,
       statusReason: null,
       evidence: null,
+      statusHistory: [],
     });
+  });
+
+  it('주간 값이 없는 검색 근거에는 빈 배열을 채운다', () => {
+    const old: Partial<SearchEvidence> = search();
+    delete old.weekly;
+    const raw = { ...base, evidence: evidence({ search: old as SearchEvidence }) };
+    expect(normalizeMenuDetail(raw).evidence?.search?.weekly).toEqual([]);
   });
 
   it('받은 값은 그대로 둔다', () => {
@@ -118,6 +127,7 @@ describe('normalizeMenuDetail', () => {
       statusSince: '2026-12-02T16:00:00Z',
       statusReason: '사유',
       evidence: evidence(),
+      statusHistory: [{ status: 'TRENDING' as const, changedAt: '2026-12-02T16:00:00Z', reason: null, firstPublic: true }],
     };
     expect(normalizeMenuDetail(full)).toEqual(full);
   });
