@@ -38,7 +38,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function AreaMenuPage({ params }: Props) {
   const { areaSlug, menuSlug } = await params;
   // 상권 × 메뉴 응답에는 단계 시작일·공개 사유가 없어 메뉴 단건 응답을 함께 부른다.
-  const [data, detail] = await Promise.all([getAreaMenu(areaSlug, menuSlug), fetchPublicMenu(menuSlug)]);
+  // 단계 줄에만 쓰므로 실패해도 페이지는 그린다.
+  const [data, detail] = await Promise.all([
+    getAreaMenu(areaSlug, menuSlug),
+    fetchPublicMenu(menuSlug).catch(() => null),
+  ]);
   if (!data) {
     notFound();
   }
@@ -48,9 +52,16 @@ export default async function AreaMenuPage({ params }: Props) {
   const center = { lat: area.centerLat, lng: area.centerLng };
   const emptyText = emptyStoresText(menu.status, area.name);
   const nearestText = nearestStoreText(menu.status, nearest);
+  // 두 응답은 따로 캐시된다. 단계가 다르면 예전 단계의 시작일·사유를 붙이지 않는다.
+  const sameStatus = detail?.status === menu.status ? detail : null;
+  const titleMenu = {
+    ...menu,
+    statusSince: sameStatus?.statusSince ?? null,
+    statusReason: sameStatus?.statusReason ?? null,
+  };
   return (
     <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-16 lg:px-8 lg:pt-10">
-      <MenuTitle menu={detail ?? menu}>
+      <MenuTitle menu={titleMenu}>
         {area.name} {menu.name}
       </MenuTitle>
       <nav aria-label="상권" className="mt-5">
