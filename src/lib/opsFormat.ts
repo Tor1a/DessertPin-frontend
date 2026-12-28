@@ -1,6 +1,14 @@
 import { monthDay } from './publicFormat';
+import { reportKindLabel } from './reportAdmin';
 import { progressLine } from './signalProgress';
-import type { NearPromotion, NoStoreView, RisingUnsurveyed, SurveyCounts } from './types';
+import type {
+  DashboardRecheck,
+  NearPromotion,
+  NoStoreView,
+  Recheck,
+  RisingUnsurveyed,
+  SurveyCounts,
+} from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -41,6 +49,16 @@ export function nearPromotionLine(n: NearPromotion): string {
 
 export function risingUnsurveyedLine(m: RisingUnsurveyed): string {
   return m.riseRatio === null ? `${m.name} · 검색 급상승` : `${m.name} · 검색 ${m.riseRatio.toFixed(1)}배`;
+}
+
+export function recheckLine(r: Pick<DashboardRecheck, 'storeName' | 'menuName' | 'kind'>): string {
+  return `${r.storeName} · ${r.menuName} · ${reportKindLabel(r.kind)} 제보`;
+}
+
+// 한 메뉴에 신규·종료 제보가 함께 있어도 이름은 한 번만 적는다.
+export function recheckBadge(rechecks: Pick<Recheck, 'menuName'>[] = []): string | null {
+  if (rechecks.length === 0) return null;
+  return `제보 재확인: ${[...new Set(rechecks.map((r) => r.menuName))].join(', ')}`;
 }
 
 // 기한 필터는 기본으로 켜져 있고 주소에 due=0이 있을 때만 끈다.

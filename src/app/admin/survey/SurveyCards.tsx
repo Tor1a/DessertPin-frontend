@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { dueLabel, isDueNow } from '@/lib/opsFormat';
+import { dueLabel, isDueNow, recheckBadge } from '@/lib/opsFormat';
 import {
   checkedLabel,
   conditionLabel,
@@ -60,6 +60,9 @@ export default function SurveyCards({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className={`${SUB_TITLE} [overflow-wrap:anywhere]`}>{store.name}</h2>
+                <p className="text-caption font-semibold text-amber-ink empty:hidden [overflow-wrap:anywhere]">
+                  {recheckBadge(store.rechecks)}
+                </p>
                 <p className={isDueNow(due) ? 'text-caption font-bold text-coral-ink' : HINT}>
                   조사 기한 {due}
                 </p>

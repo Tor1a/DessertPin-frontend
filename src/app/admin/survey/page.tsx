@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import EmptyNote from '@/app/_components/EmptyNote';
 import { adminFetch } from '@/lib/adminFetch';
-import { dueLabel, emptySurveyTitle, parseDueParam, surveyCountsLabel } from '@/lib/opsFormat';
+import { dueLabel, emptySurveyTitle, parseDueParam, recheckBadge, surveyCountsLabel } from '@/lib/opsFormat';
 import {
   buildSubmission,
   checkedLabel,
@@ -288,6 +288,9 @@ function SurveyScreen() {
                   <tr className={openId === s.id ? 'bg-cream/70' : undefined}>
                     <td className="min-w-36">
                       <span className="font-semibold text-ink [overflow-wrap:anywhere]">{s.name}</span>
+                      <span className="block text-caption font-semibold text-amber-ink empty:hidden [overflow-wrap:anywhere]">
+                        {recheckBadge(s.rechecks)}
+                      </span>
                       {s.instagramHandle && (
                         <>
                           {' '}

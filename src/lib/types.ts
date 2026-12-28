@@ -74,6 +74,15 @@ export type SurveyListing = {
   purchaseMode: PurchaseMode;
   saleNote: string | null;
 };
+// 승인된 제보로 다시 확인해야 하는 매장·메뉴
+export type Recheck = { menuId: number; menuName: string; kind: ReportKind; requestedAt: string };
+export type DashboardRecheck = {
+  storeId: string;
+  storeName: string;
+  menuName: string;
+  kind: ReportKind;
+  requestedAt: string;
+};
 export type SurveyStore = {
   id: string;
   name: string;
@@ -84,6 +93,7 @@ export type SurveyStore = {
   dueAt: string | null;
   results: Record<string, { result: CheckResult; checkedAt: string }>;
   listings: SurveyListing[];
+  rechecks?: Recheck[];
 };
 export type SurveyCounts = { unchecked: number; overdue: number; total: number };
 export type SurveyData = {
@@ -240,6 +250,8 @@ export type DashboardData = {
   discoveries: { pending: number };
   searches: { unmatched: number; withCandidates: number };
   noStoreViews: { recordingSince: string | null; top: NoStoreView[] };
+  rechecks?: { count: number; top: DashboardRecheck[] };
+  reports?: { pending: number };
 };
 
 export type SearchDecisionAction = 'REGISTERED' | 'ALIASED' | 'EVIDENCE' | 'DISMISSED';

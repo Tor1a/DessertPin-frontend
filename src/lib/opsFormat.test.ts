@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueLabel, emptySurveyTitle, isDueNow, nearPromotionLine, parseDueParam, noStoreViewLine, risingUnsurveyedLine, surveyCountsLabel } from './opsFormat';
+import { dueLabel, emptySurveyTitle, isDueNow, nearPromotionLine, parseDueParam, noStoreViewLine, recheckBadge, recheckLine, risingUnsurveyedLine, surveyCountsLabel } from './opsFormat';
 
 const now = '2026-12-28T12:00:00Z';
 const checked = '2026-12-01T00:00:00Z';
@@ -106,5 +106,29 @@ describe('risingUnsurveyedLine', () => {
 
   it('배수가 없으면 검색 급상승', () => {
     expect(risingUnsurveyedLine({ ...menu, riseRatio: null })).toBe('버터떡 · 검색 급상승');
+  });
+});
+
+describe('recheckLine', () => {
+  const recheck = { storeName: '성수당', menuName: '버터떡' };
+
+  it('매장, 메뉴, 제보 종류를 한 줄로 적는다', () => {
+    expect(recheckLine({ ...recheck, kind: 'NEW_STORE' })).toBe('성수당 · 버터떡 · 신규 판매처 제보');
+    expect(recheckLine({ ...recheck, kind: 'ENDED' })).toBe('성수당 · 버터떡 · 판매 종료 제보');
+  });
+});
+
+describe('recheckBadge', () => {
+  it('재확인할 메뉴 이름을 순서대로 적는다', () => {
+    expect(recheckBadge([{ menuName: '버터떡' }, { menuName: '소금빵' }])).toBe('제보 재확인: 버터떡, 소금빵');
+  });
+
+  it('같은 메뉴는 한 번만 적는다', () => {
+    expect(recheckBadge([{ menuName: '버터떡' }, { menuName: '버터떡' }])).toBe('제보 재확인: 버터떡');
+  });
+
+  it('재확인이 없거나 응답에 필드가 없으면 없음', () => {
+    expect(recheckBadge([])).toBeNull();
+    expect(recheckBadge(undefined)).toBeNull();
   });
 });
