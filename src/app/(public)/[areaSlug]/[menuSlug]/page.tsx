@@ -8,6 +8,8 @@ import EmptyNote from "@/app/_components/EmptyNote";
 import KakaoMap from "@/app/_components/KakaoMap";
 import MenuTitle from "@/app/_components/MenuTitle";
 import StoreBrowser from "@/app/_components/StoreBrowser";
+import TrackingContext from "@/app/_components/TrackingContext";
+import TrackView from "@/app/_components/TrackView";
 import { areaMenuRobots, emptyStoresText, nearestStoreText } from "@/lib/publicFormat";
 import { fetchAreaMenu, fetchPublicMenu } from "@/lib/spring";
 
@@ -61,6 +63,7 @@ export default async function AreaMenuPage({ params }: Props) {
   };
   return (
     <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-16 lg:px-8 lg:pt-10">
+      <TrackView event={{ type: "AREA_MENU_VIEW", menuSlug: menu.slug, areaSlug: area.slug }} />
       <MenuTitle menu={titleMenu}>
         {area.name} {menu.name}
       </MenuTitle>
@@ -74,14 +77,16 @@ export default async function AreaMenuPage({ params }: Props) {
       </nav>
       <div className="mt-4">
         {stores.length > 0 ? (
-          <StoreBrowser
-            stores={stores}
-            sortKeys={["areaCenter", "published", "mine"]}
-            now={now}
-            fallbackCenter={center}
-          >
-            <ChainNotes notes={chainNotes} />
-          </StoreBrowser>
+          <TrackingContext menuSlug={menu.slug} areaSlug={area.slug}>
+            <StoreBrowser
+              stores={stores}
+              sortKeys={["areaCenter", "published", "mine"]}
+              now={now}
+              fallbackCenter={center}
+            >
+              <ChainNotes notes={chainNotes} />
+            </StoreBrowser>
+          </TrackingContext>
         ) : (
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
             <KakaoMap

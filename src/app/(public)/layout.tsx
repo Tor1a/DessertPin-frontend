@@ -1,5 +1,6 @@
 import type { Viewport } from "next";
 import PublicHeader from "@/app/_components/PublicHeader";
+import UsageNotice from "@/app/_components/UsageNotice";
 import "./public.css";
 
 export const viewport: Viewport = {
@@ -12,6 +13,7 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
     <div className="dp-root dp-public flex min-h-dvh w-full flex-1 flex-col">
       <PublicHeader />
       {children}
+      <UsageNotice />
     </div>
   );
 }

@@ -1,7 +1,11 @@
+"use client";
+
+import { useTracking } from "@/app/_components/TrackingContext";
 import { CheckIcon, NavigationIcon } from "@/app/explore/_components/icons";
 import { firstSeenLabel, priceLabel, PURCHASE_MODE_LABELS, verifiedLabel } from "@/lib/publicFormat";
 import { isStale, purchaseActions, storeModeLabels } from "@/lib/purchaseGuide";
 import type { PublicStore, PurchaseMode } from "@/lib/types";
+import { actionEventType, sendUsage } from "@/lib/usage";
 
 type Props = { store: PublicStore; now: string; distanceText: string | null; selected?: boolean };
 
@@ -31,6 +35,7 @@ function ModeChip({ mode }: { mode: PurchaseMode }) {
 export default function StoreItem({ store, now, distanceText, selected = false }: Props) {
   const modeLabels = storeModeLabels(store.offerings);
   const { actions, note } = purchaseActions(store);
+  const tracking = useTracking();
   return (
     <li
       id={`store-${store.storeId}`}
@@ -77,6 +82,11 @@ export default function StoreItem({ store, now, distanceText, selected = false }
             href={action.href}
             rel={EXTERNAL_REL}
             target="_blank"
+            onClick={() => {
+              if (tracking) {
+                sendUsage({ type: actionEventType(action.kind), ...tracking, storeId: store.storeId });
+              }
+            }}
             className={`${LINK_BUTTON} ${
               i === 0 ? "bg-ink text-white hover:bg-ink-2" : "border border-line-strong bg-surface text-ink hover:bg-sunken"
             }`}

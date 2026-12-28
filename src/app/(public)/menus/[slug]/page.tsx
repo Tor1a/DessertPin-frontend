@@ -7,6 +7,8 @@ import MenuIntro from "@/app/_components/MenuIntro";
 import MenuTitle from "@/app/_components/MenuTitle";
 import StatusHistory from "@/app/_components/StatusHistory";
 import StoreBrowser from "@/app/_components/StoreBrowser";
+import TrackingContext from "@/app/_components/TrackingContext";
+import TrackView from "@/app/_components/TrackView";
 import TrendEvidence from "@/app/_components/TrendEvidence";
 import { emptyStoresText } from "@/lib/publicFormat";
 import { fetchMenuPlaces, fetchPublicAreas, fetchPublicMenu } from "@/lib/spring";
@@ -42,6 +44,7 @@ export default async function MenuPage({ params }: Props) {
   const emptyText = emptyStoresText(menu.status);
   return (
     <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-16 lg:px-8 lg:pt-10">
+      <TrackView event={{ type: "MENU_VIEW", menuSlug: menu.slug }} />
       <MenuIntro menu={menu}>
         <MenuTitle menu={menu}>{menu.name}</MenuTitle>
       </MenuIntro>
@@ -71,9 +74,11 @@ export default async function MenuPage({ params }: Props) {
             상권마다 조사 범위가 달라요. 한 매장이 여러 상권에 함께 나올 수 있어요.
           </p>
           <div className="mt-4">
-            <StoreBrowser stores={stores} sortKeys={["published", "mine"]} now={now} fallbackCenter={null}>
-              <ChainNotes notes={chainNotes} />
-            </StoreBrowser>
+            <TrackingContext menuSlug={menu.slug}>
+              <StoreBrowser stores={stores} sortKeys={["published", "mine"]} now={now} fallbackCenter={null}>
+                <ChainNotes notes={chainNotes} />
+              </StoreBrowser>
+            </TrackingContext>
           </div>
         </>
       ) : (
