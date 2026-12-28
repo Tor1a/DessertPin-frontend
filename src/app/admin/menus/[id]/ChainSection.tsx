@@ -11,6 +11,7 @@ import {
   validateChainForm,
   type ChainForm,
 } from '@/lib/chainNotes';
+import { safeOrderUrl } from '@/lib/purchaseGuide';
 import type { AdminChainNote, ChainMatchType } from '@/lib/types';
 import {
   ALERT,
@@ -32,7 +33,7 @@ import {
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
 
-const EMPTY: ChainForm = { brandName: '', productName: '', matchType: 'SAME', checkedOn: '', sourceUrl: '' };
+const EMPTY: ChainForm = { brandName: '', productName: '', matchType: 'SIMILAR', checkedOn: '', sourceUrl: '' };
 
 type Props = {
   menuId: number;
@@ -94,10 +95,15 @@ export default function ChainSection({ menuId, notes, onChanged, onError }: Prop
             ) : (
               <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <span className="min-w-0 text-body text-ink [overflow-wrap:anywhere]">
-                  {chainNoteLine(n)} ·{' '}
-                  <a href={n.sourceUrl} target="_blank" rel="noreferrer" className={LINK}>
-                    출처
-                  </a>
+                  {chainNoteLine(n)}
+                  {safeOrderUrl(n.sourceUrl) && (
+                    <>
+                      {' · '}
+                      <a href={n.sourceUrl} target="_blank" rel="noreferrer" className={LINK}>
+                        출처
+                      </a>
+                    </>
+                  )}
                 </span>
                 <span className="flex gap-2">
                   <button

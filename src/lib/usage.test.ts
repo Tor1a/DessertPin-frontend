@@ -109,6 +109,31 @@ describe('sendUsage', () => {
     expect(() => sendUsage(event)).not.toThrow();
   });
 
+  it('sendBeacon이 예외를 던지면 fetch keepalive로 보낸다', () => {
+    beacon.mockImplementation(denied);
+    sendUsage(event);
+    expect(fetchMock).toHaveBeenCalledWith('/api/public/events', expect.objectContaining({ keepalive: true }));
+  });
+
+  it('randomUUID가 없으면 getRandomValues로 v4 UUID를 만든다', async () => {
+    vi.stubGlobal('window', { localStorage: memoryStorage() });
+    vi.stubGlobal('crypto', { getRandomValues: (bytes: Uint8Array) => bytes.fill(0xff) });
+    sendUsage(event);
+    const blob = beacon.mock.calls[0][1] as Blob;
+    expect(JSON.parse(await blob.text()).visitorId).toBe('ffffffff-ffff-4fff-bfff-ffffffffffff');
+  });
+
+  it('난수 생성 수단이 없으면 보내지 않는다', async () => {
+    // 앞선 테스트가 남긴 메모리 번호가 없는 새 모듈로 확인한다.
+    vi.resetModules();
+    const fresh = await import('./usage');
+    vi.stubGlobal('window', { localStorage: memoryStorage() });
+    vi.stubGlobal('crypto', undefined);
+    expect(() => fresh.sendUsage(event)).not.toThrow();
+    expect(beacon).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('localStorage 접근 자체가 막혀도 메모리 번호로 보낸다', async () => {
     vi.stubGlobal('window', {
       get localStorage(): Storage {

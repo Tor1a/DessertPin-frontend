@@ -51,6 +51,26 @@ function browserStorage(): Storage | null {
   }
 }
 
+// randomUUID는 보안 컨텍스트에만 있다. 난수 생성 수단이 아예 없으면 예외가 나서 보내지 않는다.
+function randomId(): string {
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function tryBeacon(body: string): boolean {
+  try {
+    return Boolean(navigator.sendBeacon?.(EVENTS_PATH, new Blob([body], { type: 'application/json' })));
+  } catch {
+    return false;
+  }
+}
+
 // 기록은 실패해도 되지만 화면 표시와 링크 이동은 막으면 안 된다. 기다리지 않고 예외는 삼킨다.
 export function sendUsage(event: UsageEvent): void {
   if (typeof window === 'undefined') {
@@ -60,9 +80,9 @@ export function sendUsage(event: UsageEvent): void {
     if (!shouldSend(navigator)) {
       return;
     }
-    const visitorId = getVisitorId(browserStorage(), () => crypto.randomUUID());
+    const visitorId = getVisitorId(browserStorage(), randomId);
     const body = JSON.stringify({ visitorId, ...event });
-    if (navigator.sendBeacon?.(EVENTS_PATH, new Blob([body], { type: 'application/json' }))) {
+    if (tryBeacon(body)) {
       return;
     }
     fetch(EVENTS_PATH, {
