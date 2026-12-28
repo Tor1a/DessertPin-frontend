@@ -1,8 +1,17 @@
 import { dueLabel } from '@/lib/opsFormat';
-import { entryProgress, RESULT_LABELS, toggleResult, type Draft, type DraftEntry } from '@/lib/surveyDraft';
-import type { SurveyData, SurveyStore } from '@/lib/types';
-import { RESULT_TONE } from '../_ui/Badges';
-import { ALERT, BTN_PRIMARY, BTN_SECONDARY, CARD, HINT, SUB_TITLE } from '../_ui/styles';
+import {
+  checkedLabel,
+  conditionLabel,
+  entryProgress,
+  listingLabel,
+  partialCheckLabel,
+  RESULT_LABELS,
+  type Draft,
+  type DraftEntry,
+} from '@/lib/surveyDraft';
+import type { CheckResult, SurveyData, SurveyListing, SurveyStore } from '@/lib/types';
+import { ResultBadge, RESULT_TONE } from '../_ui/Badges';
+import { ALERT, BTN_PRIMARY, BTN_SECONDARY, CARD, HINT, INFO, LINK_BASE, SUB_TITLE } from '../_ui/styles';
 import { EntryFields, RESULTS } from './SurveyEditor';
 
 type Props = {
@@ -13,8 +22,10 @@ type Props = {
   draft: Draft;
   saving: boolean;
   error: string | null;
+  saved: { storeId: string; text: string } | null;
   onOpen: (storeId: string) => void;
-  onChange: (menuId: number, entry: DraftEntry | null) => void;
+  onChange: (menuId: number, entry: DraftEntry) => void;
+  onToggle: (menuId: number, result: CheckResult, listing: SurveyListing | undefined) => void;
   onSave: (storeId: string) => void;
   onCancel: () => void;
 };
@@ -28,8 +39,10 @@ export default function SurveyCards({
   draft,
   saving,
   error,
+  saved,
   onOpen,
   onChange,
+  onToggle,
   onSave,
   onCancel,
 }: Props) {
@@ -38,6 +51,7 @@ export default function SurveyCards({
       {stores.map((store) => {
         const due = dueLabel(store.lastCheckedAt, store.dueAt, loadedAt);
         const open = openId === store.id;
+        const partial = partialCheckLabel(store.lastCheckedAt, store.lastPartialCheckedAt);
         return (
           <li key={store.id} className={CARD}>
             <div className="flex items-start justify-between gap-3">
@@ -46,6 +60,20 @@ export default function SurveyCards({
                 <p className={due.endsWith('지남') ? 'text-caption font-bold text-coral-ink' : HINT}>
                   조사 기한 {due}
                 </p>
+                <p className={HINT}>
+                  최근 조사 {checkedLabel(store.lastCheckedAt, new Date(loadedAt))}
+                  {partial && ` · ${partial}`}
+                </p>
+                {store.instagramHandle && (
+                  <a
+                    href={`https://www.instagram.com/${store.instagramHandle}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${LINK_BASE} inline-block py-1 text-caption font-medium text-ink-2`}
+                  >
+                    @{store.instagramHandle}
+                  </a>
+                )}
               </div>
               {!open && (
                 <button
@@ -71,16 +99,26 @@ export default function SurveyCards({
                   {menus.map((menu) => {
                     const entry = draft[menu.id];
                     const listing = store.listings.find((l) => l.menuId === menu.id);
+                    const res = store.results[String(menu.id)];
+                    const status = listing
+                      ? [listingLabel(listing), conditionLabel(listing)].filter(Boolean).join(' · ')
+                      : '';
                     return (
                       <div key={menu.id} role="group" aria-label={`${menu.name} 판정`}>
-                        <strong className="text-label font-bold text-ink">{menu.name}</strong>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <strong className="text-label font-bold text-ink">{menu.name}</strong>
+                          <ResultBadge result={res ? res.result : null}>
+                            {res ? `이전: ${RESULT_LABELS[res.result]}` : '미조사'}
+                          </ResultBadge>
+                          {status && <span className="text-caption text-ink-2 [overflow-wrap:anywhere]">{status}</span>}
+                        </div>
                         <div className="mt-2 grid grid-cols-2 gap-2">
                           {RESULTS.map((r) => (
                             <button
                               key={r}
                               type="button"
                               aria-pressed={entry?.result === r}
-                              onClick={() => onChange(menu.id, toggleResult(draft, menu.id, r, listing)[menu.id] ?? null)}
+                              onClick={() => onToggle(menu.id, r, listing)}
                               className={`min-h-12 rounded-control border px-2 text-label font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                                 entry?.result === r
                                   ? `${RESULT_TONE[r]} ring-2 ring-current/25`
@@ -114,6 +152,7 @@ export default function SurveyCards({
                 </div>
               </form>
             )}
+            {saved?.storeId === store.id && <p className={`${INFO} mt-3`}>{saved.text}</p>}
           </li>
         );
       })}

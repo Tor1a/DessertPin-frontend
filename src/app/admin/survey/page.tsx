@@ -14,11 +14,12 @@ import {
   partialCheckLabel,
   RESULT_LABELS,
   saveNotice,
+  toggleResult,
   type Draft,
   type DraftEntry,
   type SaveResponse,
 } from '@/lib/surveyDraft';
-import type { Area, SurveyData, SurveyListing } from '@/lib/types';
+import type { Area, CheckResult, SurveyData, SurveyListing } from '@/lib/types';
 import { ResultBadge } from '../_ui/Badges';
 import TableSkeleton from '../_ui/TableSkeleton';
 import {
@@ -80,6 +81,8 @@ function SurveyScreen() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 휴대폰에서는 화면 위 안내가 안 보이므로, 저장한 카드 아래에도 같은 문구를 남긴다.
+  const [saved, setSaved] = useState<{ storeId: string; text: string } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>({});
   const [sessionId, setSessionId] = useState('');
@@ -128,18 +131,18 @@ function SurveyScreen() {
 
   function openRow(id: string) {
     setError(null);
+    setSaved(null);
     setOpenId(id);
     setDraft({});
     setSessionId(crypto.randomUUID());
   }
 
-  function changeDraft(menuId: number, entry: DraftEntry | null) {
-    setDraft((prev) => {
-      const next = { ...prev };
-      if (entry) next[menuId] = entry;
-      else delete next[menuId];
-      return next;
-    });
+  function changeDraft(menuId: number, entry: DraftEntry) {
+    setDraft((prev) => ({ ...prev, [menuId]: entry }));
+  }
+
+  function toggle(menuId: number, result: CheckResult, listing: SurveyListing | undefined) {
+    setDraft((prev) => toggleResult(prev, menuId, result, listing));
   }
 
   async function save(storeId: string) {
@@ -165,7 +168,9 @@ function SurveyScreen() {
       setSaving(false);
       return;
     }
-    setNotice(saveNotice(response));
+    const text = saveNotice(response);
+    setNotice(text);
+    setSaved(text ? { storeId, text } : null);
     closeRow();
     setSaving(false);
     await load();
@@ -350,6 +355,7 @@ function SurveyScreen() {
                             draft={draft}
                             saving={saving}
                             onChange={changeDraft}
+                            onToggle={toggle}
                             onSave={() => save(s.id)}
                             onCancel={closeRow}
                           />
@@ -372,8 +378,10 @@ function SurveyScreen() {
           draft={draft}
           saving={saving}
           error={error}
+          saved={saved}
           onOpen={openRow}
           onChange={changeDraft}
+          onToggle={toggle}
           onSave={save}
           onCancel={closeRow}
         />

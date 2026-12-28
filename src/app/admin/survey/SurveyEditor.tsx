@@ -5,7 +5,6 @@ import {
   PURCHASE_MODE_LABELS,
   RESULT_LABELS,
   SOURCE_LABELS,
-  toggleResult,
   type Draft,
   type DraftEntry,
 } from '@/lib/surveyDraft';
@@ -33,7 +32,8 @@ type Props = {
   menus: SurveyData['menus'];
   draft: Draft;
   saving: boolean;
-  onChange: (menuId: number, entry: DraftEntry | null) => void;
+  onChange: (menuId: number, entry: DraftEntry) => void;
+  onToggle: (menuId: number, result: CheckResult, listing: SurveyListing | undefined) => void;
   onSave: () => void;
   onCancel: () => void;
 };
@@ -150,7 +150,7 @@ export function EntryFields({ menu, listing, entry, onChange }: EntryFieldsProps
   );
 }
 
-export default function SurveyEditor({ store, menus, draft, saving, onChange, onSave, onCancel }: Props) {
+export default function SurveyEditor({ store, menus, draft, saving, onChange, onToggle, onSave, onCancel }: Props) {
   return (
     <form
       onSubmit={(e) => {
@@ -178,7 +178,7 @@ export default function SurveyEditor({ store, menus, draft, saving, onChange, on
                     key={r}
                     type="button"
                     aria-pressed={entry?.result === r}
-                    onClick={() => onChange(menu.id, toggleResult(draft, menu.id, r, listing)[menu.id] ?? null)}
+                    onClick={() => onToggle(menu.id, r, listing)}
                     className={`inline-flex h-9 items-center rounded-chip border px-3 text-caption font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                       entry?.result === r
                         ? `${RESULT_TONE[r]} ring-2 ring-current/25`
