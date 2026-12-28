@@ -39,6 +39,11 @@ describe('sortStores', () => {
     expect(names(sortStores(stores, 'mine', { lat: 37.5, lng: 127 }))).toEqual(['가', '다', '라', '나']);
   });
 
+  it('이름 동순위는 로케일이 아니라 코드 순서', () => {
+    const tied = [store('가게', {}), store('cafe', {}), store('Cafe', {})];
+    expect(names(sortStores(tied, 'published', null))).toEqual(['Cafe', 'cafe', '가게']);
+  });
+
   it('mine인데 위치가 없으면 입력 순서', () => {
     expect(names(sortStores(stores, 'mine', null))).toEqual(['다', '나', '라', '가']);
   });

@@ -11,6 +11,7 @@ export default async function Home() {
   const isEmpty = newlyTrending.length === 0 && arrivals.length === 0 && tracking.length === 0;
   return (
     <main>
+      <h1>요즘 뜨는 디저트</h1>
       <SearchForm />
       {isEmpty ? (
         <p>아직 등록된 디저트가 없어요</p>

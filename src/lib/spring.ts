@@ -5,16 +5,6 @@ function origin(): string {
   return process.env.SPRING_ORIGIN || 'http://localhost:8081';
 }
 
-// 2xx가 아니거나 연결에 실패하면 throw한다. 빈 목록으로 바꾸지 않아 이전 캐시가 유지된다.
-export async function fetchPublicMenus(status?: 'TRENDING' | 'STEADY' | 'FADING'): Promise<PublicMenu[]> {
-  const query = status ? `?status=${status}` : '';
-  const res = await fetch(`${origin()}/api/public/menus${query}`);
-  if (!res.ok) {
-    throw new Error(`공개 메뉴 목록 조회 실패: HTTP ${res.status}`);
-  }
-  return (await res.json()) as PublicMenu[];
-}
-
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function isSlug(slug: string): boolean {
@@ -36,6 +26,7 @@ export async function fetchPublicMenu(slug: string): Promise<PublicMenu | null> 
   return (await res.json()) as PublicMenu;
 }
 
+// 2xx가 아니거나 연결에 실패하면 throw한다. 빈 목록으로 바꾸지 않아 이전 캐시가 유지된다.
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${origin()}${path}`, init);
   if (!res.ok) {

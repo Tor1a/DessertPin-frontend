@@ -27,7 +27,9 @@ export function sortStores(stores: PublicStore[], key: SortKey, myPos: LatLng | 
     }
     return haversineMeters(myPos!, s);
   };
-  return [...stores].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'ko'));
+  // 이름 동순위는 서버(SQL collate "C", Java)와 같게 코드 순서로 비교한다.
+  const byName = (a: PublicStore, b: PublicStore) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  return [...stores].sort((a, b) => rank(a) - rank(b) || byName(a, b));
 }
 
 // 거리는 정렬 기준과 같은 것만 적는다. 최근 등재 순이면 적지 않는다.

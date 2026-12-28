@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { fetchAreaMenu, fetchHome, fetchMenuPlaces, fetchPublicMenu, fetchPublicMenus, searchMenus } from './spring';
+import { fetchAreaMenu, fetchHome, fetchMenuPlaces, fetchPublicMenu, searchMenus } from './spring';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -17,22 +17,6 @@ describe('spring 공개 API 호출', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
-  });
-
-  it('fetchPublicMenus: 500이면 throw한다', async () => {
-    fetchMock.mockResolvedValue(json({ code: 'X', message: 'x' }, 500));
-    await expect(fetchPublicMenus()).rejects.toThrow();
-  });
-
-  it('fetchPublicMenus: 연결 실패면 throw한다', async () => {
-    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
-    await expect(fetchPublicMenus()).rejects.toThrow();
-  });
-
-  it('fetchPublicMenus: 200이면 목록을 돌려준다', async () => {
-    const menus = [{ slug: 'dujjonku', name: '두쫀쿠', status: 'TRENDING' }];
-    fetchMock.mockResolvedValue(json(menus));
-    await expect(fetchPublicMenus()).resolves.toEqual(menus);
   });
 
   it('fetchPublicMenu: 404면 null', async () => {
@@ -51,9 +35,9 @@ describe('spring 공개 API 호출', () => {
   });
 
   it('SPRING_ORIGIN으로 요청한다', async () => {
-    fetchMock.mockResolvedValue(json([]));
-    await fetchPublicMenus();
-    expect(String(fetchMock.mock.calls[0][0])).toBe('http://localhost:8081/api/public/menus');
+    fetchMock.mockResolvedValue(json({}));
+    await fetchHome();
+    expect(String(fetchMock.mock.calls[0][0])).toBe('http://localhost:8081/api/public/home');
 
     fetchMock.mockResolvedValue(json({ slug: 'a-b', name: 'n', status: 'TRENDING' }));
     await fetchPublicMenu('a-b');
@@ -62,21 +46,9 @@ describe('spring 공개 API 호출', () => {
 
   it('SPRING_ORIGIN이 다르면 그 주소로 요청한다', async () => {
     vi.stubEnv('SPRING_ORIGIN', 'http://spring.internal:9000');
-    fetchMock.mockResolvedValue(json([]));
-    await fetchPublicMenus();
-    expect(String(fetchMock.mock.calls[0][0])).toBe('http://spring.internal:9000/api/public/menus');
-  });
-
-  it('fetchPublicMenus: status를 주면 쿼리로 붙인다', async () => {
-    fetchMock.mockResolvedValue(json([]));
-    await fetchPublicMenus('TRENDING');
-    expect(String(fetchMock.mock.calls[0][0])).toBe('http://localhost:8081/api/public/menus?status=TRENDING');
-  });
-
-  it('fetchPublicMenus: status가 없으면 쿼리가 없다', async () => {
-    fetchMock.mockResolvedValue(json([]));
-    await fetchPublicMenus();
-    expect(String(fetchMock.mock.calls[0][0])).toBe('http://localhost:8081/api/public/menus');
+    fetchMock.mockResolvedValue(json({}));
+    await fetchHome();
+    expect(String(fetchMock.mock.calls[0][0])).toBe('http://spring.internal:9000/api/public/home');
   });
 
   it.each(['..', '.', 'Du_jjon', 'a/b', 'a'.repeat(61)])(
