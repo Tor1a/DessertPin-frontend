@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import FavoriteMenuButton from "@/app/_components/FavoriteMenuButton";
 import StatusBadge from "@/app/_components/StatusBadge";
 import { statusSinceLabel } from "@/lib/menuIntro";
 import { monthDay } from "@/lib/publicFormat";
@@ -15,7 +16,10 @@ export default function MenuTitle({ menu, children }: Props) {
   const since = hasStatus ? statusSinceLabel(menu.statusSince ?? null, menu.statusReason ?? null) : null;
   return (
     <div>
-      <h1 className="text-display font-extrabold text-ink [overflow-wrap:anywhere] lg:text-[2.25rem]">{children}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <h1 className="min-w-0 text-display font-extrabold text-ink [overflow-wrap:anywhere] lg:text-[2.25rem]">{children}</h1>
+        <FavoriteMenuButton slug={menu.slug} name={menu.name} />
+      </div>
       {(hasStatus || menu.trendingAt) && (
         <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-2">
           <StatusBadge status={menu.status} />

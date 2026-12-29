@@ -81,6 +81,12 @@ describe('sendUsage', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each(['FAVORITE_ADD', 'FAVORITE_REMOVE'] as const)('favoriteEventHasNoTarget: %s', async (type) => {
+    sendUsage({ type });
+    const blob = beacon.mock.calls[0][1] as Blob;
+    expect(JSON.parse(await blob.text())).toEqual({ visitorId: SAVED, type });
+  });
+
   it.each([
     ['sendBeacon이 false를 돌려주면', { sendBeacon: () => false }],
     ['sendBeacon이 없으면', {}],
