@@ -5,8 +5,16 @@ const EVENTS_PATH = '/api/public/events';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type UsageEvent = {
-  type: 'MENU_VIEW' | 'AREA_MENU_VIEW' | 'DIRECTIONS_CLICK' | 'ORDER_CLICK' | 'INSTAGRAM_CLICK';
-  menuSlug: string;
+  type:
+    | 'MENU_VIEW'
+    | 'AREA_MENU_VIEW'
+    | 'DIRECTIONS_CLICK'
+    | 'ORDER_CLICK'
+    | 'INSTAGRAM_CLICK'
+    | 'FAVORITE_ADD'
+    | 'FAVORITE_REMOVE';
+  // 관심 저장·해제 기록에는 넣지 않는다. 무엇을 저장했는지는 서버에 보내지 않는다.
+  menuSlug?: string;
   areaSlug?: string;
   storeId?: string;
 };

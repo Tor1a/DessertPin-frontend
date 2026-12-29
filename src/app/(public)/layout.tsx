@@ -1,4 +1,5 @@
 import type { Viewport } from "next";
+import LastVisitTracker from "@/app/_components/LastVisitTracker";
 import PublicHeader from "@/app/_components/PublicHeader";
 import UsageNotice from "@/app/_components/UsageNotice";
 import "./public.css";
@@ -11,6 +12,8 @@ export const viewport: Viewport = {
 export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="dp-root dp-public flex min-h-dvh w-full flex-1 flex-col">
+      {/* 화면보다 앞에 두어, 화면이 지난 방문 시각을 읽기 전에 갱신되게 한다 */}
+      <LastVisitTracker />
       <PublicHeader />
       {children}
       <UsageNotice />

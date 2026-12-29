@@ -4,7 +4,7 @@ import EndedReportButton from "@/app/_components/EndedReportButton";
 import { useTracking } from "@/app/_components/TrackingContext";
 import { CheckIcon, NavigationIcon } from "@/app/explore/_components/icons";
 import { firstSeenLabel, priceLabel, PURCHASE_MODE_LABELS, verifiedLabel } from "@/lib/publicFormat";
-import { isStale, purchaseActions, storeModeLabels } from "@/lib/purchaseGuide";
+import { isStale, offeringRows, purchaseActions, storeModeLabels } from "@/lib/purchaseGuide";
 import type { PublicStore, PurchaseMode } from "@/lib/types";
 import { actionEventType, sendUsage } from "@/lib/usage";
 
@@ -104,16 +104,13 @@ export default function StoreItem({ store, now, distanceText, selected = false }
 }
 
 function Offerings({ store }: { store: PublicStore }) {
-  const rows = store.offerings.filter(
-    (o) => o.displayName || o.price !== null || PURCHASE_MODE_LABELS[o.purchaseMode] || o.saleNote || o.sourceUrl,
-  );
+  const rows = offeringRows(store.offerings);
   if (rows.length === 0) {
     return null;
   }
   return (
     <ul className="mt-3 divide-y divide-line border-y border-line">
-      {rows.map((offering, i) => {
-        const mode = PURCHASE_MODE_LABELS[offering.purchaseMode];
+      {rows.map(({ offering, modeLabel }, i) => {
         return (
           <li key={i} className="py-2.5">
             {(offering.displayName || offering.price !== null) && (
@@ -124,9 +121,9 @@ function Offerings({ store }: { store: PublicStore }) {
                 )}
               </p>
             )}
-            {(mode || offering.saleNote || offering.sourceUrl) && (
+            {(modeLabel || offering.saleNote || offering.sourceUrl) && (
               <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-caption">
-                {mode && <ModeChip mode={offering.purchaseMode} />}{" "}
+                {modeLabel && <ModeChip mode={offering.purchaseMode} />}{" "}
                 {offering.saleNote && <span className="min-w-0 font-semibold text-ink [overflow-wrap:anywhere]">{offering.saleNote}</span>}{" "}
                 {offering.sourceUrl && (
                   <a

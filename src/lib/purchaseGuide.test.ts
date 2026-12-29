@@ -4,6 +4,7 @@ import {
   RECENT_DAYS,
   STALE_DAYS,
   isStale,
+  offeringRows,
   purchaseActions,
   purchaseKind,
   recentFirstSeenLabel,
@@ -59,6 +60,47 @@ describe('storeModeLabels', () => {
     expect(storeModeLabels(offerings('RESERVATION', 'WALK_IN', 'RESERVATION', 'UNKNOWN'))).toEqual(['방문 구매', '예약 필수']);
     expect(storeModeLabels(offerings('DELIVERY_ONLY', 'WALK_IN'))).toEqual(['방문 구매', '배달 전용']);
     expect(storeModeLabels(offerings('UNKNOWN'))).toEqual([]);
+  });
+});
+
+describe('offeringRows', () => {
+  const row = (purchaseMode: PurchaseMode, extra: Partial<PublicOffering> = {}): PublicOffering => ({
+    ...offering(purchaseMode),
+    ...extra,
+  });
+  const modeLabels = (...rows: PublicOffering[]) => offeringRows(rows).map((r) => r.modeLabel);
+
+  it('purchaseModeShownOnce', () => {
+    expect(offeringRows([row('WALK_IN')])).toEqual([]);
+    expect(offeringRows([row('RESERVATION'), row('RESERVATION')])).toEqual([]);
+    expect(modeLabels(row('WALK_IN', { displayName: '두바이 쿠키', price: 6500 }))).toEqual([null]);
+  });
+
+  it('extraInfoOnly', () => {
+    const reserve = row('RESERVATION', { saleNote: '하루 전까지 예약' });
+    const weekend = row('WALK_IN', { saleNote: '금·토만 판매' });
+    const source = row('DELIVERY_ONLY', { sourceUrl: 'https://a.kr/post' });
+    expect(offeringRows([reserve])).toEqual([{ offering: reserve, modeLabel: null }]);
+    expect(offeringRows([weekend])).toEqual([{ offering: weekend, modeLabel: null }]);
+    expect(offeringRows([source])).toEqual([{ offering: source, modeLabel: null }]);
+  });
+
+  // 방식이 섞이면 어느 상품이 어느 방식인지가 위쪽 배지에는 없는 정보다.
+  it('한 매장에 방식이 섞이면 상품·안내가 있는 줄에는 방식을 적는다', () => {
+    expect(modeLabels(row('WALK_IN', { displayName: '쿠키' }), row('RESERVATION', { price: 30000 }))).toEqual([
+      '방문 구매',
+      '예약 필수',
+    ]);
+    expect(modeLabels(row('WALK_IN'), row('RESERVATION', { saleNote: '하루 전까지 예약' }))).toEqual(['예약 필수']);
+    expect(modeLabels(row('UNKNOWN', { displayName: '쿠키' }), row('WALK_IN', { displayName: '케이크' }))).toEqual([
+      null,
+      '방문 구매',
+    ]);
+  });
+
+  it('방식이 섞인 매장은 근거 링크만 있는 줄에도 방식을 적는다', () => {
+    const source = { sourceUrl: 'https://a.kr/post' };
+    expect(modeLabels(row('WALK_IN', source), row('RESERVATION', source))).toEqual(['방문 구매', '예약 필수']);
   });
 });
 

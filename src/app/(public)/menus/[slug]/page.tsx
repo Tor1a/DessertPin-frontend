@@ -6,11 +6,10 @@ import MenuAreaChips from "@/app/_components/MenuAreaChips";
 import MenuIntro from "@/app/_components/MenuIntro";
 import MenuTitle from "@/app/_components/MenuTitle";
 import ReportForm from "@/app/_components/ReportForm";
-import StatusHistory from "@/app/_components/StatusHistory";
 import StoreBrowser from "@/app/_components/StoreBrowser";
 import TrackingContext from "@/app/_components/TrackingContext";
 import TrackView from "@/app/_components/TrackView";
-import TrendEvidence from "@/app/_components/TrendEvidence";
+import TrendDisclosure from "@/app/_components/TrendDisclosure";
 import { emptyStoresText } from "@/lib/publicFormat";
 import { fetchMenuPlaces, fetchPublicAreas, fetchPublicMenu } from "@/lib/spring";
 
@@ -49,8 +48,6 @@ export default async function MenuPage({ params }: Props) {
       <MenuIntro menu={menu}>
         <MenuTitle menu={menu}>{menu.name}</MenuTitle>
       </MenuIntro>
-      <TrendEvidence evidence={menu.evidence} />
-      <StatusHistory history={menu.statusHistory} current={menu.status} />
       {stores.length > 0 ? (
         <>
           <nav aria-labelledby="menu-areas" className="mt-5">
@@ -92,6 +89,7 @@ export default async function MenuPage({ params }: Props) {
           <ChainNotes notes={chainNotes} />
         </>
       )}
+      <TrendDisclosure evidence={menu.evidence} history={menu.statusHistory} current={menu.status} />
       {menu.status !== "ARCHIVED" && (
         <ReportForm menuSlug={menu.slug} areas={allAreas} listedStoreIds={stores.map((s) => s.storeId)} />
       )}
