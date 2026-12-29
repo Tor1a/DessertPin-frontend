@@ -2,19 +2,17 @@
 
 import { useState } from "react";
 import { MAX_FAV_MENUS, type Fav } from "@/lib/favorites";
-import { sendUsage } from "@/lib/usage";
+import { toggleMenuAndRecord } from "@/lib/favoriteToggle";
 import { useFavorites } from "./useFavorites";
 
 // 메뉴 제목 옆의 관심 메뉴 저장 버튼. 서버 렌더에서는 늘 저장 안 된 모습이다.
 export default function FavoriteMenuButton({ slug, name }: Fav) {
-  const { menus, toggleMenu } = useFavorites();
+  const { menus } = useFavorites();
   const [full, setFull] = useState(false);
   const saved = menus.some((menu) => menu.slug === slug);
 
   function toggle() {
-    const ok = toggleMenu({ slug, name });
-    setFull(!ok);
-    if (ok) sendUsage({ type: saved ? "FAVORITE_REMOVE" : "FAVORITE_ADD" });
+    setFull(!toggleMenuAndRecord({ slug, name }));
   }
 
   return (

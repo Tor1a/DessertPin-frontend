@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MAX_FAV_AREAS } from "@/lib/favorites";
+import { toggleMenuAndRecord } from "@/lib/favoriteToggle";
 import type { AreaRef } from "@/lib/types";
 import { useFavorites } from "./useFavorites";
 import { useMounted } from "./useMounted";
@@ -17,7 +18,7 @@ const CHIP =
 export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
   // 공개 목록에서 빠진 상권을 저장 목록에서 지운다
   useMyArea(areas, { pruneInvalid: true });
-  const { menus, areas: saved, toggleMenu, addArea, removeArea, makeDefault } = useFavorites();
+  const { menus, areas: saved, addArea, removeArea, makeDefault } = useFavorites();
   const mounted = useMounted();
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
@@ -184,7 +185,7 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
                     type="button"
                     aria-label={`${menu.name} 빼기`}
                     onClick={() => {
-                      toggleMenu(menu);
+                      toggleMenuAndRecord(menu);
                       refocus();
                     }}
                     className={TEXT_BUTTON}
