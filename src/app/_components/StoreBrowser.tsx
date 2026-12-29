@@ -34,7 +34,7 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
   const [sortKey, setSortKey] = useState<SortKey>(sortKeys[0]);
   const [myPos, setMyPos] = useState<LatLng | null>(null);
   const [geoError, setGeoError] = useState(false);
-  // 지도 핀으로 고른 매장. 목록 카드에 테두리를 두른다.
+  // 지도 핀이나 목록 카드로 고른 매장. 카드에 테두리를 두르고 지도에서 이름표를 진하게 칠한다.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [modes, setModes] = useState<FilterMode[]>([]);
   // 위치를 기다리는 동안 다른 정렬을 누르면 늦게 온 결과를 버린다.
@@ -145,6 +145,7 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
           pins={pins}
           fallbackCenter={fallbackCenter}
           onPinClick={selectPin}
+          selectedId={selectedId}
           className="h-60 w-full shrink-0 overflow-hidden rounded-card border border-line bg-map lg:sticky lg:top-24 lg:order-last lg:h-[min(680px,calc(100dvh-8rem))] lg:w-[55%]"
         />
         <div className="min-w-0 flex-1">
@@ -157,6 +158,7 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
                 now={now}
                 distanceText={sortDistanceText(store, sortKey, myPos)}
                 selected={store.storeId === selectedId}
+                onSelect={() => setSelectedId(store.storeId)}
               />
             ))}
           </ul>

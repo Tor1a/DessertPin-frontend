@@ -3,12 +3,20 @@
 import StoreChangeForm from "@/app/_components/StoreChangeForm";
 import { useTracking } from "@/app/_components/TrackingContext";
 import { CheckIcon, NavigationIcon } from "@/app/explore/_components/icons";
+import { clickedControl } from "@/lib/cardSelect";
 import { firstSeenLabel, priceLabel, PURCHASE_MODE_LABELS, verifiedLabel } from "@/lib/publicFormat";
 import { isStale, offeringRows, purchaseActions, storeModeLabels } from "@/lib/purchaseGuide";
 import type { PublicStore, PurchaseMode } from "@/lib/types";
 import { actionEventType, sendUsage } from "@/lib/usage";
 
-type Props = { store: PublicStore; now: string; distanceText: string | null; selected?: boolean };
+type Props = {
+  store: PublicStore;
+  now: string;
+  distanceText: string | null;
+  selected?: boolean;
+  // 카드의 빈 곳을 누르면 지도에서 이 매장을 고른다.
+  onSelect?: () => void;
+};
 
 const EXTERNAL_REL = "noopener noreferrer nofollow";
 
@@ -33,7 +41,7 @@ function ModeChip({ mode }: { mode: PurchaseMode }) {
   );
 }
 
-export default function StoreItem({ store, now, distanceText, selected = false }: Props) {
+export default function StoreItem({ store, now, distanceText, selected = false, onSelect }: Props) {
   const modeLabels = storeModeLabels(store.offerings);
   const { actions, note } = purchaseActions(store);
   const tracking = useTracking();
@@ -42,6 +50,11 @@ export default function StoreItem({ store, now, distanceText, selected = false }
       id={`store-${store.storeId}`}
       tabIndex={-1}
       data-selected={selected || undefined}
+      onClick={(e) => {
+        if (onSelect && !clickedControl(e.target, e.currentTarget)) {
+          onSelect();
+        }
+      }}
       className={`scroll-mt-24 rounded-card border bg-surface p-4 transition-[box-shadow,border-color] duration-200 ease-out-soft lg:p-5 ${
         selected ? "border-coral shadow-card-hover ring-2 ring-coral/30" : "border-line shadow-card"
       }`}
