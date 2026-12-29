@@ -5,7 +5,7 @@ import { PURCHASE_MODE_LABELS } from "@/lib/publicFormat";
 import { buildReport, reportResultMessage, seenOnRange, sendReport } from "@/lib/report";
 import type { AreaRef, PurchaseMode } from "@/lib/types";
 import { currentVisitorId } from "@/lib/usage";
-import { PRIMARY_BUTTON, REPORT_NOTICE, SECONDARY_BUTTON } from "./reportStyles";
+import { CONTROL, FIELD_LABEL, PRIMARY_BUTTON, REPORT_NOTICE, SECONDARY_BUTTON } from "./reportStyles";
 
 // area: 상권이 정해진 화면, areas: 상권부터 고르는 화면
 type Props = { menuSlug: string; listedStoreIds: string[] } & ({ area: AreaRef } | { areas: AreaRef[] });
@@ -14,12 +14,10 @@ type StoreOption = { id: string; name: string };
 
 const UNLISTED = "unlisted";
 const MODES = (Object.keys(PURCHASE_MODE_LABELS) as PurchaseMode[]).filter((mode) => PURCHASE_MODE_LABELS[mode]);
-const CONTROL =
-  "h-11 w-full min-w-0 rounded-control border border-line-strong bg-surface px-3 text-body font-normal text-ink";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1.5 text-label font-semibold text-ink">
+    <label className={FIELD_LABEL}>
       {label}
       {children}
     </label>

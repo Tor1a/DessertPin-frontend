@@ -1,4 +1,4 @@
-import type { ReportKind } from './report';
+import type { ChangeField, ReportKind } from './report';
 
 export type MenuStatus = 'CANDIDATE' | 'TRENDING' | 'STEADY' | 'FADING' | 'ARCHIVED';
 export type PublicMenu = { slug: string; name: string; status: MenuStatus; trendingAt: string | null };
@@ -221,6 +221,8 @@ export type NoStoreView = {
   menuName: string;
   views: number;
   visitors: number;
+  // 최근 30일 동안 조사를 요청한 방문자 수
+  requesters: number;
 };
 
 export type NearPromotion = { id: number; name: string; progress: SignalProgress; earliestExpiry: string };
@@ -272,6 +274,8 @@ export type ReportItem = {
   purchaseMode: PurchaseMode | null;
   note: string | null;
   createdAt: string;
+  // CHANGE 제보의 항목. 다른 종류는 null이다.
+  changeField: ChangeField | null;
 };
 export type ReportGroup = {
   key: string;
