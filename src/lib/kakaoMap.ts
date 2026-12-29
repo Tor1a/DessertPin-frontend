@@ -1,17 +1,33 @@
 // 카카오 지도 JavaScript SDK를 불러온다. 타입은 쓰는 멤버만 적는다.
 export type KakaoLatLng = object;
 export type KakaoLatLngBounds = { extend(position: KakaoLatLng): void };
-export type KakaoMapInstance = { setBounds(bounds: KakaoLatLngBounds): void };
-export type KakaoMarker = object;
-export type KakaoInfoWindow = { open(map: KakaoMapInstance, marker: KakaoMarker): void; close(): void };
+export type KakaoMapInstance = {
+  // 여백은 위·오른쪽·아래·왼쪽 순서의 픽셀이다.
+  setBounds(bounds: KakaoLatLngBounds, top?: number, right?: number, bottom?: number, left?: number): void;
+  getLevel(): number;
+  panTo(position: KakaoLatLng): void;
+};
+export type KakaoMarker = { setZIndex(zIndex: number): void };
+export type KakaoCustomOverlay = { setZIndex(zIndex: number): void };
 
 export type KakaoMapsApi = {
   Map: new (container: HTMLElement, options: { center: KakaoLatLng; level?: number }) => KakaoMapInstance;
   LatLng: new (lat: number, lng: number) => KakaoLatLng;
   LatLngBounds: new () => KakaoLatLngBounds;
   Marker: new (options: { map: KakaoMapInstance; position: KakaoLatLng; title?: string }) => KakaoMarker;
-  InfoWindow: new (options: { content: HTMLElement }) => KakaoInfoWindow;
-  event: { addListener(target: KakaoMarker, type: 'click', handler: () => void): void };
+  CustomOverlay: new (options: {
+    map: KakaoMapInstance;
+    position: KakaoLatLng;
+    content: HTMLElement;
+    xAnchor?: number;
+    yAnchor?: number;
+    zIndex?: number;
+    clickable?: boolean;
+  }) => KakaoCustomOverlay;
+  event: {
+    addListener(target: KakaoMarker, type: 'click', handler: () => void): void;
+    addListener(target: KakaoMapInstance, type: 'zoom_changed', handler: () => void): void;
+  };
 };
 
 type KakaoGlobal = { kakao?: { maps: KakaoMapsApi & { load(callback: () => void): void } } };
