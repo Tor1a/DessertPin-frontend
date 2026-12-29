@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { readFavorites } from "@/lib/favorites";
-import { moreButtonLabel, splitArrivalsByFavorites } from "@/lib/homeNews";
+import { moreButtonLabel, newsView } from "@/lib/homeNews";
 import { monthDay } from "@/lib/publicFormat";
 import type { HomeData } from "@/lib/types";
 import { slugKey, syncUpdates, updateLine, updatesHeadline, type UpdatesResponse } from "@/lib/updates";
@@ -12,10 +12,12 @@ import { useFavorites } from "./useFavorites";
 import { useLastVisit } from "./useLastVisit";
 import { useMounted } from "./useMounted";
 
-type Props = { arrivals: HomeData["arrivals"]; hasAreas: boolean };
+// fallback은 섹션에 보일 것이 없을 때 대신 그린다
+type Props = { arrivals: HomeData["arrivals"]; hasAreas: boolean; fallback: ReactNode };
 
-// 홈의 "우리 동네 새 소식". 방문자마다 달라 브라우저에서만 그린다.
-export default function HomeNews({ arrivals, hasAreas }: Props) {
+// 홈의 "우리 동네 새 소식". 서버와 하이드레이션에서는 저장값이 비어 있어 모든 카드를 그대로 그리고,
+// 새 판매처 줄, 관심 상권 접기, 안내는 그 뒤에 적용한다.
+export default function HomeNews({ arrivals, hasAreas, fallback }: Props) {
   const mounted = useMounted();
   const { menus, areas, defaultArea, prune } = useFavorites();
   const baseline = useLastVisit();
@@ -43,16 +45,12 @@ export default function HomeNews({ arrivals, hasAreas }: Props) {
     if (expanded) revealedRef.current?.focus();
   }, [expanded]);
 
-  if (!mounted) return null;
-
   // 목록이 바뀐 뒤 새 응답이 오기 전이나 조회에 실패했을 때는 새 판매처 줄을 숨긴다
   const data = areaKey && result?.key === key ? result.data : null;
   const headline = data && updatesHeadline(baseline, data.total);
-  if (arrivals.length === 0 && !headline) return null;
-
-  const { mine, others } = splitArrivalsByFavorites(arrivals, areas.map((a) => a.slug));
-  const showOthers = areas.length === 0 || expanded;
-  const cards = showOthers ? [...mine, ...others] : mine;
+  const view = newsView(arrivals, areas.map((a) => a.slug), expanded, headline);
+  if (!view) return fallback;
+  const { cards, mineCount, hiddenCount } = view;
 
   return (
     <section aria-labelledby="home-news">
@@ -84,8 +82,8 @@ export default function HomeNews({ arrivals, hasAreas }: Props) {
             <article key={area.areaSlug} className="rounded-card border border-line bg-surface px-4 pt-4 pb-2 shadow-card">
               <div className="flex flex-wrap items-center gap-2">
                 <h3
-                  ref={index === mine.length ? revealedRef : undefined}
-                  tabIndex={index === mine.length ? -1 : undefined}
+                  ref={expanded && index === mineCount ? revealedRef : undefined}
+                  tabIndex={expanded && index === mineCount ? -1 : undefined}
                   className="text-heading font-bold text-ink"
                 >
                   {area.areaName}
@@ -112,16 +110,16 @@ export default function HomeNews({ arrivals, hasAreas }: Props) {
           ))}
         </div>
       )}
-      {!showOthers && others.length > 0 && (
+      {hiddenCount > 0 && (
         <button
           type="button"
           onClick={() => setExpanded(true)}
           className="mt-3 inline-flex min-h-11 items-center rounded-chip border border-line-strong bg-surface px-4 text-label font-semibold text-ink transition-colors hover:border-ink hover:bg-sunken"
         >
-          {moreButtonLabel(others.length)}
+          {moreButtonLabel(hiddenCount)}
         </button>
       )}
-      {hasAreas && areas.length === 0 && (
+      {mounted && hasAreas && areas.length === 0 && (
         <p className="mt-3 text-caption text-ink-3">관심 상권을 저장하면 새 판매처를 알려 드려요</p>
       )}
     </section>

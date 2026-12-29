@@ -26,51 +26,49 @@ export default async function Home() {
         </div>
       </div>
       <div className="mx-auto max-w-[1280px] space-y-12 px-4 pt-8 pb-16 lg:space-y-14 lg:px-8 lg:pt-12">
-        {isHomeEmpty(home) ? (
-          <EmptyNote title="아직 등록된 디저트가 없어요" />
-        ) : (
-          <>
-            <HomeNews arrivals={arrivals} hasAreas={areas.length > 0} />
-            {newlyTrending.length > 0 && (
-              <section aria-labelledby="home-new">
-                <h2 id="home-new" className={SECTION_TITLE}>
-                  새로 발견한 디저트
-                </h2>
-                <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                  {newlyTrending.map((menu) => (
-                    <li key={menu.slug}>
-                      <Link
-                        href={`/menus/${menu.slug}`}
-                        className="flex h-full min-h-24 flex-col justify-between gap-3 rounded-card border border-line bg-surface p-4 shadow-card transition-[box-shadow,border-color] duration-200 ease-out-soft hover:border-line-strong hover:shadow-card-hover"
-                      >
-                        <span className="text-heading font-bold text-ink [overflow-wrap:anywhere]">{menu.name}</span>{" "}
-                        <span className="text-caption text-ink-3 tabular-nums">{monthDay(menu.trendingAt)} 발견</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {tracking.length > 0 && (
-              <section aria-labelledby="home-tracking">
-                <h2 id="home-tracking" className={SECTION_TITLE}>
-                  추적 중인 유행 디저트
-                </h2>
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {tracking.map((menu) => (
-                    <li key={menu.slug}>
-                      <Link
-                        href={`/menus/${menu.slug}`}
-                        className="inline-flex h-11 items-center rounded-chip border border-line-strong bg-surface px-4 text-label font-semibold text-ink transition-colors hover:border-ink hover:bg-sunken"
-                      >
-                        {menu.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </>
+        <HomeNews
+          arrivals={arrivals}
+          hasAreas={areas.length > 0}
+          fallback={isHomeEmpty(home) ? <EmptyNote title="아직 등록된 디저트가 없어요" /> : null}
+        />
+        {newlyTrending.length > 0 && (
+          <section aria-labelledby="home-new">
+            <h2 id="home-new" className={SECTION_TITLE}>
+              새로 발견한 디저트
+            </h2>
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {newlyTrending.map((menu) => (
+                <li key={menu.slug}>
+                  <Link
+                    href={`/menus/${menu.slug}`}
+                    className="flex h-full min-h-24 flex-col justify-between gap-3 rounded-card border border-line bg-surface p-4 shadow-card transition-[box-shadow,border-color] duration-200 ease-out-soft hover:border-line-strong hover:shadow-card-hover"
+                  >
+                    <span className="text-heading font-bold text-ink [overflow-wrap:anywhere]">{menu.name}</span>{" "}
+                    <span className="text-caption text-ink-3 tabular-nums">{monthDay(menu.trendingAt)} 발견</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {tracking.length > 0 && (
+          <section aria-labelledby="home-tracking">
+            <h2 id="home-tracking" className={SECTION_TITLE}>
+              추적 중인 유행 디저트
+            </h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {tracking.map((menu) => (
+                <li key={menu.slug}>
+                  <Link
+                    href={`/menus/${menu.slug}`}
+                    className="inline-flex h-11 items-center rounded-chip border border-line-strong bg-surface px-4 text-label font-semibold text-ink transition-colors hover:border-ink hover:bg-sunken"
+                  >
+                    {menu.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
     </main>
