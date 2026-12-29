@@ -1,0 +1,26 @@
+"use client";
+
+import { useMemo, useSyncExternalStore } from "react";
+import {
+  MAX_FAV_AREAS,
+  MAX_FAV_MENUS,
+  addArea,
+  areasStore,
+  makeDefault,
+  menusStore,
+  parseFavs,
+  prune,
+  removeArea,
+  toggleMenu,
+} from "@/lib/favorites";
+
+// 서버 렌더와 하이드레이션에서는 항상 비어 있어 서버 HTML이 방문자마다 같다.
+const serverSnapshot = () => null;
+
+export function useFavorites() {
+  const menusRaw = useSyncExternalStore(menusStore.subscribe, menusStore.read, serverSnapshot);
+  const areasRaw = useSyncExternalStore(areasStore.subscribe, areasStore.read, serverSnapshot);
+  const menus = useMemo(() => parseFavs(menusRaw, MAX_FAV_MENUS), [menusRaw]);
+  const areas = useMemo(() => parseFavs(areasRaw, MAX_FAV_AREAS), [areasRaw]);
+  return { menus, areas, defaultArea: areas[0] ?? null, toggleMenu, addArea, removeArea, makeDefault, prune };
+}

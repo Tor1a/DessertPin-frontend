@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { MAX_FAV_AREAS } from "@/lib/favorites";
 import type { AreaRef } from "@/lib/types";
 import { useMyArea } from "./useMyArea";
 
@@ -12,12 +13,14 @@ const CHIP =
 export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
   const { myArea, choose, clear } = useMyArea(areas, { pruneInvalid: true });
   const [open, setOpen] = useState(false);
+  const [full, setFull] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   if (areas.length === 0) return null;
 
   // 누른 버튼이 사라져도 키보드 위치를 잃지 않게 펼침 버튼으로 돌려놓는다
   const close = () => {
     setOpen(false);
+    setFull(false);
     toggleRef.current?.focus();
   };
 
@@ -57,8 +60,8 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => {
-                  choose(area);
-                  close();
+                  if (choose(area)) close();
+                  else setFull(true);
                 }}
                 className={`${CHIP} ${on ? "border-ink bg-ink text-white" : "border-line-strong bg-surface text-ink hover:border-ink hover:bg-sunken"}`}
               >
@@ -68,6 +71,11 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
           );
         })}
       </ul>
+      {open && full && (
+        <p role="status" className="mt-2 text-caption text-ink-3">
+          관심 상권은 {MAX_FAV_AREAS}곳까지 저장할 수 있어요
+        </p>
+      )}
     </div>
   );
 }

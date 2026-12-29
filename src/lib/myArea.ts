@@ -1,27 +1,7 @@
 import type { AreaCount, AreaRef } from './types';
 
+// 관심 상권이 생기기 전의 저장 키. 옮긴 뒤 지운다.
 export const MY_AREA_KEY = 'dessertpin.myArea';
-
-// 저장값이 깨졌거나 사라진 상권이면 null. 이름은 바뀌었을 수 있어 목록의 현재 이름을 쓴다.
-export function parseMyArea(raw: string | null, areas: AreaRef[]): AreaRef | null {
-  if (raw === null) {
-    return null;
-  }
-  try {
-    const saved = JSON.parse(raw) as Partial<AreaRef> | null;
-    if (typeof saved?.slug !== 'string' || typeof saved.name !== 'string') {
-      return null;
-    }
-    return areas.find((a) => a.slug === saved.slug) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-// 상권 목록이 비어 있으면 저장값이 틀린 것인지 알 수 없으므로 지우지 않는다.
-export function shouldDiscardMyArea(raw: string | null, areas: AreaRef[]): boolean {
-  return raw !== null && areas.length > 0 && parseMyArea(raw, areas) === null;
-}
 
 export function orderArrivals<T extends { areaSlug: string }>(list: T[], slug: string | null): { item: T; mine: boolean }[] {
   const marked = list.map((item) => ({ item, mine: item.areaSlug === slug }));
