@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MAX_FAV_AREAS } from "@/lib/favorites";
 import type { AreaRef } from "@/lib/types";
 import { useFavorites } from "./useFavorites";
+import { useMounted } from "./useMounted";
 import { useMyArea } from "./useMyArea";
 
 const TEXT_BUTTON =
@@ -16,17 +17,34 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
   // 공개 목록에서 빠진 상권을 저장 목록에서 지운다
   useMyArea(areas, { pruneInvalid: true });
   const { areas: saved, addArea, removeArea, makeDefault } = useFavorites();
+  const mounted = useMounted();
+  const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const focusEdit = useRef(false);
+  // 첫 상권을 저장하면 "상권 추가"가 사라지고 "편집"이 새로 생기므로 그려진 뒤에 옮긴다
+  useEffect(() => {
+    if (focusEdit.current && editRef.current) {
+      focusEdit.current = false;
+      editRef.current.focus();
+    }
+  });
   if (areas.length === 0) return null;
+  // 저장값을 알기 전에는 어느 버튼을 보일지 몰라 자리만 잡아 둔다
+  if (!mounted) return <div className="mt-3 min-h-11" />;
+
+  // 상권 추가는 편집 중이거나 저장한 상권이 없을 때만 보인다
+  const canAdd = editing || saved.length === 0;
+  const picking = canAdd && open;
 
   // 누른 버튼이 사라져도 키보드 위치를 잃지 않게 펼침 버튼으로 돌려놓는다
   const refocus = () => {
     setFull(false);
     toggleRef.current?.focus();
   };
-  const showFull = open && full && saved.length >= MAX_FAV_AREAS;
+  const showFull = picking && full && saved.length >= MAX_FAV_AREAS;
 
   return (
     <div className="mt-3">
@@ -36,14 +54,14 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
             {saved.map((area, index) => (
               <li
                 key={area.slug}
-                className="inline-flex max-w-full flex-wrap items-center rounded-chip border border-line-strong bg-surface pr-1 pl-4"
+                className={`inline-flex min-h-11 max-w-full flex-wrap items-center rounded-chip border border-line-strong bg-surface pl-4 ${editing ? "pr-1" : "pr-3"}`}
               >
                 <span className="mr-1 text-label font-bold text-ink [overflow-wrap:anywhere]">{area.name}</span>
                 {index === 0 ? (
                   <span className="mr-1 rounded-chip bg-coral-soft px-2 py-0.5 text-caption font-semibold whitespace-nowrap text-coral-ink">
                     기본
                   </span>
-                ) : (
+                ) : editing ? (
                   <button
                     type="button"
                     aria-label={`${area.name} 기본으로`}
@@ -55,37 +73,55 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
                   >
                     기본으로
                   </button>
+                ) : null}
+                {editing && (
+                  <button
+                    type="button"
+                    aria-label={`${area.name} 빼기`}
+                    onClick={() => {
+                      removeArea(area.slug);
+                      refocus();
+                    }}
+                    className={TEXT_BUTTON}
+                  >
+                    빼기
+                  </button>
                 )}
-                <button
-                  type="button"
-                  aria-label={`${area.name} 빼기`}
-                  onClick={() => {
-                    removeArea(area.slug);
-                    refocus();
-                  }}
-                  className={TEXT_BUTTON}
-                >
-                  빼기
-                </button>
               </li>
             ))}
           </ul>
         )}
-        <button
-          ref={toggleRef}
-          type="button"
-          aria-expanded={open}
-          aria-controls="my-area-list"
-          onClick={() => {
-            setOpen((v) => !v);
-            setFull(false);
-          }}
-          className={`${CHIP} border-line-strong bg-surface text-ink hover:border-ink hover:bg-sunken`}
-        >
-          상권 추가
-        </button>
+        {canAdd && (
+          <button
+            ref={toggleRef}
+            type="button"
+            aria-expanded={open}
+            aria-controls="my-area-list"
+            onClick={() => {
+              setOpen((v) => !v);
+              setFull(false);
+            }}
+            className={`${CHIP} border-line-strong bg-surface text-ink hover:border-ink hover:bg-sunken`}
+          >
+            상권 추가
+          </button>
+        )}
+        {saved.length > 0 && (
+          <button
+            ref={editRef}
+            type="button"
+            onClick={() => {
+              setEditing((v) => !v);
+              setOpen(false);
+              setFull(false);
+            }}
+            className={TEXT_BUTTON}
+          >
+            {editing ? "완료" : "편집"}
+          </button>
+        )}
       </div>
-      <ul id="my-area-list" hidden={!open} className={open ? "mt-2 flex flex-wrap gap-2" : undefined}>
+      <ul id="my-area-list" hidden={!picking} className={picking ? "mt-2 flex flex-wrap gap-2" : undefined}>
         {areas.map((area) => {
           const on = saved.some((s) => s.slug === area.slug);
           return (
@@ -97,7 +133,12 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
                 onClick={() => {
                   if (addArea(area)) {
                     setOpen(false);
-                    refocus();
+                    if (saved.length === 0) {
+                      setEditing(false);
+                      focusEdit.current = true;
+                    } else {
+                      refocus();
+                    }
                   } else {
                     setFull(true);
                   }
