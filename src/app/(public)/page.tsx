@@ -1,6 +1,7 @@
 import Link from "next/link";
 import EmptyNote from "@/app/_components/EmptyNote";
 import HomeArrivals from "@/app/_components/HomeArrivals";
+import HomeFavorites from "@/app/_components/HomeFavorites";
 import MyAreaBar from "@/app/_components/MyAreaBar";
 import SearchForm from "@/app/_components/SearchForm";
 import { loadAreas, loadHome } from "@/lib/homeMenus";
@@ -22,6 +23,7 @@ export default async function Home() {
             <SearchForm />
           </div>
           <MyAreaBar areas={areas} />
+          {areas.length > 0 && <HomeFavorites />}
         </div>
       </div>
       <div className="mx-auto max-w-[1280px] space-y-12 px-4 pt-8 pb-16 lg:space-y-14 lg:px-8 lg:pt-12">

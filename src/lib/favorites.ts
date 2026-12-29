@@ -77,6 +77,9 @@ export const areasStore = createBrowserStore(FAV_AREAS_KEY, migrate);
 const menus = () => parseFavs(menusStore.read(), MAX_FAV_MENUS);
 const areas = () => parseFavs(areasStore.read(), MAX_FAV_AREAS);
 
+// 렌더를 기다리지 않고 지금 저장된 목록을 읽는다
+export const readFavorites = () => ({ menus: menus(), areas: areas() });
+
 // 빈 목록도 "[]"로 남겨 옛 내 동네를 다시 옮기지 않는다.
 function save(store: typeof menusStore, before: Fav[], after: Fav[]) {
   const value = JSON.stringify(after);
