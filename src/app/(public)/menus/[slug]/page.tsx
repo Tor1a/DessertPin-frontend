@@ -92,7 +92,9 @@ export default async function MenuPage({ params }: Props) {
           <ChainNotes notes={chainNotes} />
         </>
       )}
-      <ReportForm menuSlug={menu.slug} areas={allAreas} listedStoreIds={stores.map((s) => s.storeId)} />
+      {menu.status !== "ARCHIVED" && (
+        <ReportForm menuSlug={menu.slug} areas={allAreas} listedStoreIds={stores.map((s) => s.storeId)} />
+      )}
     </main>
   );
 }

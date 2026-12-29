@@ -85,7 +85,8 @@ export default function StoreItem({ store, now, distanceText, selected = false }
             target="_blank"
             onClick={() => {
               if (tracking) {
-                sendUsage({ type: actionEventType(action.kind), ...tracking, storeId: store.storeId });
+                const { menuSlug, areaSlug } = tracking;
+                sendUsage({ type: actionEventType(action.kind), menuSlug, areaSlug, storeId: store.storeId });
               }
             }}
             className={`${LINK_BUTTON} ${
@@ -97,7 +98,7 @@ export default function StoreItem({ store, now, distanceText, selected = false }
           </a>
         ))}
       </p>
-      {tracking?.areaSlug && <EndedReportButton menuSlug={tracking.menuSlug} storeId={store.storeId} />}
+      {tracking?.areaSlug && !tracking.reportsClosed && <EndedReportButton menuSlug={tracking.menuSlug} storeId={store.storeId} />}
     </li>
   );
 }

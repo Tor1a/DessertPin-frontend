@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { groupTitle, reportKindLabel, reportersLine, safeLink } from './reportAdmin';
-import type { ReportGroup } from './types';
+import { groupTitle, reportKindLabel, reportersLine, safeLink, selectableStores } from './reportAdmin';
+import type { AdminStore, ReportGroup } from './types';
 
 const group: ReportGroup = {
   key: 'NEW_STORE:1:새가게:2',
@@ -63,5 +63,25 @@ describe('safeLink', () => {
     expect(safeLink('example.com')).toBeNull();
     expect(safeLink(' https://example.com')).toBeNull();
     expect(safeLink(null)).toBeNull();
+  });
+});
+
+describe('selectableStores', () => {
+  const store = { id: 'a', storeType: 'INDEPENDENT', status: 'ACTIVE', areaIds: [2] } as AdminStore;
+  const stores: AdminStore[] = [
+    store,
+    { ...store, id: 'chain', storeType: 'CHAIN' },
+    { ...store, id: 'unknown', storeType: 'UNKNOWN' },
+    { ...store, id: 'paused', status: 'TEMP_CLOSED' },
+    { ...store, id: 'closed', status: 'CLOSED' },
+    { ...store, id: 'other', areaIds: [3] },
+  ];
+
+  it('상권의 영업 중인 개인 매장만 남긴다', () => {
+    expect(selectableStores(stores, 2).map((s) => s.id)).toEqual(['a']);
+  });
+
+  it('상권이 없으면 상권은 거르지 않는다', () => {
+    expect(selectableStores(stores, null).map((s) => s.id)).toEqual(['a', 'other']);
   });
 });

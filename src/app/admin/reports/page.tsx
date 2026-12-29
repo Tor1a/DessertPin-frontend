@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { kstDateTime, kstDay } from '@/lib/publicFormat';
-import { groupTitle, reportersLine, reportKindLabel, safeLink } from '@/lib/reportAdmin';
+import { groupTitle, reportersLine, reportKindLabel, safeLink, selectableStores } from '@/lib/reportAdmin';
 import { PURCHASE_MODE_LABELS } from '@/lib/surveyDraft';
 import type { AdminReports, AdminStore, ReportGroup, ReportItem } from '@/lib/types';
 import EmptyNote from '@/app/_components/EmptyNote';
@@ -100,7 +100,7 @@ export default function AdminReportsPage() {
               <PendingCard
                 key={`${group.key}-${group.firstAt}`}
                 group={group}
-                stores={group.areaId === null ? stores : stores.filter((s) => s.areaIds.includes(group.areaId!))}
+                stores={selectableStores(stores, group.areaId)}
                 busy={busy}
                 onDecide={(decision) => void decide(group.key, decision)}
               />
@@ -218,8 +218,12 @@ function PendingCard({ group, stores, busy, onDecide }: CardProps) {
             </button>
           </div>
         </form>
-        {needsStore && group.areaId !== null && (
-          <p className={HINT}>이 상권에 속한 매장만 보여요. 새로 등록할 때 상권을 선택해 주세요.</p>
+        {needsStore && (
+          <p className={HINT}>
+            {group.areaId === null
+              ? '영업 중인 개인 매장만 보여요. 새로 등록하면 유형을 개인으로 바꿔 주세요.'
+              : '이 상권의 영업 중인 개인 매장만 보여요. 새로 등록할 때 상권을 선택하고 유형을 개인으로 바꿔 주세요.'}
+          </p>
         )}
         <form onSubmit={onReject} className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <label className={`${FIELD} sm:w-72`}>
