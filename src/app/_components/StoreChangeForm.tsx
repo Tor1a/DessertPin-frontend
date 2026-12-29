@@ -5,8 +5,7 @@ import {
   buildChoiceReport,
   CHANGE_CHOICES,
   reportResultMessage,
-  sendEndedReport,
-  sendReport,
+  sendChoiceReport,
   type ChangeChoice,
 } from "@/lib/report";
 import { currentVisitorId } from "@/lib/usage";
@@ -53,9 +52,7 @@ export default function StoreChangeForm({ menuSlug, storeId }: { menuSlug: strin
         evidenceUrl: text("evidenceUrl"),
         now: new Date().toISOString(),
       });
-      // 판매 종료에는 고칠 입력이 없고, 나머지는 400이면 입력을 확인하게 한다.
-      const send = choice === "ENDED" ? sendEndedReport : sendReport;
-      status = report.ok ? await send(report.body) : 400;
+      status = report.ok ? await sendChoiceReport(report.body) : 400;
     } catch {
       // 방문자 번호를 만들 수 없는 브라우저. 다시 시도 안내를 보여준다.
     }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildChoiceReport, buildReport, CHANGE_CHOICES, reportResultMessage, seenOnRange, sendEndedReport, sendReport, type ReportInput } from './report';
+import { buildChoiceReport, buildReport, CHANGE_CHOICES, reportResultMessage, seenOnRange, sendChoiceReport, sendReport, type ReportInput } from './report';
 
 const VISITOR = '11111111-2222-4333-8444-555555555555';
 const STORE = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
@@ -187,18 +187,25 @@ describe('sendReport', () => {
   });
 });
 
-describe('sendEndedReport', () => {
-  const body = { visitorId: VISITOR, kind: 'ENDED', menuSlug: 'butter-tteok', storeId: STORE } as const;
-
+describe('sendChoiceReport', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // 입력이 없는 버튼이라 400은 이미 판매처가 아니라는 뜻이다. 고칠 입력을 안내하지 않는다.
-  it.each([
-    [400, 204],
-    [204, 204],
-    [500, 500],
-  ])('%s 응답은 %s로 본다', async (status, expected) => {
+  // 입력 형식은 보내기 전에 거르므로 카드 제보의 400은 이미 판매처가 아니라는 뜻이다. 고칠 입력을 안내하지 않는다.
+  it.each(CHANGE_CHOICES)('%s 제보의 400은 접수(204)로 본다', async (choice) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 400 }));
+    const report = buildChoiceReport(choice, {
+      visitorId: VISITOR,
+      menuSlug: 'butter-tteok',
+      storeId: STORE,
+      now: '2026-12-29T00:00:00Z',
+    });
+    if (!report.ok) throw new Error(report.error);
+    await expect(sendChoiceReport(report.body)).resolves.toBe(204);
+  });
+
+  it.each([204, 500])('%s 응답은 그대로 돌려준다', async (status) => {
+    const body = { visitorId: VISITOR, kind: 'ENDED', menuSlug: 'butter-tteok', storeId: STORE } as const;
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status }));
-    await expect(sendEndedReport(body)).resolves.toBe(expected);
+    await expect(sendChoiceReport(body)).resolves.toBe(status);
   });
 });

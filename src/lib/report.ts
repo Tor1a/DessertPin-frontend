@@ -152,8 +152,9 @@ export async function sendReport(body: ReportBody): Promise<number | 'network'> 
   }
 }
 
-// 판매 종료 버튼에는 고칠 입력이 없다. 400은 화면이 낡아 이미 공개 판매처가 아닌 경우라 접수한 것으로 본다.
-export async function sendEndedReport(body: ReportBody): Promise<number | 'network'> {
+// 판매처 카드 제보의 입력 형식은 buildReport가 먼저 거른다. 서버의 400은 화면이 낡아 이미 공개 판매처가 아닌 경우라
+// 고칠 입력이 없으므로 접수한 것으로 본다.
+export async function sendChoiceReport(body: ReportBody): Promise<number | 'network'> {
   const status = await sendReport(body);
   return status === 400 ? 204 : status;
 }
