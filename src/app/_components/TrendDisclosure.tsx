@@ -20,9 +20,12 @@ export default function TrendDisclosure({ evidence, history, current }: Props) {
   }
   return (
     <details className="group mt-6">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 text-label font-bold text-ink shadow-card hover:bg-sunken lg:px-5 [&::-webkit-details-marker]:hidden">
-        유행 근거 보기
-        <ChevronDownIcon size={18} className="shrink-0 transition-transform duration-200 group-open:rotate-180" />
+      {/* summary의 display를 바꾸면 일부 Safari가 펼침 버튼으로 읽지 않아, 배치는 안쪽 span이 맡는다 */}
+      <summary className="cursor-pointer list-none rounded-card border border-line bg-surface text-label font-bold text-ink shadow-card hover:bg-sunken [&::-webkit-details-marker]:hidden">
+        <span className="flex min-h-11 items-center justify-between gap-3 px-4 lg:px-5">
+          유행 근거 보기
+          <ChevronDownIcon size={18} className="shrink-0 transition-transform duration-200 group-open:rotate-180" />
+        </span>
       </summary>
       <div className="[&>section:first-child]:mt-3">
         <TrendEvidence evidence={evidence} />

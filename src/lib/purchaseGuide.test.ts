@@ -97,6 +97,11 @@ describe('offeringRows', () => {
       '방문 구매',
     ]);
   });
+
+  it('방식이 섞인 매장은 근거 링크만 있는 줄에도 방식을 적는다', () => {
+    const source = { sourceUrl: 'https://a.kr/post' };
+    expect(modeLabels(row('WALK_IN', source), row('RESERVATION', source))).toEqual(['방문 구매', '예약 필수']);
+  });
 });
 
 describe('purchaseActions', () => {

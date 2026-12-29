@@ -39,7 +39,7 @@ export function offeringRows(offerings: PublicOffering[]): OfferingRow[] {
     if (!described && !offering.sourceUrl) {
       return [];
     }
-    return [{ offering, modeLabel: mixed && described ? PURCHASE_MODE_LABELS[offering.purchaseMode] : null }];
+    return [{ offering, modeLabel: mixed ? PURCHASE_MODE_LABELS[offering.purchaseMode] : null }];
   });
 }
 

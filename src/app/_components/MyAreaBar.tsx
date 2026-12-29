@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MAX_FAV_AREAS } from "@/lib/favorites";
 import type { AreaRef } from "@/lib/types";
@@ -16,7 +17,7 @@ const CHIP =
 export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
   // 공개 목록에서 빠진 상권을 저장 목록에서 지운다
   useMyArea(areas, { pruneInvalid: true });
-  const { areas: saved, addArea, removeArea, makeDefault } = useFavorites();
+  const { menus, areas: saved, toggleMenu, addArea, removeArea, makeDefault } = useFavorites();
   const mounted = useMounted();
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
@@ -38,6 +39,8 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
   // 상권 추가는 편집 중이거나 저장한 상권이 없을 때만 보인다
   const canAdd = editing || saved.length === 0;
   const picking = canAdd && open;
+  // 저장한 상권을 모두 빼면 "완료" 버튼이 없어지므로 편집 화면도 닫는다
+  const showMenus = editing && saved.length > 0;
 
   // 누른 버튼이 사라져도 키보드 위치를 잃지 않게 펼침 버튼으로 돌려놓는다
   const refocus = () => {
@@ -50,7 +53,7 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
     <div className="mt-3">
       <div className="flex flex-wrap items-center gap-2">
         {saved.length > 0 && (
-          <ul aria-label="관심 상권" className="flex max-w-full flex-wrap gap-2">
+          <ul id="my-area-saved" aria-label="관심 상권" className="flex max-w-full flex-wrap gap-2">
             {saved.map((area, index) => (
               <li
                 key={area.slug}
@@ -110,6 +113,8 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
           <button
             ref={editRef}
             type="button"
+            aria-expanded={editing}
+            aria-controls="my-area-saved"
             onClick={() => {
               setEditing((v) => !v);
               setOpen(false);
@@ -155,6 +160,43 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
       <p role="status" className={showFull ? "mt-2 text-caption text-ink-3" : undefined}>
         {showFull ? `관심 상권은 ${MAX_FAV_AREAS}곳까지 저장할 수 있어요` : null}
       </p>
+      {showMenus && (
+        <div role="group" aria-labelledby="my-menus-label" className="mt-3">
+          <p id="my-menus-label" className="text-label font-bold text-ink">
+            관심 메뉴
+          </p>
+          {menus.length === 0 ? (
+            <p className="mt-1 text-caption text-ink-3">메뉴 페이지에서 ☆를 눌러 관심 메뉴를 저장해 보세요</p>
+          ) : (
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {menus.map((menu) => (
+                <li
+                  key={menu.slug}
+                  className="inline-flex min-h-11 max-w-full flex-wrap items-center rounded-chip border border-line-strong bg-surface pr-1 pl-1"
+                >
+                  <Link
+                    href={`/menus/${menu.slug}`}
+                    className="inline-flex min-h-11 min-w-0 items-center rounded-chip px-3 text-label font-semibold text-ink transition-colors [overflow-wrap:anywhere] hover:bg-sunken"
+                  >
+                    {menu.name}
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label={`${menu.name} 빼기`}
+                    onClick={() => {
+                      toggleMenu(menu);
+                      refocus();
+                    }}
+                    className={TEXT_BUTTON}
+                  >
+                    빼기
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }
