@@ -28,6 +28,21 @@ export function storeModeLabels(offerings: Pick<PublicOffering, 'purchaseMode'>[
   );
 }
 
+export type OfferingRow = { offering: PublicOffering; modeLabel: string | null };
+
+// 구매 방식은 카드 위쪽 배지가 이미 보여 준다. 줄에는 거기에 없는 정보만 남긴다.
+// 방식이 섞인 매장은 어느 상품·안내가 어느 방식인지가 추가 정보라서 함께 적는다.
+export function offeringRows(offerings: PublicOffering[]): OfferingRow[] {
+  const mixed = new Set(offerings.map((o) => o.purchaseMode)).size > 1;
+  return offerings.flatMap((offering) => {
+    const described = Boolean(offering.displayName || offering.price !== null || offering.saleNote);
+    if (!described && !offering.sourceUrl) {
+      return [];
+    }
+    return [{ offering, modeLabel: mixed && described ? PURCHASE_MODE_LABELS[offering.purchaseMode] : null }];
+  });
+}
+
 // actions[0]이 대표 버튼이다.
 export function purchaseActions(
   store: Pick<PublicStore, 'name' | 'lat' | 'lng' | 'instagramHandle' | 'orderUrl' | 'offerings'>,
