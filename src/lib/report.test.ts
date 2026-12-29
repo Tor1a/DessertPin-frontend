@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildReport, reportResultMessage, seenOnRange, sendReport, type ReportInput } from './report';
+import { buildReport, reportResultMessage, seenOnRange, sendEndedReport, sendReport, type ReportInput } from './report';
 
 const VISITOR = '11111111-2222-4333-8444-555555555555';
 const STORE = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
@@ -73,6 +73,10 @@ describe('buildReport', () => {
     ['스킴 없는 링크', { evidenceUrl: 'instagram.com/new' }],
     ['주소 없는 링크', { evidenceUrl: 'https://' }],
     ['NUL 문자', { note: 'a\u0000b' }],
+    ['메모의 폭 없는 문자', { note: '\u2764\u200d\u{1f525}' }],
+    ['이름의 제어 문자', { storeName: '새\t가게' }],
+    ['호스트 없는 링크', { evidenceUrl: 'https:///x' }],
+    ['링크의 유니코드 공백', { storeLink: 'https://a.com/\u3000b' }],
     ['내일', { seenOn: '2026-12-29' }],
     ['61일 전', { seenOn: '2026-10-28' }],
     ['없는 날짜', { seenOn: '2026-11-31' }],
@@ -129,5 +133,21 @@ describe('sendReport', () => {
   it('연결에 실패하면 network다', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(sendReport(body)).resolves.toBe('network');
+  });
+});
+
+describe('sendEndedReport', () => {
+  const body = { visitorId: VISITOR, kind: 'ENDED', menuSlug: 'butter-tteok', storeId: STORE } as const;
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  // 입력이 없는 버튼이라 400은 이미 판매처가 아니라는 뜻이다. 고칠 입력을 안내하지 않는다.
+  it.each([
+    [400, 204],
+    [204, 204],
+    [500, 500],
+  ])('%s 응답은 %s로 본다', async (status, expected) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status }));
+    await expect(sendEndedReport(body)).resolves.toBe(expected);
   });
 });

@@ -2,7 +2,9 @@ import { kstDay } from './publicFormat';
 import type { PurchaseMode } from './types';
 
 const REPORTS_PATH = '/api/public/reports';
-const LINK = /^https?:\/\/\S+$/i;
+// 서버(ReportRequest)의 TEXT·LINK와 같은 규칙이다.
+const HIDDEN_CHAR = /[\p{Cc}\p{Cf}]/u;
+const LINK = /^https?:\/\/[^\p{Z}\p{Cc}\p{Cf}/?#][^\p{Z}\p{Cc}\p{Cf}]*$/iu;
 const SEEN_ON_DAYS = 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const INVALID = '입력한 내용을 확인해 주세요.';
@@ -56,7 +58,7 @@ function isSeenOn(day: string, now: string): boolean {
   return day >= min && day <= max;
 }
 
-const fits = (value: string, max: number) => value.length <= max && !value.includes('\u0000');
+const fits = (value: string, max: number) => value.length <= max && !HIDDEN_CHAR.test(value);
 const isLink = (value: string, max: number) => fits(value, max) && LINK.test(value);
 
 // 서버와 같은 규칙으로 먼저 거른다. 매장·메뉴의 공개 여부는 서버만 안다.
@@ -119,4 +121,10 @@ export async function sendReport(body: ReportBody): Promise<number | 'network'> 
   } catch {
     return 'network';
   }
+}
+
+// 판매 종료 버튼에는 고칠 입력이 없다. 400은 화면이 낡아 이미 공개 판매처가 아닌 경우라 접수한 것으로 본다.
+export async function sendEndedReport(body: ReportBody): Promise<number | 'network'> {
+  const status = await sendReport(body);
+  return status === 400 ? 204 : status;
 }

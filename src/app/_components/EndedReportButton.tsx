@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { buildReport, reportResultMessage, sendReport } from "@/lib/report";
+import { buildReport, reportResultMessage, sendEndedReport } from "@/lib/report";
 import { currentVisitorId } from "@/lib/usage";
 import { PRIMARY_BUTTON, REPORT_NOTICE, SECONDARY_BUTTON } from "./reportStyles";
 
@@ -30,7 +30,7 @@ export default function EndedReportButton({ menuSlug, storeId }: { menuSlug: str
         storeId,
         now: new Date().toISOString(),
       });
-      status = report.ok ? await sendReport(report.body) : 400;
+      status = report.ok ? await sendEndedReport(report.body) : 400;
     } catch {
       // 방문자 번호를 만들 수 없는 브라우저. 다시 시도 안내를 보여준다.
     }
