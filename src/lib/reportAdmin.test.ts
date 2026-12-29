@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupTitle, reportKindLabel, reportersLine, safeLink, selectableStores } from './reportAdmin';
+import { changeFieldLabel, groupTitle, reportKindLabel, reportersLine, safeLink, selectableStores } from './reportAdmin';
 import type { AdminStore, ReportGroup } from './types';
 
 const group: ReportGroup = {
@@ -26,6 +26,18 @@ describe('reportKindLabel', () => {
   it('종류를 한글로 바꾼다', () => {
     expect(reportKindLabel('NEW_STORE')).toBe('신규 판매처');
     expect(reportKindLabel('ENDED')).toBe('판매 종료');
+    expect(reportKindLabel('CHANGE')).toBe('정보 수정');
+  });
+});
+
+describe('changeFieldLabel', () => {
+  it('정보 수정 항목을 한글로 바꾼다', () => {
+    expect((['PRICE', 'DAYS', 'RESERVATION', 'OTHER'] as const).map(changeFieldLabel)).toEqual([
+      '가격',
+      '판매 요일',
+      '예약 방식',
+      '기타',
+    ]);
   });
 });
 

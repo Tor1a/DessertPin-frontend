@@ -10,12 +10,24 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const INVALID = '입력한 내용을 확인해 주세요.';
 const RETRY = '잠시 후 다시 시도해 주세요.';
 
-export type ReportKind = 'NEW_STORE' | 'ENDED';
+export type ReportKind = 'NEW_STORE' | 'ENDED' | 'CHANGE';
+export type ChangeField = 'PRICE' | 'DAYS' | 'RESERVATION' | 'OTHER';
+
+// 판매처 카드의 "정보가 달라졌나요?" 선택지. 판매 종료만 ENDED 제보이고 나머지는 CHANGE의 항목이다.
+export type ChangeChoice = 'ENDED' | ChangeField;
+export const CHANGE_CHOICES: [ChangeChoice, string][] = [
+  ['ENDED', '판매가 끝났어요'],
+  ['PRICE', '가격이 달라요'],
+  ['DAYS', '판매 요일이 달라요'],
+  ['RESERVATION', '예약 방식이 달라요'],
+  ['OTHER', '기타'],
+];
 
 export type ReportBody = {
   visitorId: string;
   kind: ReportKind;
   menuSlug: string;
+  changeField?: ChangeField;
   storeId?: string;
   storeName?: string;
   areaSlug?: string;
@@ -32,6 +44,8 @@ export type ReportInput = {
   menuSlug: string;
   // 목록에 없는 매장이면 null이고 storeName과 areaSlug를 쓴다.
   storeId: string | null;
+  // CHANGE에서만 쓴다.
+  changeField?: ChangeField;
   storeName?: string;
   areaSlug?: string;
   storeLink?: string;
@@ -74,7 +88,13 @@ export function buildReport(input: ReportInput): { ok: true; body: ReportBody } 
     return storeId ? { ok: true, body: { ...body, storeId } } : invalid;
   }
 
-  if (storeId) {
+  if (kind === 'CHANGE') {
+    if (!storeId || !input.changeField) {
+      return invalid;
+    }
+    body.storeId = storeId;
+    body.changeField = input.changeField;
+  } else if (storeId) {
     body.storeId = storeId;
   } else {
     const storeName = input.storeName?.trim() ?? '';
@@ -101,6 +121,15 @@ export function buildReport(input: ReportInput): { ok: true; body: ReportBody } 
   if (input.purchaseMode) body.purchaseMode = input.purchaseMode;
   if (note) body.note = note;
   return { ok: true, body };
+}
+
+export function buildChoiceReport(
+  choice: ChangeChoice,
+  input: Omit<ReportInput, 'kind' | 'changeField'>,
+): ReturnType<typeof buildReport> {
+  return choice === 'ENDED'
+    ? buildReport({ ...input, kind: 'ENDED' })
+    : buildReport({ ...input, kind: 'CHANGE', changeField: choice });
 }
 
 // 서버는 저장하지 않은 제보에도 204를 준다.

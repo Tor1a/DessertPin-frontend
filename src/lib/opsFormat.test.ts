@@ -115,10 +115,20 @@ describe('recheckLine', () => {
   it('매장, 메뉴, 제보 종류를 한 줄로 적는다', () => {
     expect(recheckLine({ ...recheck, kind: 'NEW_STORE' })).toBe('성수당 · 버터떡 · 신규 판매처 제보');
     expect(recheckLine({ ...recheck, kind: 'ENDED' })).toBe('성수당 · 버터떡 · 판매 종료 제보');
+    expect(recheckLine({ storeName: '확인가게', menuName: '버터떡', kind: 'CHANGE' })).toBe('확인가게 · 버터떡 · 정보 수정 제보');
   });
 });
 
 describe('recheckBadge', () => {
+  it('정보 수정 재확인은 메뉴 옆에 종류를 적는다', () => {
+    expect(
+      recheckBadge([
+        { menuName: '버터떡', kind: 'CHANGE' },
+        { menuName: '소금빵', kind: 'ENDED' },
+      ]),
+    ).toBe('제보 재확인: 버터떡(정보 수정), 소금빵');
+  });
+
   it('재확인할 메뉴 이름을 순서대로 적는다', () => {
     expect(recheckBadge([{ menuName: '버터떡' }, { menuName: '소금빵' }])).toBe('제보 재확인: 버터떡, 소금빵');
   });

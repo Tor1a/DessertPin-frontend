@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { kstDateTime, kstDay } from '@/lib/publicFormat';
-import { groupTitle, reportersLine, reportKindLabel, safeLink, selectableStores } from '@/lib/reportAdmin';
+import { changeFieldLabel, groupTitle, reportersLine, reportKindLabel, safeLink, selectableStores } from '@/lib/reportAdmin';
 import { PURCHASE_MODE_LABELS } from '@/lib/surveyDraft';
 import type { AdminReports, AdminStore, ReportGroup, ReportItem } from '@/lib/types';
 import EmptyNote from '@/app/_components/EmptyNote';
@@ -278,6 +278,7 @@ function ItemLine({ item }: { item: ReportItem }) {
         {item.seenOn && ` · 목격일 ${item.seenOn}`}
         {item.purchaseMode && ` · ${PURCHASE_MODE_LABELS[item.purchaseMode]}`}
       </p>
+      {item.changeField && <p className="font-semibold">{changeFieldLabel(item.changeField)}</p>}
       {item.storeLink && <ReportLink label="매장 링크" url={item.storeLink} />}
       {item.evidenceUrl && <ReportLink label="근거 링크" url={item.evidenceUrl} />}
       {item.note && <p className="whitespace-pre-wrap">{item.note}</p>}

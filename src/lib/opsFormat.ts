@@ -55,10 +55,11 @@ export function recheckLine(r: Pick<DashboardRecheck, 'storeName' | 'menuName' |
   return `${r.storeName} · ${r.menuName} · ${reportKindLabel(r.kind)} 제보`;
 }
 
-// 한 메뉴에 신규·종료 제보가 함께 있어도 이름은 한 번만 적는다.
-export function recheckBadge(rechecks: Pick<Recheck, 'menuName'>[] = []): string | null {
+// 같은 메뉴 이름은 한 번만 적는다. 정보 수정은 무엇을 볼지 다르므로 종류를 함께 적는다.
+export function recheckBadge(rechecks: (Pick<Recheck, 'menuName'> & Partial<Pick<Recheck, 'kind'>>)[] = []): string | null {
   if (rechecks.length === 0) return null;
-  return `제보 재확인: ${[...new Set(rechecks.map((r) => r.menuName))].join(', ')}`;
+  const names = rechecks.map((r) => (r.kind === 'CHANGE' ? `${r.menuName}(${reportKindLabel(r.kind)})` : r.menuName));
+  return `제보 재확인: ${[...new Set(names)].join(', ')}`;
 }
 
 // 기한 필터는 기본으로 켜져 있고 주소에 due=0이 있을 때만 끈다.

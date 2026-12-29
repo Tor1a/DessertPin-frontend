@@ -1,9 +1,16 @@
-import type { ReportKind } from './report';
+import type { ChangeField, ReportKind } from './report';
 import type { AdminStore, ReportGroup } from './types';
 
-const KIND_LABELS: Record<ReportKind, string> = { NEW_STORE: '신규 판매처', ENDED: '판매 종료' };
+const KIND_LABELS: Record<ReportKind, string> = { NEW_STORE: '신규 판매처', ENDED: '판매 종료', CHANGE: '정보 수정' };
+const CHANGE_FIELD_LABELS: Record<ChangeField, string> = {
+  PRICE: '가격',
+  DAYS: '판매 요일',
+  RESERVATION: '예약 방식',
+  OTHER: '기타',
+};
 
 export const reportKindLabel = (kind: ReportKind): string => KIND_LABELS[kind];
+export const changeFieldLabel = (field: ChangeField): string => CHANGE_FIELD_LABELS[field];
 
 export function groupTitle(group: ReportGroup): string {
   if (group.storeId) return group.storeName ?? '';

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildReport, reportResultMessage, seenOnRange, sendEndedReport, sendReport, type ReportInput } from './report';
+import { buildChoiceReport, buildReport, CHANGE_CHOICES, reportResultMessage, seenOnRange, sendEndedReport, sendReport, type ReportInput } from './report';
 
 const VISITOR = '11111111-2222-4333-8444-555555555555';
 const STORE = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
@@ -94,6 +94,57 @@ describe('buildReport', () => {
     ['60일 전', { seenOn: '2026-10-29' }],
   ] as [string, Partial<ReportInput>][])('%s은 받는다', (_, patch) => {
     expect(buildReport({ ...unlisted, ...patch }).ok).toBe(true);
+  });
+});
+
+describe('buildChoiceReport', () => {
+  const input = { visitorId: VISITOR, menuSlug: 'butter-tteok', storeId: STORE, now: NOW };
+  const base = { visitorId: VISITOR, menuSlug: 'butter-tteok', storeId: STORE };
+
+  it('선택지는 다섯 가지다', () => {
+    expect(CHANGE_CHOICES).toEqual([
+      ['ENDED', '판매가 끝났어요'],
+      ['PRICE', '가격이 달라요'],
+      ['DAYS', '판매 요일이 달라요'],
+      ['RESERVATION', '예약 방식이 달라요'],
+      ['OTHER', '기타'],
+    ]);
+  });
+
+  it('endedChoiceSendsEnded', () => {
+    expect(buildChoiceReport('ENDED', { ...input, note: '남은 입력', evidenceUrl: 'https://a.com' })).toEqual({
+      ok: true,
+      body: { ...base, kind: 'ENDED' },
+    });
+  });
+
+  it('priceChoiceSendsChange', () => {
+    expect(buildChoiceReport('PRICE', { ...input, note: ' 올랐어요 ', evidenceUrl: ' https://a.com/p ' })).toEqual({
+      ok: true,
+      body: { ...base, kind: 'CHANGE', changeField: 'PRICE', evidenceUrl: 'https://a.com/p', note: '올랐어요' },
+    });
+  });
+
+  it.each(['DAYS', 'RESERVATION', 'OTHER'] as const)('%s은 빈 선택 항목 없이 CHANGE로 보낸다', (choice) => {
+    expect(buildChoiceReport(choice, { ...input, note: '', evidenceUrl: '' })).toEqual({
+      ok: true,
+      body: { ...base, kind: 'CHANGE', changeField: choice },
+    });
+  });
+
+  it.each([
+    ['매장 없음', { storeId: null }],
+    ['메모 201자', { note: '가'.repeat(201) }],
+    ['근거 링크 스킴', { evidenceUrl: 'javascript:alert(1)' }],
+  ] as [string, Partial<Parameters<typeof buildChoiceReport>[1]>][])(
+    '정보 수정은 %s이면 거절한다',
+    (_, patch) => {
+      expect(buildChoiceReport('PRICE', { ...input, ...patch })).toEqual(INVALID);
+    },
+  );
+
+  it('CHANGE는 항목이 필수다', () => {
+    expect(buildReport({ ...listed, kind: 'CHANGE' })).toEqual(INVALID);
   });
 });
 
