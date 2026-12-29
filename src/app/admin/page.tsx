@@ -83,13 +83,15 @@ function Dashboard({ data, now }: { data: DashboardData; now: string }) {
         )}
       </section>
 
-      <section className={TILE}>
-        <h2 className={SECTION_TITLE}>
-          <Link href="/admin/reports" className={LINK}>
-            검수할 제보 {pendingReports}건
-          </Link>
-        </h2>
-      </section>
+      {pendingReports > 0 && (
+        <section className={TILE}>
+          <h2 className={SECTION_TITLE}>
+            <Link href="/admin/reports" className={LINK}>
+              검수할 제보 {pendingReports}건
+            </Link>
+          </h2>
+        </section>
+      )}
 
       <section className={TILE}>
         <h2 className={SECTION_TITLE}>승격 검토</h2>
