@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MY_AREA_KEY, orderAreaChips, orderArrivals } from './myArea';
+import { MY_AREA_KEY, findMyArea, orderAreaChips, orderArrivals } from './myArea';
 import type { AreaCount } from './types';
 
 const count = (slug: string, name: string): AreaCount => ({ slug, name, storeCount: 2, latestFirstSeenOn: null });
@@ -7,6 +7,19 @@ const count = (slug: string, name: string): AreaCount => ({ slug, name, storeCou
 describe('MY_AREA_KEY', () => {
   it('저장 키가 정해져 있다', () => {
     expect(MY_AREA_KEY).toBe('dessertpin.myArea');
+  });
+});
+
+describe('findMyArea', () => {
+  const areas = [{ slug: 'seongsu', name: '성수' }];
+
+  it('저장한 slug를 목록의 현재 이름으로 돌려준다', () => {
+    expect(findMyArea(areas, { slug: 'seongsu', name: '옛 이름' })).toEqual(areas[0]);
+  });
+
+  it('저장값이 없거나 목록에 없는 slug면 미설정이다', () => {
+    expect(findMyArea(areas, null)).toBeNull();
+    expect(findMyArea(areas, { slug: 'gone', name: '사라진 곳' })).toBeNull();
   });
 });
 

@@ -33,7 +33,10 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
           type="button"
           aria-expanded={open}
           aria-controls="my-area-list"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            setOpen((v) => !v);
+            setFull(false);
+          }}
           className={myArea ? TEXT_BUTTON : `${CHIP} border-line-strong bg-surface text-ink hover:border-ink hover:bg-sunken`}
         >
           {myArea ? "변경" : "내 동네 고르기"}
@@ -71,11 +74,10 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
           );
         })}
       </ul>
-      {open && full && (
-        <p role="status" className="mt-2 text-caption text-ink-3">
-          관심 상권은 {MAX_FAV_AREAS}곳까지 저장할 수 있어요
-        </p>
-      )}
+      {/* 안내를 읽어 주도록 영역은 남겨 두고 내용만 바꾼다 */}
+      <p role="status" className={open && full ? "mt-2 text-caption text-ink-3" : undefined}>
+        {open && full ? `관심 상권은 ${MAX_FAV_AREAS}곳까지 저장할 수 있어요` : null}
+      </p>
     </div>
   );
 }

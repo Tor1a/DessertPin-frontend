@@ -53,11 +53,8 @@ export function migrateMyArea(myAreaRaw: string | null, favAreasRaw: string | nu
   return old ? [old] : null;
 }
 
-// valid에 있는 것만 현재 이름으로 남긴다. valid가 비었으면 판단할 근거가 없어 그대로 둔다.
+// valid에 있는 것만 현재 이름으로 남긴다. valid는 서버에서 실제로 받은 목록이라, 비었으면 모두 지운다.
 export function pruneFavs(list: Fav[], valid: Fav[]): Fav[] {
-  if (valid.length === 0) {
-    return list;
-  }
   return list.flatMap((f) => {
     const now = valid.find((v) => v.slug === f.slug);
     return now ? [{ slug: now.slug, name: now.name }] : [];
@@ -114,10 +111,14 @@ export function makeDefault(slug: string) {
   save(areasStore, before, [...before.filter((a) => a.slug === slug), ...before.filter((a) => a.slug !== slug)]);
 }
 
-// 조회 응답을 받았을 때만 부른다. 응답을 못 받았으면 지우지 않는다.
+export function pruneAreas(valid: Fav[]) {
+  const before = areas();
+  save(areasStore, before, pruneFavs(before, valid));
+}
+
+// 조회에 성공했고 그 응답이 지금 목록으로 요청한 것일 때만 부른다. 응답에 없는 항목은 지워진다.
 export function prune(valid: { menus: Fav[]; areas: Fav[] }) {
-  const m = menus();
-  save(menusStore, m, pruneFavs(m, valid.menus));
-  const a = areas();
-  save(areasStore, a, pruneFavs(a, valid.areas));
+  const before = menus();
+  save(menusStore, before, pruneFavs(before, valid.menus));
+  pruneAreas(valid.areas);
 }

@@ -64,9 +64,9 @@ describe('pruneFavs', () => {
     expect(pruneFavs([fav('a', '옛'), fav('gone'), fav('b')], [fav('b'), fav('a', '새')])).toEqual([fav('a', '새'), fav('b')]);
   });
 
-  // 호출부는 조회 응답을 받았을 때만 prune을 부른다. 빈 valid는 판단 근거가 없는 것으로 본다.
-  it('pruneOnlyWithResponse', () => {
-    expect(pruneFavs([fav('a')], [])).toEqual([fav('a')]);
+  // 응답을 못 받았을 때 지우지 않는 것은 호출부 몫이다. 받은 응답의 빈 목록은 모두 내려갔다는 뜻이다.
+  it('emptyValidRemovesAll', () => {
+    expect(pruneFavs([fav('a'), fav('b')], [])).toEqual([]);
   });
 });
 
@@ -130,6 +130,21 @@ describe('관심 목록 저장', () => {
     expect(fn).not.toHaveBeenCalled();
     m.prune({ menus: [fav('b', 'B')], areas: [] });
     expect(storage.values.get(FAV_MENUS_KEY)).toBe(JSON.stringify([fav('b', 'B')]));
+  });
+
+  it('응답의 빈 목록은 저장 목록을 비운다', async () => {
+    const storage = memoryStorage({ [FAV_MENUS_KEY]: JSON.stringify([fav('a')]), [FAV_AREAS_KEY]: JSON.stringify([fav('s')]) });
+    const m = await load(storage);
+    m.prune({ menus: [], areas: [] });
+    expect([storage.values.get(FAV_MENUS_KEY), storage.values.get(FAV_AREAS_KEY)]).toEqual(['[]', '[]']);
+  });
+
+  it('pruneAreas는 관심 메뉴를 건드리지 않는다', async () => {
+    const storage = memoryStorage({ [FAV_MENUS_KEY]: JSON.stringify([fav('a')]), [FAV_AREAS_KEY]: JSON.stringify([fav('s'), fav('gone')]) });
+    const m = await load(storage);
+    m.pruneAreas([fav('s', '새')]);
+    expect(storage.values.get(FAV_AREAS_KEY)).toBe(JSON.stringify([fav('s', '새')]));
+    expect(storage.values.get(FAV_MENUS_KEY)).toBe(JSON.stringify([fav('a')]));
   });
 
   it('storageThrowsFallsBackToMemory', async () => {
