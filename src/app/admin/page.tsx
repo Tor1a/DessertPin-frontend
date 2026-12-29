@@ -167,9 +167,12 @@ function Dashboard({ data, now }: { data: DashboardData; now: string }) {
 
       <section className={`${TILE} md:col-span-2`}>
         <h2 className={SECTION_TITLE}>판매처 없는 동네</h2>
-        <p className={MUTED}>
-          {noStoreViews.recordingSince ? `${monthDay(noStoreViews.recordingSince)}부터 기록` : '아직 기록이 없어요'}
-        </p>
+        {/* 기록 시작일은 조회 기록의 것이다. 요청만 있는 목록 위에는 "기록이 없어요"를 쓰지 않는다. */}
+        {(noStoreViews.recordingSince || noStoreViews.top.length === 0) && (
+          <p className={MUTED}>
+            {noStoreViews.recordingSince ? `${monthDay(noStoreViews.recordingSince)}부터 기록` : '아직 기록이 없어요'}
+          </p>
+        )}
         {noStoreViews.top.length === 0 ? (
           <p className={MUTED}>판매처 없는 동네 요청·조회가 없어요</p>
         ) : (

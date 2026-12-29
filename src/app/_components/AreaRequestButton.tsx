@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { areaRequestStore, rememberRequest, requestedRecently, sendAreaRequest } from "@/lib/areaRequest";
 import { currentVisitorId } from "@/lib/usage";
 import { PRIMARY_BUTTON } from "./reportStyles";
@@ -20,6 +20,7 @@ export default function AreaRequestButton({ areaSlug, menuSlug }: Props) {
   );
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const statusRef = useRef<HTMLParagraphElement>(null);
 
   async function request() {
     setSending(true);
@@ -34,6 +35,8 @@ export default function AreaRequestButton({ areaSlug, menuSlug }: Props) {
     setFailed(!sent);
     if (sent) {
       areaRequestStore.write(rememberRequest(areaRequestStore.read(), key, new Date()));
+      // 버튼이 사라지므로 키보드 초점을 완료 문구로 옮긴다.
+      statusRef.current?.focus();
     }
   }
 
@@ -47,7 +50,7 @@ export default function AreaRequestButton({ areaSlug, menuSlug }: Props) {
           <p className="text-caption text-ink-3">알림은 보내지 않아요. 조사할 때 참고해요.</p>
         </>
       )}
-      <p role="status" className="text-label font-semibold text-ink">
+      <p ref={statusRef} tabIndex={-1} role="status" className="text-label font-semibold text-ink">
         {done ? "요청을 받았어요. 조사할 때 참고할게요." : failed ? "잠시 후 다시 시도해 주세요." : ""}
       </p>
     </div>
