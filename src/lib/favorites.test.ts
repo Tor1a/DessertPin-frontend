@@ -147,6 +147,15 @@ describe('관심 목록 저장', () => {
     expect(storage.values.get(FAV_MENUS_KEY)).toBe(JSON.stringify([fav('a')]));
   });
 
+  it('이미 옮긴 뒤 옛 탭이 다시 쓴 내 동네는 지우고 목록은 그대로 둔다', async () => {
+    const saved = JSON.stringify([fav('a')]);
+    const storage = memoryStorage({ [FAV_AREAS_KEY]: saved, [MY_AREA_KEY]: JSON.stringify(fav('seongsu')) });
+    const m = await load(storage);
+    m.areasStore.subscribe(() => {});
+    expect(storage.values.has(MY_AREA_KEY)).toBe(false);
+    expect(storage.values.get(FAV_AREAS_KEY)).toBe(saved);
+  });
+
   it('storageThrowsFallsBackToMemory', async () => {
     const m = await load({ getItem: denied, setItem: denied, removeItem: denied });
     const fn = vi.fn();
@@ -161,6 +170,8 @@ describe('관심 목록 저장', () => {
   it('새 값을 저장하지 못하면 옛 내 동네를 지우지 않는다', async () => {
     const storage = { ...memoryStorage({ [MY_AREA_KEY]: JSON.stringify(fav('seongsu')) }), setItem: denied };
     const m = await load(storage);
+    m.areasStore.subscribe(() => {});
+    // 메모리에만 남은 상태에서 다시 구독해도 옛 값을 지우지 않는다
     m.areasStore.subscribe(() => {});
     expect(m.parseFavs(m.areasStore.read(), 5)).toEqual([fav('seongsu')]);
     expect(storage.values.has(MY_AREA_KEY)).toBe(true);

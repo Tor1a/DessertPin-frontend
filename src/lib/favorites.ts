@@ -63,6 +63,11 @@ export function pruneFavs(list: Fav[], valid: Fav[]): Fav[] {
 
 function migrate() {
   try {
+    // 이미 옮긴 뒤에 배포 전 화면을 띄워 둔 탭이 다시 쓴 옛 값은 지운다
+    if (localStorage.getItem(FAV_AREAS_KEY) !== null) {
+      localStorage.removeItem(MY_AREA_KEY);
+      return;
+    }
     const list = migrateMyArea(localStorage.getItem(MY_AREA_KEY), areasStore.read());
     // 새 키에 남기지 못했으면 옛 값을 지우지 않는다
     if (list && areasStore.write(JSON.stringify(list))) localStorage.removeItem(MY_AREA_KEY);

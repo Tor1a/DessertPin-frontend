@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchUpdates, syncUpdates, updateLine, updatesHeadline, type UpdatesResponse } from './updates';
+import { fetchUpdates, slugKey, syncUpdates, updateLine, updatesHeadline, type UpdatesResponse } from './updates';
 
 const fav = (slug: string) => ({ slug, name: slug });
 
@@ -44,6 +44,20 @@ it('lineText', () => {
     latestAt: '2026-12-28T00:00:00Z',
   };
   expect(updateLine(item)).toBe('연남동 · 두바이쫀득쿠키 · 2곳 새로');
+});
+
+describe('slugKey', () => {
+  it('순서만 바뀌면 같은 키', () => {
+    expect(slugKey([fav('b'), fav('a')])).toBe('a,b');
+    expect(slugKey([fav('a'), fav('b')])).toBe('a,b');
+  });
+
+  it('원래 목록은 그대로 두고, 비었으면 빈 문자열', () => {
+    const list = [fav('b'), fav('a')];
+    slugKey(list);
+    expect(list).toEqual([fav('b'), fav('a')]);
+    expect(slugKey([])).toBe('');
+  });
 });
 
 describe('fetchUpdates', () => {

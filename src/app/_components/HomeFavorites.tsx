@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { readFavorites } from "@/lib/favorites";
-import { syncUpdates, updateLine, updatesHeadline, type UpdatesResponse } from "@/lib/updates";
+import { slugKey, syncUpdates, updateLine, updatesHeadline, type UpdatesResponse } from "@/lib/updates";
 import { useFavorites } from "./useFavorites";
 import { useLastVisit } from "./useLastVisit";
 
+const subscribe = () => () => {};
+
 // 홈의 "내 관심". 방문자마다 달라 브라우저에서만 그린다.
 export default function HomeFavorites() {
+  // 서버 렌더와 하이드레이션에서는 저장 목록을 아직 몰라 false. 이때 안내를 보이면 저장한 사람에게 잘못 보인다.
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   const { menus, areas, prune } = useFavorites();
   const baseline = useLastVisit();
-  const areaKey = areas.map((a) => a.slug).join(",");
-  const menuKey = menus.map((m) => m.slug).join(",");
+  const areaKey = slugKey(areas);
+  const menuKey = slugKey(menus);
   const key = `${areaKey}|${menuKey}|${baseline ?? ""}`;
   const [result, setResult] = useState<{ key: string; data: UpdatesResponse | null } | null>(null);
 
@@ -26,6 +30,8 @@ export default function HomeFavorites() {
       stale = true;
     };
   }, [areaKey, menuKey, baseline, key, prune]);
+
+  if (!mounted) return null;
 
   if (areas.length === 0) {
     return <p className="mt-3 text-caption text-ink-3">관심 상권을 저장하면 새 판매처를 알려 드려요</p>;

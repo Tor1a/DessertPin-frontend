@@ -33,6 +33,9 @@ export async function fetchUpdates(areas: string[], menus: string[], since: stri
 const sameSlugs = (requested: string[], now: Fav[]) =>
   requested.length === now.length && now.every((f) => requested.includes(f.slug));
 
+// 순서만 바뀐 목록(기본 상권 변경)은 같은 조회로 본다.
+export const slugKey = (list: Fav[]) => list.map((f) => f.slug).sort().join(',');
+
 // 조회하고, 그 사이에 저장 목록이 바뀌지 않았을 때만 정리한다. 바뀌었으면 새로 저장한 항목이 지워질 수 있다.
 export async function syncUpdates(
   areas: string[],
