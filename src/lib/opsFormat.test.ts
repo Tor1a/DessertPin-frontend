@@ -67,10 +67,10 @@ describe('parseDueParam', () => {
 });
 
 describe('noStoreViewLine', () => {
-  it('상권과 메뉴, 방문자 수, 조회 수를 한 줄로 적는다', () => {
+  it('상권과 메뉴, 요청 방문자 수, 조회 방문자 수를 한 줄로 적는다', () => {
     expect(
-      noStoreViewLine({ areaSlug: 'seongsu', areaName: '성수', menuSlug: 'dubai-cookie', menuName: '두바이 쿠키', views: 5, visitors: 3 }),
-    ).toBe('성수 · 두바이 쿠키 — 방문자 3명 · 조회 5회');
+      noStoreViewLine({ areaSlug: 'yeonnam', areaName: '연남동', menuSlug: 'butter-tteok', menuName: '버터떡', views: 9, visitors: 5, requesters: 3 }),
+    ).toBe('연남동 · 버터떡 — 요청 3명 · 조회 5명');
   });
 });
 

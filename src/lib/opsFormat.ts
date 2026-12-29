@@ -40,7 +40,7 @@ export function surveyCountsLabel(c: SurveyCounts): string {
 }
 
 export function noStoreViewLine(v: NoStoreView): string {
-  return `${v.areaName} · ${v.menuName} — 방문자 ${v.visitors}명 · 조회 ${v.views}회`;
+  return `${v.areaName} · ${v.menuName} — 요청 ${v.requesters}명 · 조회 ${v.visitors}명`;
 }
 
 export function nearPromotionLine(n: NearPromotion): string {

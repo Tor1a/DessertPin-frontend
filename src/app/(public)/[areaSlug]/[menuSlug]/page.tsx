@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import AreaChip from "@/app/_components/AreaChips";
+import AreaRequestButton from "@/app/_components/AreaRequestButton";
 import ChainNotes from "@/app/_components/ChainNotes";
 import EmptyNote from "@/app/_components/EmptyNote";
 import KakaoMap from "@/app/_components/KakaoMap";
@@ -103,6 +104,7 @@ export default async function AreaMenuPage({ params }: Props) {
                   <EmptyNote title={emptyText ?? nearestText!}>{emptyText && nearestText}</EmptyNote>
                 </div>
               )}
+              <AreaRequestButton key={`${area.slug}/${menu.slug}`} areaSlug={area.slug} menuSlug={menu.slug} />
               {otherAreas.length > 0 && (
                 <section aria-labelledby="other-areas" className="mt-6">
                   <h2 id="other-areas" className="text-heading font-bold text-ink">

@@ -221,6 +221,8 @@ export type NoStoreView = {
   menuName: string;
   views: number;
   visitors: number;
+  // 최근 30일 동안 조사를 요청한 방문자 수
+  requesters: number;
 };
 
 export type NearPromotion = { id: number; name: string; progress: SignalProgress; earliestExpiry: string };
