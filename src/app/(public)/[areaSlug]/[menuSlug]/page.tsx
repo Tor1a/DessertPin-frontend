@@ -7,6 +7,7 @@ import ChainNotes from "@/app/_components/ChainNotes";
 import EmptyNote from "@/app/_components/EmptyNote";
 import KakaoMap from "@/app/_components/KakaoMap";
 import MenuTitle from "@/app/_components/MenuTitle";
+import ReportForm from "@/app/_components/ReportForm";
 import StoreBrowser from "@/app/_components/StoreBrowser";
 import TrackingContext from "@/app/_components/TrackingContext";
 import TrackView from "@/app/_components/TrackView";
@@ -52,6 +53,8 @@ export default async function AreaMenuPage({ params }: Props) {
   const now = new Date().toISOString();
   const { area, menu, stores, chainNotes, nearest, otherAreas = [] } = data;
   const center = { lat: area.centerLat, lng: area.centerLng };
+  // 보관한 메뉴는 서버가 제보를 받지 않는다.
+  const reportsClosed = menu.status === "ARCHIVED";
   const emptyText = emptyStoresText(menu.status, area.name);
   const nearestText = nearestStoreText(menu.status, nearest);
   // 두 응답은 따로 캐시된다. 단계가 다르면 예전 단계의 시작일·사유를 붙이지 않는다.
@@ -77,7 +80,7 @@ export default async function AreaMenuPage({ params }: Props) {
       </nav>
       <div className="mt-4">
         {stores.length > 0 ? (
-          <TrackingContext menuSlug={menu.slug} areaSlug={area.slug}>
+          <TrackingContext menuSlug={menu.slug} areaSlug={area.slug} reportsClosed={reportsClosed}>
             <StoreBrowser
               stores={stores}
               sortKeys={["areaCenter", "published", "mine"]}
@@ -119,6 +122,9 @@ export default async function AreaMenuPage({ params }: Props) {
           </div>
         )}
       </div>
+      {!reportsClosed && (
+        <ReportForm menuSlug={menu.slug} area={{ slug: area.slug, name: area.name }} listedStoreIds={stores.map((s) => s.storeId)} />
+      )}
     </main>
   );
 }

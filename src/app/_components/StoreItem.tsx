@@ -1,5 +1,6 @@
 "use client";
 
+import EndedReportButton from "@/app/_components/EndedReportButton";
 import { useTracking } from "@/app/_components/TrackingContext";
 import { CheckIcon, NavigationIcon } from "@/app/explore/_components/icons";
 import { firstSeenLabel, priceLabel, PURCHASE_MODE_LABELS, verifiedLabel } from "@/lib/publicFormat";
@@ -84,7 +85,8 @@ export default function StoreItem({ store, now, distanceText, selected = false }
             target="_blank"
             onClick={() => {
               if (tracking) {
-                sendUsage({ type: actionEventType(action.kind), ...tracking, storeId: store.storeId });
+                const { menuSlug, areaSlug } = tracking;
+                sendUsage({ type: actionEventType(action.kind), menuSlug, areaSlug, storeId: store.storeId });
               }
             }}
             className={`${LINK_BUTTON} ${
@@ -96,6 +98,7 @@ export default function StoreItem({ store, now, distanceText, selected = false }
           </a>
         ))}
       </p>
+      {tracking?.areaSlug && !tracking.reportsClosed && <EndedReportButton menuSlug={tracking.menuSlug} storeId={store.storeId} />}
     </li>
   );
 }

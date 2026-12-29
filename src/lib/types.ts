@@ -1,3 +1,5 @@
+import type { ReportKind } from './report';
+
 export type MenuStatus = 'CANDIDATE' | 'TRENDING' | 'STEADY' | 'FADING' | 'ARCHIVED';
 export type PublicMenu = { slug: string; name: string; status: MenuStatus; trendingAt: string | null };
 export type SearchWeek = { from: string; to: string; avg: number };
@@ -35,6 +37,7 @@ export type AdminMenu = {
   status: MenuStatus;
   detectedAt: string | null;
   trendingAt: string | null;
+  progress: SignalProgress | null;
 };
 
 export type StoreType = 'UNKNOWN' | 'INDEPENDENT' | 'CHAIN' | 'CONVENIENCE';
@@ -71,15 +74,26 @@ export type SurveyListing = {
   purchaseMode: PurchaseMode;
   saleNote: string | null;
 };
+// 승인된 제보로 다시 확인해야 하는 매장·메뉴
+export type Recheck = { menuId: number; menuName: string; kind: ReportKind; requestedAt: string };
+export type DashboardRecheck = {
+  storeId: string;
+  storeName: string;
+  menuName: string;
+  kind: ReportKind;
+  requestedAt: string;
+};
 export type SurveyStore = {
   id: string;
   name: string;
   instagramHandle: string | null;
   checkTier: CheckTier;
   lastCheckedAt: string | null;
+  lastPartialCheckedAt: string | null;
   dueAt: string | null;
   results: Record<string, { result: CheckResult; checkedAt: string }>;
   listings: SurveyListing[];
+  rechecks?: Recheck[];
 };
 export type SurveyCounts = { unchecked: number; overdue: number; total: number };
 export type SurveyData = {
@@ -103,6 +117,27 @@ export type MenuSignal = {
   expiresAt: string | null;
   duplicateOfId: number | null;
 };
+export type TypeProgress = {
+  type: SignalType;
+  counted: number;
+  required: number;
+  qualified: boolean;
+  earliestExpiry: string | null;
+};
+export type SignalProgress = { types: TypeProgress[]; typesNeeded: number; promotable: boolean };
+export type SearchOrigin = {
+  query: string;
+  action: SearchDecisionAction;
+  decidedAt: string;
+  searchesAtDecision: number;
+};
+export type DiscoveryOrigin = {
+  term: string;
+  decision: 'PENDING' | 'REGISTERED' | 'MERGED' | 'DISMISSED';
+  firstSeenDate: string;
+  postCount: number;
+};
+export type MenuOrigins = { searches: SearchOrigin[]; discoveries: DiscoveryOrigin[] };
 export type AdminMenuDetail = {
   id: number;
   slug: string;
@@ -122,6 +157,8 @@ export type AdminMenuDetail = {
   photo: MenuPhoto | null;
   statusReason: string | null;
   chainNotes: AdminChainNote[];
+  progress: SignalProgress | null;
+  origins: MenuOrigins;
 };
 
 export type MenuTrend = {
@@ -186,6 +223,21 @@ export type NoStoreView = {
   visitors: number;
 };
 
+export type NearPromotion = { id: number; name: string; progress: SignalProgress; earliestExpiry: string };
+
+export type AreaCoverage = {
+  areaId: number | null;
+  areaName: string;
+  total: number;
+  unchecked: number;
+  notFound: number;
+  ended: number;
+  notPublic: number;
+  listed: number;
+};
+
+export type RisingUnsurveyed = { id: number; name: string; riseRatio: number | null; fetchedAt: string };
+
 export type DashboardData = {
   survey: {
     unchecked: number;
@@ -193,7 +245,51 @@ export type DashboardData = {
     top: { storeId: string; name: string; lastCheckedAt: string | null; dueAt: string | null }[];
   };
   promotable: { id: number; name: string }[];
+  nearPromotion: NearPromotion[];
+  risingUnsurveyed: RisingUnsurveyed[];
   discoveries: { pending: number };
   searches: { unmatched: number; withCandidates: number };
   noStoreViews: { recordingSince: string | null; top: NoStoreView[] };
+  rechecks?: { count: number; top: DashboardRecheck[] };
+  reports?: { pending: number };
 };
+
+export type SearchDecisionAction = 'REGISTERED' | 'ALIASED' | 'EVIDENCE' | 'DISMISSED';
+export type SearchDecision = {
+  query: string;
+  action: SearchDecisionAction;
+  menuId: number | null;
+  menuName: string | null;
+  searchesAtDecision: number;
+  decidedAt: string;
+};
+
+export type ReportItem = {
+  id: number;
+  seenOn: string | null;
+  evidenceUrl: string | null;
+  storeLink: string | null;
+  purchaseMode: PurchaseMode | null;
+  note: string | null;
+  createdAt: string;
+};
+export type ReportGroup = {
+  key: string;
+  kind: ReportKind;
+  menuId: number;
+  menuName: string;
+  storeId: string | null;
+  storeName: string | null;
+  areaId: number | null;
+  areaName: string | null;
+  reporters: number;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  decidedAt: string | null;
+  decisionReason: string | null;
+  linkedStoreId: string | null;
+  items: ReportItem[];
+};
+export type AdminReports = { pending: ReportGroup[]; recent: ReportGroup[] };

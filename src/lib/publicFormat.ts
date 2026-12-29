@@ -45,6 +45,11 @@ export function monthDay(isoOrDay: string): string {
   return `${Number(month)}월 ${Number(day)}일`;
 }
 
+// 시각(ISO)을 한국 시간 YYYY-MM-DD HH:mm:ss로 바꾼다.
+export function kstDateTime(iso: string): string {
+  return new Date(Date.parse(iso) + KST_OFFSET_MS).toISOString().slice(0, 19).replace('T', ' ');
+}
+
 export function priceLabel(price: number): string {
   return `${price.toLocaleString('ko-KR')}원`;
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { buildStorePatch, parseAreaForm, parseStoreForm, pruneAreaIds } from '@/lib/storeForm';
 import type { AdminStore, Area } from '@/lib/types';
@@ -24,10 +25,28 @@ import {
   SECTION_TITLE,
   SUB_TITLE,
 } from '../_ui/styles';
+import TableSkeleton from '../_ui/TableSkeleton';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
 
 export default function AdminStoresPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className={PAGE}>
+          <h1 className={PAGE_TITLE}>상권과 매장</h1>
+          <TableSkeleton rows={6} />
+        </main>
+      }
+    >
+      <StoresScreen />
+    </Suspense>
+  );
+}
+
+function StoresScreen() {
+  // 제보 검수에서 '매장 등록하러 가기'로 오면 이름을 채워 둔다.
+  const prefill = useSearchParams().get('name') ?? '';
   const [areas, setAreas] = useState<Area[]>([]);
   const [stores, setStores] = useState<AdminStore[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +62,7 @@ export default function AdminStoresPage() {
   const [areaLat, setAreaLat] = useState('');
   const [areaLng, setAreaLng] = useState('');
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState(prefill);
   const [address, setAddress] = useState('');
   const [lat, setLat] = useState('');
   const [lng, setLng] = useState('');

@@ -30,6 +30,8 @@ const detail = (over: Partial<AdminMenuDetail>): AdminMenuDetail => ({
   photo: null,
   statusReason: null,
   chainNotes: [],
+  progress: null,
+  origins: { searches: [], discoveries: [] },
   ...over,
 });
 

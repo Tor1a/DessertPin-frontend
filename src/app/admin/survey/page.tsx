@@ -4,20 +4,22 @@ import { useSearchParams } from 'next/navigation';
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import EmptyNote from '@/app/_components/EmptyNote';
 import { adminFetch } from '@/lib/adminFetch';
-import { dueLabel, parseDueParam, surveyCountsLabel } from '@/lib/opsFormat';
+import { dueLabel, emptySurveyTitle, parseDueParam, recheckBadge, surveyCountsLabel } from '@/lib/opsFormat';
 import {
   buildSubmission,
   checkedLabel,
   conditionLabel,
   hideAction,
   listingLabel,
+  partialCheckLabel,
   RESULT_LABELS,
   saveNotice,
+  toggleResult,
   type Draft,
   type DraftEntry,
   type SaveResponse,
 } from '@/lib/surveyDraft';
-import type { Area, SurveyData, SurveyListing } from '@/lib/types';
+import type { Area, CheckResult, SurveyData, SurveyListing } from '@/lib/types';
 import { ResultBadge } from '../_ui/Badges';
 import TableSkeleton from '../_ui/TableSkeleton';
 import {
@@ -40,6 +42,7 @@ import {
   TABLE,
   TABLE_WRAP_TALL,
 } from '../_ui/styles';
+import SurveyCards from './SurveyCards';
 import SurveyEditor from './SurveyEditor';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
@@ -78,6 +81,10 @@ function SurveyScreen() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 휴대폰에서는 화면 위 안내가 안 보이므로, 저장한 카드 아래에도 같은 문구를 남긴다.
+  const [saved, setSaved] = useState<{ storeId: string; text: string; reloaded: boolean } | null>(null);
+  const cardNoticeRef = useRef<HTMLParagraphElement>(null);
+  const topNoticeRef = useRef<HTMLParagraphElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>({});
   const [sessionId, setSessionId] = useState('');
@@ -111,6 +118,12 @@ function SurveyScreen() {
     void load();
   }, [areaId, dueOnly, load]);
 
+  // 다시 불러온 뒤라야 폼이 접히고 카드가 빠진 최종 위치를 알 수 있다. 카드가 빠졌으면 화면 위 안내로 간다.
+  useEffect(() => {
+    if (!saved?.reloaded || window.matchMedia('(min-width: 40rem)').matches) return;
+    (cardNoticeRef.current ?? topNoticeRef.current)?.scrollIntoView({ block: 'nearest' });
+  }, [saved]);
+
   function closeRow() {
     setOpenId(null);
     setDraft({});
@@ -126,18 +139,18 @@ function SurveyScreen() {
 
   function openRow(id: string) {
     setError(null);
+    setSaved(null);
     setOpenId(id);
     setDraft({});
     setSessionId(crypto.randomUUID());
   }
 
-  function changeDraft(menuId: number, entry: DraftEntry | null) {
-    setDraft((prev) => {
-      const next = { ...prev };
-      if (entry) next[menuId] = entry;
-      else delete next[menuId];
-      return next;
-    });
+  function changeDraft(menuId: number, entry: DraftEntry) {
+    setDraft((prev) => ({ ...prev, [menuId]: entry }));
+  }
+
+  function toggle(menuId: number, result: CheckResult, listing: SurveyListing | undefined) {
+    setDraft((prev) => toggleResult(prev, menuId, result, listing));
   }
 
   async function save(storeId: string) {
@@ -163,10 +176,15 @@ function SurveyScreen() {
       setSaving(false);
       return;
     }
-    setNotice(saveNotice(response));
+    const text = saveNotice(response);
+    setNotice(text);
+    const result = text ? { storeId, text, reloaded: false } : null;
+    setSaved(result);
     closeRow();
     setSaving(false);
     await load();
+    // 그 사이 다른 카드를 열었으면 화면을 옮기지 않는다.
+    if (result) setSaved((prev) => (prev === result ? { ...result, reloaded: true } : prev));
   }
 
   async function toggleHidden(listing: SurveyListing) {
@@ -193,6 +211,7 @@ function SurveyScreen() {
   const now = new Date();
   const data = loaded?.data;
   const menus = data?.menus ?? [];
+  const emptyTitle = loaded ? emptySurveyTitle(loaded.data.stores.length, loaded.dueOnly) : null;
   // 필터가 바뀌어 펼친 매장이 목록에서 빠지면 다른 매장의 조사 버튼을 막지 않는다.
   const openShown = data?.stores.some((s) => s.id === openId) ?? false;
 
@@ -205,7 +224,7 @@ function SurveyScreen() {
         </p>
       )}
       {notice && (
-        <p role="status" className={INFO}>
+        <p ref={topNoticeRef} role="status" className={`${INFO} scroll-mt-28`}>
           {notice}
         </p>
       )}
@@ -244,13 +263,13 @@ function SurveyScreen() {
 
       {!loaded && !error && <TableSkeleton rows={6} />}
       {data && <p className={MUTED}>{surveyCountsLabel(data.counts)}</p>}
-      {loaded && loaded.dueOnly && loaded.data.stores.length === 0 && (
+      {emptyTitle && (
         <div className={CARD}>
-          <EmptyNote title="기한이 지난 매장이 없어요" compact />
+          <EmptyNote title={emptyTitle} compact />
         </div>
       )}
       {loaded && data && !(loaded.dueOnly && data.stores.length === 0) && (
-        <div className={TABLE_WRAP_TALL}>
+        <div className={`${TABLE_WRAP_TALL} hidden sm:block`}>
           <table className={`${TABLE} ${STICKY_FIRST_COL}`}>
             <thead>
               <tr>
@@ -269,6 +288,9 @@ function SurveyScreen() {
                   <tr className={openId === s.id ? 'bg-cream/70' : undefined}>
                     <td className="min-w-36">
                       <span className="font-semibold text-ink [overflow-wrap:anywhere]">{s.name}</span>
+                      <span className="block text-caption font-semibold text-amber-ink empty:hidden [overflow-wrap:anywhere]">
+                        {recheckBadge(s.rechecks)}
+                      </span>
                       {s.instagramHandle && (
                         <>
                           {' '}
@@ -317,7 +339,12 @@ function SurveyScreen() {
                         </td>
                       );
                     })}
-                    <td className={`${NUM} text-label text-ink-2`}>{checkedLabel(s.lastCheckedAt, now)}</td>
+                    <td className={`${NUM} text-label text-ink-2`}>
+                      {checkedLabel(s.lastCheckedAt, now)}
+                      <span className="block text-caption empty:hidden">
+                        {partialCheckLabel(s.lastCheckedAt, s.lastPartialCheckedAt)}
+                      </span>
+                    </td>
                     <td className={`${NUM} text-label text-ink-2`}>
                       {dueLabel(s.lastCheckedAt, s.dueAt, loaded.loadedAt)}
                     </td>
@@ -343,6 +370,7 @@ function SurveyScreen() {
                             draft={draft}
                             saving={saving}
                             onChange={changeDraft}
+                            onToggle={toggle}
                             onSave={() => save(s.id)}
                             onCancel={closeRow}
                           />
@@ -355,6 +383,24 @@ function SurveyScreen() {
             </tbody>
           </table>
         </div>
+      )}
+      {loaded && data && !(loaded.dueOnly && data.stores.length === 0) && (
+        <SurveyCards
+          stores={data.stores}
+          menus={menus}
+          loadedAt={loaded.loadedAt}
+          openId={openShown ? openId : null}
+          draft={draft}
+          saving={saving}
+          error={error}
+          saved={saved}
+          savedNoticeRef={cardNoticeRef}
+          onOpen={openRow}
+          onChange={changeDraft}
+          onToggle={toggle}
+          onSave={save}
+          onCancel={closeRow}
+        />
       )}
     </main>
   );

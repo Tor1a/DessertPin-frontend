@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
 import { trendingLimitWarning } from '@/lib/menuDetail';
 import { NEXT_STATUSES } from '@/lib/menuTransitions';
+import { progressLine, progressStatus } from '@/lib/signalProgress';
 import type { AdminMenu, MenuStatus } from '@/lib/types';
 import { MenuStatusBadge } from '../_ui/Badges';
 import {
@@ -142,6 +143,12 @@ export default function AdminMenusPage() {
                   <Link href={`/admin/menus/${m.id}`} className={LINK}>
                     {m.name}
                   </Link>
+                  {m.progress && (
+                    <p className="mt-1 text-caption text-ink-3">
+                      {progressLine(m.progress)}
+                      <span className="block font-semibold text-ink-2">{progressStatus(m.progress)}</span>
+                    </p>
+                  )}
                 </td>
                 <td className="font-mono text-label text-ink-2">{m.slug}</td>
                 <td>

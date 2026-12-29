@@ -1,4 +1,14 @@
-import type { NoStoreView, SurveyCounts } from './types';
+import { monthDay } from './publicFormat';
+import { reportKindLabel } from './reportAdmin';
+import { progressLine } from './signalProgress';
+import type {
+  DashboardRecheck,
+  NearPromotion,
+  NoStoreView,
+  Recheck,
+  RisingUnsurveyed,
+  SurveyCounts,
+} from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -15,12 +25,40 @@ export function dueLabel(lastCheckedAt: string | null, dueAt: string | null, now
   return remaining < 0 ? `${days}일 지남` : `${days}일 남음`;
 }
 
+// dueLabel 결과 중 지금 조사해야 하는 것. 정기 조사를 한 적이 없는 매장도 기한이 된 것으로 본다.
+export function isDueNow(label: string): boolean {
+  return label === '미조사' || label.endsWith('지남');
+}
+
+export function emptySurveyTitle(storeCount: number, dueOnly: boolean): string | null {
+  if (storeCount > 0) return null;
+  return dueOnly ? '기한이 지난 매장이 없어요' : '조사 대상 매장이 없어요';
+}
+
 export function surveyCountsLabel(c: SurveyCounts): string {
   return `미조사 ${c.unchecked} · 기한 지남 ${c.overdue} · 전체 ${c.total}`;
 }
 
 export function noStoreViewLine(v: NoStoreView): string {
   return `${v.areaName} · ${v.menuName} — 방문자 ${v.visitors}명 · 조회 ${v.views}회`;
+}
+
+export function nearPromotionLine(n: NearPromotion): string {
+  return `${n.name} — ${progressLine(n.progress)} · ${monthDay(n.earliestExpiry)} 만료`;
+}
+
+export function risingUnsurveyedLine(m: RisingUnsurveyed): string {
+  return m.riseRatio === null ? `${m.name} · 검색 급상승` : `${m.name} · 검색 ${m.riseRatio.toFixed(1)}배`;
+}
+
+export function recheckLine(r: Pick<DashboardRecheck, 'storeName' | 'menuName' | 'kind'>): string {
+  return `${r.storeName} · ${r.menuName} · ${reportKindLabel(r.kind)} 제보`;
+}
+
+// 한 메뉴에 신규·종료 제보가 함께 있어도 이름은 한 번만 적는다.
+export function recheckBadge(rechecks: Pick<Recheck, 'menuName'>[] = []): string | null {
+  if (rechecks.length === 0) return null;
+  return `제보 재확인: ${[...new Set(rechecks.map((r) => r.menuName))].join(', ')}`;
 }
 
 // 기한 필터는 기본으로 켜져 있고 주소에 due=0이 있을 때만 끈다.

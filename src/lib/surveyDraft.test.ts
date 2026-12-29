@@ -4,12 +4,15 @@ import {
   canMarkNewLaunch,
   checkedLabel,
   conditionLabel,
+  entryProgress,
   foundEntry,
   hideAction,
   listingLabel,
   needsEvidence,
+  partialCheckLabel,
   PURCHASE_MODE_LABELS,
   saveNotice,
+  toggleResult,
 } from './surveyDraft';
 import type { SurveyListing } from './types';
 
@@ -173,17 +176,40 @@ describe('saveNotice', () => {
   const resent = '이전에 보낸 조사가 이미 저장되어 있어 이번 내용은 반영되지 않았습니다. 표에서 결과를 확인하세요.';
 
   it('이미 저장된 조사였다는 안내가 우선한다', () => {
-    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 0 })).toBe(resent);
-    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 1 })).toBe(resent);
+    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 0, fullSurvey: true })).toBe(resent);
+    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 1, fullSurvey: true })).toBe(resent);
   });
 
   it('공급 신호를 남겼으면 건수를 알린다', () => {
-    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 2 })).toBe('공급 신호 2건을 기록했습니다.');
+    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 2, fullSurvey: true })).toBe('공급 신호 2건을 기록했습니다.');
   });
 
   it('알릴 것이 없으면 null이다', () => {
-    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 0 })).toBeNull();
+    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 0, fullSurvey: true })).toBeNull();
     expect(saveNotice(undefined)).toBeNull();
+  });
+
+  it('부분 확인이면 정기 조사 기한이 그대로라고 알린다', () => {
+    const partial = '일부 메뉴만 확인했어요. 정기 조사 기한은 그대로예요.';
+    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 0, fullSurvey: false })).toBe(partial);
+    expect(saveNotice({ alreadyRecorded: false, recorded: 2, supplySignals: 1, fullSurvey: false })).toBe(
+      `공급 신호 1건을 기록했습니다. ${partial}`,
+    );
+    expect(saveNotice({ alreadyRecorded: true, recorded: 0, supplySignals: 0, fullSurvey: false })).toBe(resent);
+  });
+});
+
+describe('partialCheckLabel', () => {
+  it('최근 조사보다 나중인 부분 확인을 한국 날짜로 표시한다', () => {
+    expect(partialCheckLabel(null, '2026-12-20T03:00:00Z')).toBe('부분 확인 12월 20일');
+    expect(partialCheckLabel('2026-12-19T03:00:00Z', '2026-12-20T15:00:00Z')).toBe('부분 확인 12월 21일');
+  });
+
+  it('부분 확인이 없거나 최근 조사보다 이르거나 같으면 null이다', () => {
+    expect(partialCheckLabel(null, null)).toBeNull();
+    expect(partialCheckLabel('2026-12-20T03:00:00Z', null)).toBeNull();
+    expect(partialCheckLabel('2026-12-20T03:00:00Z', '2026-12-19T03:00:00Z')).toBeNull();
+    expect(partialCheckLabel('2026-12-20T03:00:00Z', '2026-12-20T03:00:00Z')).toBeNull();
   });
 });
 
@@ -342,5 +368,51 @@ describe('conditionLabel', () => {
   it('확인되지 않았으면 비운다', () => {
     expect(conditionLabel(listing({}))).toBe('');
     expect(conditionLabel(listing({ saleNote: '' }))).toBe('');
+  });
+});
+
+describe('toggleResult', () => {
+  it('빈 초안에 판매 확인을 고르면 현재 판매처 값을 채운다', () => {
+    const current = listing({ purchaseMode: 'RESERVATION', saleNote: '금·토만' });
+    expect(toggleResult({}, 1, 'FOUND', current)).toEqual({ 1: foundEntry(current) });
+  });
+
+  it('같은 결과를 다시 누르면 해제되어 제출 항목에서 빠진다', () => {
+    const draft = toggleResult(toggleResult({}, 1, 'NOT_FOUND', undefined), 2, 'ENDED', undefined);
+    const next = toggleResult(draft, 1, 'NOT_FOUND', undefined);
+    expect(next).toEqual({ 2: { result: 'ENDED' } });
+    expect(buildSubmission(id, next, [])).toEqual({
+      ok: true,
+      body: { sessionId: id, entries: [{ menuId: 2, result: 'ENDED' }] },
+    });
+  });
+
+  it('판매 확인이 아닌 결과로 바꾸면 근거와 신규 출시 표시를 지운다', () => {
+    const draft = {
+      1: {
+        result: 'FOUND' as const,
+        sourceType: 'PUBLIC_POST' as const,
+        sourceUrl: 'https://example.com/p',
+        sourcePublishedOn: '2026-12-01',
+        newLaunch: true,
+        purchaseMode: 'WALK_IN' as const,
+        saleNote: '주말만',
+      },
+    };
+    expect(toggleResult(draft, 1, 'NOT_FOUND', undefined)).toEqual({
+      1: { result: 'NOT_FOUND', purchaseMode: 'WALK_IN', saleNote: '주말만' },
+    });
+    expect(draft[1].result).toBe('FOUND');
+  });
+
+  it('다른 결과에서 판매 확인으로 바꾸면 판매 조건을 채운다', () => {
+    expect(toggleResult({ 1: { result: 'ENDED' } }, 1, 'FOUND', undefined)).toEqual({ 1: foundEntry(undefined) });
+  });
+});
+
+describe('entryProgress', () => {
+  it('입력한 메뉴 수를 알려 준다', () => {
+    const draft = { 1: { result: 'NOT_FOUND' as const }, 2: { result: 'INCONCLUSIVE' as const } };
+    expect(entryProgress(5, draft)).toBe('5개 메뉴 중 2개 입력 · 전부 입력하면 정기 조사로 기록돼요');
   });
 });

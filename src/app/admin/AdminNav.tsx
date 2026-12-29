@@ -11,6 +11,7 @@ const LINKS = [
   { href: '/admin/stores', label: '매장' },
   { href: '/admin/survey', label: '조사' },
   { href: '/admin/searches', label: '검색어' },
+  { href: '/admin/reports', label: '제보' },
 ] as const;
 
 export default function AdminNav() {

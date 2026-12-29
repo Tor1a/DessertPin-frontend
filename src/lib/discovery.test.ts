@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeLabel, decisionErrorMessage, runNotice, slugHint } from './discovery';
+import { changeLabel, decisionErrorMessage, discoveryOriginLine, runNotice, slugHint } from './discovery';
 import type { DiscoveryList, DiscoveryRun } from './types';
 
 const run = (over: Partial<DiscoveryRun> = {}): DiscoveryRun => ({
@@ -77,5 +77,20 @@ describe('decisionErrorMessage', () => {
   it('그 밖은 기본 문장', () => {
     expect(decisionErrorMessage('X')).toBe('처리하지 못했습니다.');
     expect(decisionErrorMessage(undefined)).toBe('처리하지 못했습니다.');
+  });
+});
+
+describe('discoveryOriginLine', () => {
+  const origin = { term: '두바이쿠키', firstSeenDate: '2026-12-05', postCount: 12 };
+
+  it('단어·글 수·처음 발견일·처리 종류', () => {
+    expect(discoveryOriginLine({ ...origin, decision: 'MERGED' })).toBe(
+      "블로그 '두바이쿠키' 글 12건 · 12월 5일 처음 발견 · 병합",
+    );
+  });
+  it('처리 종류별 한글 이름', () => {
+    expect(discoveryOriginLine({ ...origin, decision: 'PENDING' })).toMatch(/ · 처리 대기$/);
+    expect(discoveryOriginLine({ ...origin, decision: 'REGISTERED' })).toMatch(/ · 등록$/);
+    expect(discoveryOriginLine({ ...origin, decision: 'DISMISSED' })).toMatch(/ · 무시$/);
   });
 });

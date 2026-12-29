@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { dueLabel, noStoreViewLine } from '@/lib/opsFormat';
+import { dueLabel, nearPromotionLine, noStoreViewLine, recheckLine, risingUnsurveyedLine } from '@/lib/opsFormat';
 import { monthDay } from '@/lib/publicFormat';
 import type { DashboardData } from '@/lib/types';
 import TableSkeleton from './_ui/TableSkeleton';
@@ -41,7 +41,9 @@ export default function AdminHomePage() {
 }
 
 function Dashboard({ data, now }: { data: DashboardData; now: string }) {
-  const { survey, promotable, discoveries, searches, noStoreViews } = data;
+  const { survey, promotable, nearPromotion, risingUnsurveyed = [], discoveries, searches, noStoreViews } = data;
+  const rechecks = data.rechecks?.top ?? [];
+  const pendingReports = data.reports?.pending ?? 0;
   return (
     <div className="grid gap-3 md:grid-cols-2 lg:gap-4">
       <section className={TILE}>
@@ -65,6 +67,31 @@ function Dashboard({ data, now }: { data: DashboardData; now: string }) {
           조사하러 가기
         </Link>
       </section>
+
+      <section className={TILE}>
+        <h2 className={SECTION_TITLE}>제보 재확인</h2>
+        {rechecks.length === 0 ? (
+          <p className={MUTED}>재확인할 제보가 없어요</p>
+        ) : (
+          <ul className="flex w-full flex-col gap-1.5">
+            {rechecks.map((r) => (
+              <li key={`${r.storeId}/${r.menuName}/${r.kind}/${r.requestedAt}`} className="text-body text-ink [overflow-wrap:anywhere]">
+                {recheckLine(r)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {pendingReports > 0 && (
+        <section className={TILE}>
+          <h2 className={SECTION_TITLE}>
+            <Link href="/admin/reports" className={LINK}>
+              검수할 제보 {pendingReports}건
+            </Link>
+          </h2>
+        </section>
+      )}
 
       <section className={TILE}>
         <h2 className={SECTION_TITLE}>승격 검토</h2>
@@ -102,6 +129,40 @@ function Dashboard({ data, now }: { data: DashboardData; now: string }) {
         <Link href="/admin/searches" className={`${BTN_SECONDARY} mt-auto`}>
           검색어 보기
         </Link>
+      </section>
+
+      <section className={`${TILE} md:col-span-2`}>
+        <h2 className={SECTION_TITLE}>승격 임박</h2>
+        {nearPromotion.length === 0 ? (
+          <p className={MUTED}>승격이 가까운 후보가 없어요</p>
+        ) : (
+          <ul className="flex w-full flex-col gap-1.5">
+            {nearPromotion.map((menu) => (
+              <li key={menu.id} className="text-body tabular-nums [overflow-wrap:anywhere]">
+                <Link href={`/admin/menus/${menu.id}`} className={LINK}>
+                  {nearPromotionLine(menu)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className={`${TILE} md:col-span-2`}>
+        <h2 className={SECTION_TITLE}>급상승인데 조사 안 된 메뉴</h2>
+        {risingUnsurveyed.length === 0 ? (
+          <p className={MUTED}>급상승인데 조사 안 된 메뉴가 없어요</p>
+        ) : (
+          <ul className="flex w-full flex-col gap-1.5">
+            {risingUnsurveyed.map((menu) => (
+              <li key={menu.id} className="text-body tabular-nums [overflow-wrap:anywhere]">
+                <Link href={`/admin/menus/${menu.id}`} className={LINK}>
+                  {risingUnsurveyedLine(menu)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className={`${TILE} md:col-span-2`}>
