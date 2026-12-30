@@ -1,5 +1,3 @@
-import type { HomeData } from './types';
-
 // mine은 관심 상권 순서, others는 원래 순서다. 관심 상권이 없으면 전부 others다.
 export function splitArrivalsByFavorites<T extends { areaSlug: string }>(arrivals: T[], favAreaSlugs: string[]): { mine: T[]; others: T[] } {
   const mine = favAreaSlugs.flatMap((slug) => arrivals.filter((a) => a.areaSlug === slug));
@@ -12,10 +10,6 @@ export function newsView<T extends { areaSlug: string }>(arrivals: T[], favAreaS
   const { mine, others } = splitArrivalsByFavorites(arrivals, favAreaSlugs);
   const showOthers = favAreaSlugs.length === 0 || expanded;
   return { cards: showOthers ? [...mine, ...others] : mine, mineCount: mine.length, hiddenCount: showOthers ? 0 : others.length };
-}
-
-export function isHomeEmpty({ newlyTrending, arrivals, tracking }: HomeData): boolean {
-  return newlyTrending.length === 0 && arrivals.length === 0 && tracking.length === 0;
 }
 
 export function moreButtonLabel(count: number): string {

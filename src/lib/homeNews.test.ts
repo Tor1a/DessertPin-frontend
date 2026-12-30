@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isHomeEmpty, moreButtonLabel, newsView, splitArrivalsByFavorites } from './homeNews';
+import { moreButtonLabel, newsView, splitArrivalsByFavorites } from './homeNews';
 import { updatesHeadline } from './updates';
 
 const arrivals = [{ areaSlug: 'a' }, { areaSlug: 'b' }, { areaSlug: 'c' }];
@@ -47,21 +47,6 @@ describe('newsView', () => {
   it('카드도 새 판매처 줄도 없으면 섹션을 숨긴다', () => {
     expect(newsView([], ['a'], false, null)).toBeNull();
     expect(newsView([], ['a'], false, '지난 방문 이후 새 판매처가 없어요')).toEqual({ cards: [], mineCount: 0, hiddenCount: 0 });
-  });
-});
-
-describe('isHomeEmpty', () => {
-  const menu = { slug: 'cookie', name: '쿠키' };
-
-  it('allEmptyShowsSingleNote', () => {
-    expect(isHomeEmpty({ newlyTrending: [], arrivals: [], tracking: [] })).toBe(true);
-  });
-
-  it('하나라도 있으면 빈 홈이 아니다', () => {
-    const empty = { newlyTrending: [], arrivals: [], tracking: [] };
-    expect(isHomeEmpty({ ...empty, newlyTrending: [{ ...menu, trendingAt: '2026-12-28' }] })).toBe(false);
-    expect(isHomeEmpty({ ...empty, arrivals: [{ areaSlug: 'a', areaName: '가', entries: [] }] })).toBe(false);
-    expect(isHomeEmpty({ ...empty, tracking: [menu] })).toBe(false);
   });
 });
 

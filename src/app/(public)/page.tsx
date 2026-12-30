@@ -1,11 +1,9 @@
-import Link from "next/link";
 import EmptyNote from "@/app/_components/EmptyNote";
 import HomeNews from "@/app/_components/HomeNews";
 import MyAreaBar from "@/app/_components/MyAreaBar";
 import SearchForm from "@/app/_components/SearchForm";
+import TrendingDesserts from "@/app/_components/TrendingDesserts";
 import { loadAreas, loadHome } from "@/lib/homeMenus";
-import { isHomeEmpty } from "@/lib/homeNews";
-import { monthDay } from "@/lib/publicFormat";
 
 export const revalidate = 900;
 
@@ -13,7 +11,6 @@ const SECTION_TITLE = "text-title font-bold text-ink";
 
 export default async function Home() {
   const [home, areas] = await Promise.all([loadHome(), loadAreas()]);
-  const { newlyTrending, arrivals, tracking } = home;
   return (
     <main className="w-full flex-1">
       <div className="border-b border-line bg-gradient-to-b from-coral-soft/60 to-cream">
@@ -22,54 +19,26 @@ export default async function Home() {
           <div className="mt-5 max-w-2xl lg:mt-7">
             <SearchForm />
           </div>
-          <MyAreaBar areas={areas} />
         </div>
       </div>
       <div className="mx-auto max-w-[1280px] space-y-12 px-4 pt-8 pb-16 lg:space-y-14 lg:px-8 lg:pt-12">
-        <HomeNews
-          arrivals={arrivals}
-          hasAreas={areas.length > 0}
-          fallback={isHomeEmpty(home) ? <EmptyNote title="아직 등록된 디저트가 없어요" /> : null}
-        />
-        {newlyTrending.length > 0 && (
-          <section aria-labelledby="home-new">
-            <h2 id="home-new" className={SECTION_TITLE}>
-              새로 발견한 디저트
-            </h2>
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {newlyTrending.map((menu) => (
-                <li key={menu.slug}>
-                  <Link
-                    href={`/menus/${menu.slug}`}
-                    className="flex h-full min-h-24 flex-col justify-between gap-3 rounded-card border border-line bg-surface p-4 shadow-card transition-[box-shadow,border-color] duration-200 ease-out-soft hover:border-line-strong hover:shadow-card-hover"
-                  >
-                    <span className="text-heading font-bold text-ink [overflow-wrap:anywhere]">{menu.name}</span>{" "}
-                    <span className="text-caption text-ink-3 tabular-nums">{monthDay(menu.trendingAt)} 발견</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {tracking.length > 0 && (
-          <section aria-labelledby="home-tracking">
-            <h2 id="home-tracking" className={SECTION_TITLE}>
-              추적 중인 유행 디저트
-            </h2>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {tracking.map((menu) => (
-                <li key={menu.slug}>
-                  <Link
-                    href={`/menus/${menu.slug}`}
-                    className="inline-flex h-11 items-center rounded-chip border border-line-strong bg-surface px-4 text-label font-semibold text-ink transition-colors hover:border-ink hover:bg-sunken"
-                  >
-                    {menu.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <section aria-labelledby="home-trending">
+          <h2 id="home-trending" className={SECTION_TITLE}>
+            지금 유행 중
+          </h2>
+          <div className="mt-4">
+            {home.trending.length > 0 ? (
+              <TrendingDesserts menus={home.trending} />
+            ) : (
+              <EmptyNote title="아직 유행 중인 디저트가 없어요" />
+            )}
+          </div>
+        </section>
+        {/* 상권은 유행 디저트를 내 동네로 좁혀 보는 보조 수단이다 */}
+        <div>
+          <HomeNews arrivals={home.arrivals} hasAreas={areas.length > 0} fallback={null} />
+          <MyAreaBar areas={areas} />
+        </div>
       </div>
     </main>
   );
