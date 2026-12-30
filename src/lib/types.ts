@@ -260,8 +260,23 @@ export type AreaCoverage = {
 
 export type RisingUnsurveyed = { id: number; name: string; riseRatio: number | null; fetchedAt: string };
 
+export type BlogRecheckRun = {
+  startedAt: string;
+  finishedAt: string | null;
+  attempted: number;
+  verified: number;
+  hidden: number;
+  revived: number;
+  searches: number;
+  dailyLimit: number;
+  quotaHit: boolean;
+  error: string | null;
+  running: boolean;
+};
+
 export type DashboardData = {
   survey: {
+    todo: number;
     unchecked: number;
     overdue: number;
     top: { storeId: string; name: string; lastCheckedAt: string | null; dueAt: string | null }[];
@@ -274,6 +289,7 @@ export type DashboardData = {
   noStoreViews: { recordingSince: string | null; top: NoStoreView[] };
   rechecks?: { count: number; top: DashboardRecheck[] };
   reports?: { pending: number };
+  blogRecheck: BlogRecheckRun | null;
 };
 
 export type SearchDecisionAction = 'REGISTERED' | 'ALIASED' | 'EVIDENCE' | 'DISMISSED';

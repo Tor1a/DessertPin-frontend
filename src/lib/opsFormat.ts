@@ -2,6 +2,7 @@ import { daysAgo, monthDay } from './publicFormat';
 import { reportKindLabel } from './reportAdmin';
 import { progressLine } from './signalProgress';
 import type {
+  BlogRecheckRun,
   DashboardRecheck,
   NearPromotion,
   NoStoreView,
@@ -40,6 +41,10 @@ export function emptySurveyTitle(storeCount: number, todoOnly: boolean): string 
 export function surveyCountsLabel(c: SurveyCounts, todoOnly: boolean): string {
   if (todoOnly) return `할 일 ${c.todo} · 전체 ${c.total}`;
   return `미조사 ${c.unchecked} · 기한 지남 ${c.overdue} · 전체 ${c.total}`;
+}
+
+export function blogRecheckLine(r: BlogRecheckRun): string {
+  return `확인 ${r.verified} · 숨김 ${r.hidden} · 다시 보임 ${r.revived} · 검색 ${r.searches}/${r.dailyLimit}`;
 }
 
 export function noStoreViewLine(v: NoStoreView): string {

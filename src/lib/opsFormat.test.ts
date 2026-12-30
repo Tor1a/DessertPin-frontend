@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueLabel, emptySurveyTitle, isDueNow, nearPromotionLine, parseDueParam, noStoreViewLine, recheckBadge, recheckLine, risingUnsurveyedLine, surveyCountsLabel, todoBadges, verifiedSourceLabel } from './opsFormat';
+import { blogRecheckLine, dueLabel, emptySurveyTitle, isDueNow, nearPromotionLine, parseDueParam, noStoreViewLine, recheckBadge, recheckLine, risingUnsurveyedLine, surveyCountsLabel, todoBadges, verifiedSourceLabel } from './opsFormat';
 
 const now = '2026-12-28T12:00:00Z';
 const checked = '2026-12-01T00:00:00Z';
@@ -181,5 +181,25 @@ describe('recheckBadge', () => {
   it('재확인이 없거나 응답에 필드가 없으면 없음', () => {
     expect(recheckBadge([])).toBeNull();
     expect(recheckBadge(undefined)).toBeNull();
+  });
+});
+
+describe('blogRecheckLine', () => {
+  it('확인, 숨김, 다시 보임, 검색 수를 한 줄로 적는다', () => {
+    expect(
+      blogRecheckLine({
+        startedAt: '2026-12-29T21:40:00Z',
+        finishedAt: '2026-12-29T21:42:00Z',
+        attempted: 14,
+        verified: 9,
+        hidden: 2,
+        revived: 1,
+        searches: 14,
+        dailyLimit: 500,
+        quotaHit: false,
+        error: null,
+        running: false,
+      }),
+    ).toBe('확인 9 · 숨김 2 · 다시 보임 1 · 검색 14/500');
   });
 });
