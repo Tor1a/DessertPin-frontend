@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaSummary, storeSummary } from './trendingCards';
+import { regionAreas, storeSummary } from './trendingCards';
 
 const area = (name: string, storeCount: number) => ({ slug: name, name, storeCount });
 
@@ -13,18 +13,23 @@ describe('storeSummary', () => {
   });
 });
 
-describe('areaSummary', () => {
-  it('상권과 매장 수를 순서대로 잇는다', () => {
-    expect(areaSummary({ areas: [area('홍대', 4), area('강남', 3)], areaCount: 2 })).toBe('홍대 4 · 강남 3');
+describe('regionAreas', () => {
+  it('판매 상권을 모두 순서대로 잇는다', () => {
+    const region = {
+      name: '서울',
+      storeCount: 12,
+      otherStoreCount: 0,
+      areas: [area('성수', 8), area('홍대·연남', 3), area('건대', 1)],
+    };
+    expect(regionAreas(region)).toBe('성수 8 · 홍대·연남 3 · 건대 1');
   });
 
-  it('보이지 않는 상권 수를 덧붙인다', () => {
-    expect(areaSummary({ areas: [area('홍대', 4), area('강남', 3), area('성수', 1)], areaCount: 5 })).toBe(
-      '홍대 4 · 강남 3 · 성수 1 외 2곳',
-    );
+  it('상권 없는 매장은 끝에 그 외로 붙인다', () => {
+    const region = { name: '서울', storeCount: 4, otherStoreCount: 2, areas: [area('성수', 2)] };
+    expect(regionAreas(region)).toBe('성수 2 · 그 외 2');
   });
 
-  it('상권이 없으면 null이다', () => {
-    expect(areaSummary({ areas: [], areaCount: 0 })).toBeNull();
+  it('상권이 하나도 없으면 그 외만 쓴다', () => {
+    expect(regionAreas({ name: '경기', storeCount: 1, otherStoreCount: 1, areas: [] })).toBe('그 외 1');
   });
 });
