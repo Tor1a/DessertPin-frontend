@@ -47,6 +47,17 @@ export function blogRecheckLine(r: BlogRecheckRun): string {
   return `확인 ${r.verified} · 숨김 ${r.hidden} · 다시 보임 ${r.revived} · 검색 ${r.searches}/${r.dailyLimit}`;
 }
 
+const BLOG_RECHECK_ERRORS: Record<string, string> = {
+  NAVER_KEY_MISSING: '네이버 API 키가 없어요',
+  AUTH_FAILED: '네이버 API 인증에 실패했어요',
+  TOO_MANY_ERRORS: '검색 오류가 이어져 멈췄어요',
+};
+
+export function blogRecheckErrorLine(error: string | null): string | null {
+  if (!error) return null;
+  return BLOG_RECHECK_ERRORS[error] ?? `실행 오류: ${error}`;
+}
+
 export function noStoreViewLine(v: NoStoreView): string {
   return `${v.areaName} · ${v.menuName} — 요청 ${v.requesters}명 · 조회 ${v.visitors}명`;
 }

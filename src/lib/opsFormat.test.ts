@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blogRecheckLine, dueLabel, emptySurveyTitle, isDueNow, nearPromotionLine, parseDueParam, noStoreViewLine, recheckBadge, recheckLine, risingUnsurveyedLine, surveyCountsLabel, todoBadges, verifiedSourceLabel } from './opsFormat';
+import { blogRecheckErrorLine, blogRecheckLine, dueLabel, emptySurveyTitle, isDueNow, nearPromotionLine, parseDueParam, noStoreViewLine, recheckBadge, recheckLine, risingUnsurveyedLine, surveyCountsLabel, todoBadges, verifiedSourceLabel } from './opsFormat';
 
 const now = '2026-12-28T12:00:00Z';
 const checked = '2026-12-01T00:00:00Z';
@@ -201,5 +201,18 @@ describe('blogRecheckLine', () => {
         running: false,
       }),
     ).toBe('확인 9 · 숨김 2 · 다시 보임 1 · 검색 14/500');
+  });
+});
+
+describe('blogRecheckErrorLine', () => {
+  it('아는 코드는 문구로 바꾼다', () => {
+    expect(blogRecheckErrorLine('NAVER_KEY_MISSING')).toBe('네이버 API 키가 없어요');
+    expect(blogRecheckErrorLine('AUTH_FAILED')).toBe('네이버 API 인증에 실패했어요');
+    expect(blogRecheckErrorLine('TOO_MANY_ERRORS')).toBe('검색 오류가 이어져 멈췄어요');
+  });
+
+  it('모르는 코드는 그대로 보이고, 오류가 없으면 없음', () => {
+    expect(blogRecheckErrorLine('IllegalStateException')).toBe('실행 오류: IllegalStateException');
+    expect(blogRecheckErrorLine(null)).toBeNull();
   });
 });

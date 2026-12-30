@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { blogRecheckLine, dueLabel, nearPromotionLine, noStoreViewLine, recheckLine, risingUnsurveyedLine } from '@/lib/opsFormat';
+import { blogRecheckErrorLine, blogRecheckLine, dueLabel, nearPromotionLine, noStoreViewLine, recheckLine, risingUnsurveyedLine } from '@/lib/opsFormat';
 import { kstDateTime, monthDay } from '@/lib/publicFormat';
 import type { BlogRecheckRun, DashboardData } from '@/lib/types';
 import TableSkeleton from './_ui/TableSkeleton';
@@ -25,7 +25,10 @@ export default function AdminHomePage() {
   const load = useCallback(
     () =>
       adminFetch<DashboardData>('/api/admin/dashboard').then(
-        (data) => setLoaded({ data, now: new Date().toISOString() }),
+        (data) => {
+          setError(null);
+          setLoaded({ data, now: new Date().toISOString() });
+        },
         (err) => setError(message(err)),
       ),
     [],
@@ -240,6 +243,7 @@ function BlogRecheckCard({ run, reload }: { run: BlogRecheckRun | null; reload: 
     }
   }
 
+  const runError = blogRecheckErrorLine(run?.error ?? null);
   return (
     <section className={TILE}>
       <h2 className={SECTION_TITLE}>블로그 자동 재확인</h2>
@@ -255,6 +259,7 @@ function BlogRecheckCard({ run, reload }: { run: BlogRecheckRun | null; reload: 
           <p className="text-caption text-ink-3 tabular-nums">{kstDateTime(run.startedAt)}</p>
           <p className={SUMMARY}>{blogRecheckLine(run)}</p>
           {run.quotaHit && <p className={MUTED}>검색 한도에 걸려 일찍 멈췄어요</p>}
+          {runError && <p className={MUTED}>{runError}</p>}
           {run.running && (
             <p role="status" className={MUTED}>
               실행 중…
