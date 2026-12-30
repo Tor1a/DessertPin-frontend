@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { groupAreasByRegion, initialRegion } from "@/lib/areaRegions";
 import { MAX_FAV_AREAS } from "@/lib/favorites";
 import { toggleMenuAndRecord } from "@/lib/favoriteToggle";
-import type { AreaRef } from "@/lib/types";
+import type { PublicArea } from "@/lib/types";
 import { useFavorites } from "./useFavorites";
 import { useMounted } from "./useMounted";
+import RegionTabs from "./RegionTabs";
 import { useMyArea } from "./useMyArea";
 
 const TEXT_BUTTON =
@@ -15,7 +17,7 @@ const CHIP =
   "inline-flex h-11 items-center rounded-chip border px-4 text-label font-semibold whitespace-nowrap transition-colors";
 
 // 홈의 관심 상권 편집. 첫 상권이 기본(내 동네)이다.
-export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
+export default function MyAreaBar({ areas }: { areas: PublicArea[] }) {
   // 공개 목록에서 빠진 상권을 저장 목록에서 지운다
   useMyArea(areas, { pruneInvalid: true });
   const { menus, areas: saved, addArea, removeArea, makeDefault } = useFavorites();
@@ -23,6 +25,9 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
+  // 상권 추가 목록은 지역(서울, 경기 등)별로 나눠 한 지역씩 보여 준다
+  const groups = useMemo(() => groupAreasByRegion(areas), [areas]);
+  const [region, setRegion] = useState<string | null>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const editRef = useRef<HTMLButtonElement>(null);
   const focusEdit = useRef(false);
@@ -49,6 +54,10 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
     toggleRef.current?.focus();
   };
   const showFull = picking && full && saved.length >= MAX_FAV_AREAS;
+  // 고른 지역이 없으면 기본 관심 상권의 지역부터 연다
+  const shownRegion =
+    groups.find((g) => g.region === region)?.region ?? initialRegion(groups, saved.map((s) => s.slug));
+  const shownAreas = groups.find((g) => g.region === shownRegion)?.areas ?? areas;
 
   return (
     <div className="mt-3">
@@ -127,36 +136,45 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
           </button>
         )}
       </div>
-      <ul id="my-area-list" hidden={!picking} className={picking ? "mt-2 flex flex-wrap gap-2" : undefined}>
-        {areas.map((area) => {
-          const on = saved.some((s) => s.slug === area.slug);
-          return (
-            <li key={area.slug}>
-              <button
-                type="button"
-                aria-pressed={on}
-                disabled={on}
-                onClick={() => {
-                  if (addArea(area)) {
-                    setOpen(false);
-                    if (saved.length === 0) {
-                      setEditing(false);
-                      focusEdit.current = true;
+      <div id="my-area-list" hidden={!picking} className={picking ? "mt-2" : undefined}>
+        <RegionTabs
+          regions={groups.map((g) => ({ region: g.region, count: g.areas.length }))}
+          current={shownRegion}
+          onSelect={setRegion}
+          className="mb-2"
+        />
+        <ul aria-label={shownRegion ? `${shownRegion} 상권` : "상권"} className="flex flex-wrap gap-2">
+          {shownAreas.map((area) => {
+            const on = saved.some((s) => s.slug === area.slug);
+            return (
+              <li key={area.slug}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  disabled={on}
+                  onClick={() => {
+                    // 저장값에는 지역을 넣지 않는다
+                    if (addArea({ slug: area.slug, name: area.name })) {
+                      setOpen(false);
+                      if (saved.length === 0) {
+                        setEditing(false);
+                        focusEdit.current = true;
+                      } else {
+                        refocus();
+                      }
                     } else {
-                      refocus();
+                      setFull(true);
                     }
-                  } else {
-                    setFull(true);
-                  }
-                }}
-                className={`${CHIP} ${on ? "border-ink bg-ink text-white" : "border-line-strong bg-surface text-ink hover:border-ink hover:bg-sunken"}`}
-              >
-                {area.name}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                  }}
+                  className={`${CHIP} ${on ? "border-ink bg-ink text-white" : "border-line-strong bg-surface text-ink hover:border-ink hover:bg-sunken"}`}
+                >
+                  {area.name}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       {/* 안내를 읽어 주도록 영역은 남겨 두고 내용만 바꾼다 */}
       <p role="status" className={showFull ? "mt-2 text-caption text-ink-3" : undefined}>
         {showFull ? `관심 상권은 ${MAX_FAV_AREAS}곳까지 저장할 수 있어요` : null}

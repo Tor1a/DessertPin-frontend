@@ -50,23 +50,8 @@ export default async function MenuPage({ params }: Props) {
       </MenuIntro>
       {stores.length > 0 ? (
         <>
-          <nav aria-labelledby="menu-areas" className="mt-5">
-            <div className="no-scrollbar -mx-4 flex items-center gap-3 overflow-x-auto px-4 py-1 lg:mx-0 lg:px-0">
-              <span id="menu-areas" className="shrink-0 text-caption font-semibold text-ink-3">
-                상권
-              </span>
-              <ul className="flex gap-2 lg:flex-wrap">
-                <li className="shrink-0">
-                  <span
-                    aria-current="page"
-                    className="inline-flex h-11 items-center rounded-chip bg-ink px-4 text-label font-bold whitespace-nowrap text-white"
-                  >
-                    전체
-                  </span>
-                </li>
-                <MenuAreaChips areas={areas} allAreas={allAreas} menuSlug={menu.slug} now={now} />
-              </ul>
-            </div>
+          <nav aria-label="상권" className="mt-5">
+            <MenuAreaChips areas={areas} allAreas={allAreas} menuSlug={menu.slug} />
           </nav>
           <p className="mt-2 text-caption text-ink-3">
             상권마다 조사 범위가 달라요. 한 매장이 여러 상권에 함께 나올 수 있어요.

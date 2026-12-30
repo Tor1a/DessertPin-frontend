@@ -1,11 +1,10 @@
-import { PURCHASE_MODE_LABELS, daysAgo, directionsUrl, instagramUrl, monthDay } from './publicFormat';
+import { PURCHASE_MODE_LABELS, daysAgo, directionsUrl, instagramUrl } from './publicFormat';
 import type { PublicOffering, PublicStore, PurchaseMode } from './types';
 
 export type PurchaseKind = 'WALK_IN' | 'RESERVATION' | 'DELIVERY';
 export type StoreAction = { kind: 'order' | 'instagram' | 'directions'; label: string; href: string };
 
 export const STALE_DAYS = 30;
-export const RECENT_DAYS = 30;
 
 const MODE_ORDER: PurchaseMode[] = ['WALK_IN', 'RESERVATION', 'DELIVERY_ONLY'];
 
@@ -81,12 +80,4 @@ export function purchaseActions(
 
 export function isStale(lastVerifiedAt: string, now: string): boolean {
   return daysAgo(lastVerifiedAt, now) >= STALE_DAYS;
-}
-
-export function recentFirstSeenLabel(day: string | null, now: string): string | null {
-  if (!day) {
-    return null;
-  }
-  const days = daysAgo(day, now);
-  return days >= 0 && days < RECENT_DAYS ? `${monthDay(day)} 신규` : null;
 }

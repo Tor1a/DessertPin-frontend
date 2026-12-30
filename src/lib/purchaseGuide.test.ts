@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { directionsUrl, instagramUrl } from './publicFormat';
 import {
-  RECENT_DAYS,
   STALE_DAYS,
   isStale,
   offeringRows,
   purchaseActions,
   purchaseKind,
-  recentFirstSeenLabel,
   safeOrderUrl,
   storeModeLabels,
 } from './purchaseGuide';
@@ -150,17 +148,5 @@ describe('isStale', () => {
   ])('%s → %s', (at, expected) => {
     expect(STALE_DAYS).toBe(30);
     expect(isStale(at, NOW)).toBe(expected);
-  });
-});
-
-describe('recentFirstSeenLabel', () => {
-  it.each([
-    ['2026-12-28', '12월 28일 신규'],
-    ['2026-11-29', '11월 29일 신규'],
-    ['2026-11-28', null],
-    [null, null],
-  ])('%s → %s', (day, expected) => {
-    expect(RECENT_DAYS).toBe(30);
-    expect(recentFirstSeenLabel(day, NOW)).toBe(expected);
   });
 });

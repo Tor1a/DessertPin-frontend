@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import KakaoMap from "@/app/_components/KakaoMap";
 import StoreItem from "@/app/_components/StoreItem";
 import { requestPosition } from "@/lib/geo";
+import { PAGE_SIZE, countToShow } from "@/lib/pagedList";
 import { FILTER_LABELS, availableModes, filterByModes, type FilterMode } from "@/lib/purchaseFilter";
 import { storeModeLabels } from "@/lib/purchaseGuide";
 import { sortDistanceText, sortStores, type SortKey } from "@/lib/storeSort";
@@ -37,6 +38,8 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
   // 지도 핀이나 목록 카드로 고른 매장. 카드에 테두리를 두르고 지도에서 이름표를 진하게 칠한다.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [modes, setModes] = useState<FilterMode[]>([]);
+  // 매장이 많으면 목록은 조금씩 보여 준다. 지도 핀은 모두 그린다.
+  const [limit, setLimit] = useState(PAGE_SIZE);
   // 위치를 기다리는 동안 다른 정렬을 누르면 늦게 온 결과를 버린다.
   const latestClick = useRef(0);
 
@@ -45,6 +48,7 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
     setGeoError(false);
     if (key !== "mine") {
       setSortKey(key);
+      setLimit(PAGE_SIZE);
       return;
     }
     try {
@@ -52,6 +56,7 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
       if (click === latestClick.current) {
         setMyPos(position);
         setSortKey("mine");
+        setLimit(PAGE_SIZE);
       }
     } catch {
       if (click === latestClick.current) {
@@ -68,6 +73,7 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
 
   function applyModes(next: FilterMode[]) {
     setModes(next);
+    setLimit(PAGE_SIZE);
     if (!filterByModes(stores, next).stores.some((s) => s.storeId === selectedId)) {
       setSelectedId(null);
     }
@@ -85,9 +91,13 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
     detail: storeModeLabels(s.offerings).join(" · ") || undefined,
   }));
 
+  const sorted = sortStores(shown, sortKey, myPos);
+
   function selectPin(storeId: string) {
     setSelectedId(storeId);
-    showStore(storeId);
+    // 아직 펼치지 않은 매장이면 그 매장까지 펼친 뒤 그려지고 나서 옮긴다
+    setLimit((current) => countToShow(current, sorted.findIndex((s) => s.storeId === storeId)));
+    requestAnimationFrame(() => showStore(storeId));
   }
 
   return (
@@ -151,7 +161,7 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
         <div className="min-w-0 flex-1">
           {/* 지도가 없으면(키 없음·불러오기 실패) 목록이 전체 폭을 쓰고, 넓은 화면에서는 두 줄로 놓는다 */}
           <ul className="grid items-start gap-3 lg:grid-cols-2 lg:group-has-[[data-kakao-map]]/browser:grid-cols-1">
-            {sortStores(shown, sortKey, myPos).map((store) => (
+            {sorted.slice(0, limit).map((store) => (
               <StoreItem
                 key={store.storeId}
                 store={store}
@@ -162,6 +172,15 @@ export default function StoreBrowser({ stores, sortKeys, now, fallbackCenter, ch
               />
             ))}
           </ul>
+          {sorted.length > limit && (
+            <button
+              type="button"
+              onClick={() => setLimit((current) => current + PAGE_SIZE)}
+              className="mt-3 h-11 w-full rounded-chip border border-line-strong bg-surface text-label font-bold text-ink transition-colors hover:border-ink hover:bg-sunken"
+            >
+              더 보기 <span className="font-medium text-ink-3 tabular-nums">{sorted.length - limit}곳 남음</span>
+            </button>
+          )}
           {modes.length > 0 && shown.length === 0 && (
             <div className="flex flex-col items-center gap-3 py-8 text-center">
               <p className="text-body font-bold text-ink">조건에 맞는 매장이 없어요</p>

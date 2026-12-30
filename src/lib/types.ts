@@ -201,6 +201,8 @@ export type DiscoveryList = {
 
 export type LatLng = { lat: number; lng: number };
 export type AreaRef = { slug: string; name: string };
+// 공개 상권 목록의 한 줄. region은 상권에 속한 매장 주소로 정한 지역(서울, 경기 등), 매장이 없으면 '기타'
+export type PublicArea = AreaRef & { region: string };
 export type AreaCount = AreaRef & { storeCount: number; latestFirstSeenOn: string | null };
 export type PublicOffering = { displayName: string | null; price: number | null; purchaseMode: PurchaseMode; saleNote: string | null; sourceUrl: string | null };
 export type PublicStore = { storeId: string; name: string; address: string; lat: number; lng: number; instagramHandle: string | null; orderUrl: string | null; areas: AreaRef[]; lastVerifiedAt: string; firstSeenOn: string | null; publishedAt: string; distanceMeters: number | null; offerings: PublicOffering[] };

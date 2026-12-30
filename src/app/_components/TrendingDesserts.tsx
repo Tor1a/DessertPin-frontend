@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { monthDay } from "@/lib/publicFormat";
-import { regionAreas, storeSummary } from "@/lib/trendingCards";
+import { storeSummary } from "@/lib/trendingCards";
 import type { TrendingMenu } from "@/lib/types";
 
-// 홈 맨 위의 유행 디저트 카드. 디저트마다 판매 매장 수와, 지역(서울·경기 등)별로 판매 상권을 모두 보여 준다.
+// 홈 맨 위의 유행 디저트 카드. 디저트마다 판매 매장 수를 보여 주고, 지역·상권은 메뉴 페이지에서 고른다.
 export default function TrendingDesserts({ menus }: { menus: TrendingMenu[] }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -22,18 +22,6 @@ export default function TrendingDesserts({ menus }: { menus: TrendingMenu[] }) {
             >
               {storeSummary(menu)}
             </span>
-            {menu.regions.length > 0 && (
-              <span className="flex flex-col gap-1">
-                {menu.regions.map((region) => (
-                  <span key={region.name} className="text-caption text-ink-2 tabular-nums">
-                    <span className="mr-1.5 font-bold text-ink">
-                      {region.name} {region.storeCount}
-                    </span>
-                    {regionAreas(region)}
-                  </span>
-                ))}
-              </span>
-            )}
           </Link>
         </li>
       ))}
