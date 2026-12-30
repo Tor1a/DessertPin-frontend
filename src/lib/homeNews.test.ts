@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moreButtonLabel, newsView, splitArrivalsByFavorites } from './homeNews';
+import { newsView, splitArrivalsByFavorites } from './homeNews';
 import { updatesHeadline } from './updates';
 
 const arrivals = [{ areaSlug: 'a' }, { areaSlug: 'b' }, { areaSlug: 'c' }];
@@ -26,31 +26,22 @@ describe('splitArrivalsByFavorites', () => {
 });
 
 describe('newsView', () => {
-  const view = (favs: string[], expanded = false, headline: string | null = null) => {
-    const v = newsView(arrivals, favs, expanded, headline);
-    return v && { cards: slugs(v.cards), mineCount: v.mineCount, hiddenCount: v.hiddenCount };
+  const view = (favs: string[], headline: string | null = null) => {
+    const v = newsView(arrivals, favs, headline);
+    return v && slugs(v.cards);
   };
 
-  it('관심 상권이 없으면(서버 렌더 포함) 카드를 보이지 않고 펼칠 것도 없다', () => {
-    expect(view([])).toEqual({ cards: [], mineCount: 0, hiddenCount: 0 });
-    expect(view([], true)).toEqual({ cards: [], mineCount: 0, hiddenCount: 0 });
+  it('관심 상권이 없으면(서버 렌더 포함) 카드 없이 섹션만 남겨 상권 저장을 안내한다', () => {
+    expect(view([])).toEqual([]);
   });
 
-  it('관심 상권이 있으면 그 카드만 보이고 나머지는 접는다', () => {
-    expect(view(['c', 'a'])).toEqual({ cards: ['c', 'a'], mineCount: 2, hiddenCount: 1 });
-    expect(view(['z'])).toEqual({ cards: [], mineCount: 0, hiddenCount: 3 });
+  it('관심 상권의 카드만 관심 순서로 보이고 다른 동네는 보이지 않는다', () => {
+    expect(view(['c', 'a'])).toEqual(['c', 'a']);
   });
 
-  it('펼치면 관심 상권 뒤에 나머지를 보인다', () => {
-    expect(view(['c'], true)).toEqual({ cards: ['c', 'a', 'b'], mineCount: 1, hiddenCount: 0 });
+  it('관심 상권에 새 소식도 새 판매처 줄도 없으면 섹션을 숨긴다', () => {
+    expect(view(['z'])).toBeNull();
+    expect(newsView([], ['a'], null)).toBeNull();
+    expect(view(['z'], '지난 방문 이후 새 판매처가 없어요')).toEqual([]);
   });
-
-  it('카드도 새 판매처 줄도 없으면 섹션을 숨긴다', () => {
-    expect(newsView([], ['a'], false, null)).toBeNull();
-    expect(newsView([], ['a'], false, '지난 방문 이후 새 판매처가 없어요')).toEqual({ cards: [], mineCount: 0, hiddenCount: 0 });
-  });
-});
-
-it('moreButtonLabel', () => {
-  expect(moreButtonLabel(3)).toBe('다른 동네 3곳 더 보기');
 });

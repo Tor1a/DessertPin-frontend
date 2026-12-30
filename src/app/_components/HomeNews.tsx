@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { readFavorites } from "@/lib/favorites";
-import { moreButtonLabel, newsView } from "@/lib/homeNews";
+import { newsView } from "@/lib/homeNews";
 import { monthDay } from "@/lib/publicFormat";
 import type { HomeData } from "@/lib/types";
 import { slugKey, syncUpdates, updateLine, updatesHeadline, type UpdatesResponse } from "@/lib/updates";
@@ -26,8 +26,6 @@ export default function HomeNews({ arrivals, hasAreas, fallback }: Props) {
   const menuKey = slugKey(menus);
   const key = `${areaKey}|${menuKey}|${baseline ?? ""}`;
   const [result, setResult] = useState<{ key: string; data: UpdatesResponse | null } | null>(null);
-  const [expanded, setExpanded] = useState(false);
-  const revealedRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (!areaKey) return;
@@ -40,17 +38,12 @@ export default function HomeNews({ arrivals, hasAreas, fallback }: Props) {
     };
   }, [areaKey, menuKey, baseline, key, prune]);
 
-  // 누른 펼침 버튼이 사라지므로 키보드 위치를 새로 보인 첫 카드로 옮긴다
-  useEffect(() => {
-    if (expanded) revealedRef.current?.focus();
-  }, [expanded]);
-
   // 목록이 바뀐 뒤 새 응답이 오기 전이나 조회에 실패했을 때는 새 판매처 줄을 숨긴다
   const data = areaKey && result?.key === key ? result.data : null;
   const headline = data && updatesHeadline(baseline, data.total);
-  const view = newsView(arrivals, areas.map((a) => a.slug), expanded, headline);
+  const view = newsView(arrivals, areas.map((a) => a.slug), headline);
   if (!view) return fallback;
-  const { cards, mineCount, hiddenCount } = view;
+  const { cards } = view;
 
   return (
     <section aria-labelledby="home-news">
@@ -78,16 +71,10 @@ export default function HomeNews({ arrivals, hasAreas, fallback }: Props) {
       )}
       {cards.length > 0 && (
         <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3 lg:gap-4">
-          {cards.map((area, index) => (
+          {cards.map((area) => (
             <article key={area.areaSlug} className="rounded-card border border-line bg-surface px-4 pt-4 pb-2 shadow-card">
               <div className="flex flex-wrap items-center gap-2">
-                <h3
-                  ref={expanded && index === mineCount ? revealedRef : undefined}
-                  tabIndex={expanded && index === mineCount ? -1 : undefined}
-                  className="text-heading font-bold text-ink"
-                >
-                  {area.areaName}
-                </h3>
+                <h3 className="text-heading font-bold text-ink">{area.areaName}</h3>
                 {area.areaSlug === defaultArea?.slug && <MyAreaBadge />}
               </div>
               <ul className="mt-2 divide-y divide-line">
@@ -109,15 +96,6 @@ export default function HomeNews({ arrivals, hasAreas, fallback }: Props) {
             </article>
           ))}
         </div>
-      )}
-      {hiddenCount > 0 && (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          className="mt-3 inline-flex min-h-11 items-center rounded-chip border border-line-strong bg-surface px-4 text-label font-semibold text-ink transition-colors hover:border-ink hover:bg-sunken"
-        >
-          {moreButtonLabel(hiddenCount)}
-        </button>
       )}
       {mounted && hasAreas && areas.length === 0 && (
         <p className="mt-3 text-caption text-ink-3">관심 상권을 저장하면 새 판매처를 알려 드려요</p>

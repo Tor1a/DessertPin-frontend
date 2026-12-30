@@ -4,16 +4,11 @@ export function splitArrivalsByFavorites<T extends { areaSlug: string }>(arrival
   return { mine, others: arrivals.filter((a) => !favAreaSlugs.includes(a.areaSlug)) };
 }
 
-// 섹션에 보일 것. 카드도 새 판매처 줄도 없으면 null이다. 관심 상권이 없으면 카드를 보이지 않는다.
-export function newsView<T extends { areaSlug: string }>(arrivals: T[], favAreaSlugs: string[], expanded: boolean, headline: string | null) {
-  if (arrivals.length === 0 && !headline) return null;
-  // 관심 상권이 없으면 전국 상권 카드가 끝없이 이어지므로 카드를 보이지 않고 상권 저장을 안내한다
-  if (favAreaSlugs.length === 0) return { cards: [] as T[], mineCount: 0, hiddenCount: 0 };
-  const { mine, others } = splitArrivalsByFavorites(arrivals, favAreaSlugs);
-  const showOthers = expanded;
-  return { cards: showOthers ? [...mine, ...others] : mine, mineCount: mine.length, hiddenCount: showOthers ? 0 : others.length };
-}
-
-export function moreButtonLabel(count: number): string {
-  return `다른 동네 ${count}곳 더 보기`;
+// 섹션에 보일 카드. 관심 상권의 카드만 관심 순서로 보이고 다른 동네 카드는 보이지 않는다.
+// 관심 상권이 없으면 카드 없이 섹션을 남겨 상권 저장을 안내하고, 보일 카드도 새 판매처 줄도 없으면 null이다.
+export function newsView<T extends { areaSlug: string }>(arrivals: T[], favAreaSlugs: string[], headline: string | null) {
+  if (favAreaSlugs.length === 0) return arrivals.length > 0 || headline ? { cards: [] as T[] } : null;
+  const { mine } = splitArrivalsByFavorites(arrivals, favAreaSlugs);
+  if (mine.length === 0 && !headline) return null;
+  return { cards: mine };
 }
