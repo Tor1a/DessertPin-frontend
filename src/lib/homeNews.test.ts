@@ -31,8 +31,9 @@ describe('newsView', () => {
     return v && { cards: slugs(v.cards), mineCount: v.mineCount, hiddenCount: v.hiddenCount };
   };
 
-  it('관심 상권이 없으면(서버 렌더 포함) 모든 카드를 원래 순서로 보인다', () => {
-    expect(view([])).toEqual({ cards: ['a', 'b', 'c'], mineCount: 0, hiddenCount: 0 });
+  it('관심 상권이 없으면(서버 렌더 포함) 카드를 보이지 않고 펼칠 것도 없다', () => {
+    expect(view([])).toEqual({ cards: [], mineCount: 0, hiddenCount: 0 });
+    expect(view([], true)).toEqual({ cards: [], mineCount: 0, hiddenCount: 0 });
   });
 
   it('관심 상권이 있으면 그 카드만 보이고 나머지는 접는다', () => {

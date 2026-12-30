@@ -15,8 +15,8 @@ import { useMounted } from "./useMounted";
 // fallback은 섹션에 보일 것이 없을 때 대신 그린다
 type Props = { arrivals: HomeData["arrivals"]; hasAreas: boolean; fallback: ReactNode };
 
-// 홈의 "우리 동네 새 소식". 서버와 하이드레이션에서는 저장값이 비어 있어 모든 카드를 그대로 그리고,
-// 새 판매처 줄, 관심 상권 접기, 안내는 그 뒤에 적용한다.
+// 홈의 "우리 동네 새 소식". 관심 상권의 카드만 보이고, 관심 상권이 없으면 카드 없이 상권 저장을 안내한다.
+// 서버와 하이드레이션에서는 저장값이 비어 있어 카드 없이 그리고, 저장값을 읽은 뒤 카드를 채운다.
 export default function HomeNews({ arrivals, hasAreas, fallback }: Props) {
   const mounted = useMounted();
   const { menus, areas, defaultArea, prune } = useFavorites();
