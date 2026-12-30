@@ -7,7 +7,7 @@ import { loadAreas, loadHome } from './homeMenus';
 import { fetchHome, fetchPublicAreas } from './spring';
 
 const fetchHomeMock = vi.mocked(fetchHome);
-const home = { newlyTrending: [], arrivals: [], tracking: [{ slug: 'dujjonku', name: '두쫀쿠' }] };
+const home = { trending: [], newlyTrending: [], arrivals: [], tracking: [{ slug: 'dujjonku', name: '두쫀쿠' }] };
 
 describe('loadHome', () => {
   beforeEach(() => {
@@ -20,7 +20,7 @@ describe('loadHome', () => {
   it('빌드 단계에서 조회가 실패하면 빈 홈 데이터로 빌드한다', async () => {
     vi.stubEnv('NEXT_PHASE', 'phase-production-build');
     fetchHomeMock.mockRejectedValue(new Error('down'));
-    await expect(loadHome()).resolves.toEqual({ newlyTrending: [], arrivals: [], tracking: [] });
+    await expect(loadHome()).resolves.toEqual({ trending: [], newlyTrending: [], arrivals: [], tracking: [] });
   });
 
   it('NEXT_PHASE가 없으면 조회 실패를 그대로 올린다', async () => {

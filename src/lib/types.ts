@@ -209,7 +209,22 @@ export type ChainNote = { brandName: string; productName: string | null; matchTy
 export type AdminChainNote = ChainNote & { id: number };
 export type MenuPlaces = { areas: AreaCount[]; stores: PublicStore[]; chainNotes: ChainNote[] };
 export type AreaMenuData = { area: AreaRef & { centerLat: number; centerLng: number }; menu: PublicMenu; stores: PublicStore[]; chainNotes: ChainNote[]; nearest: { storeName: string; areaName: string | null } | null; otherAreas: AreaCount[] };
-export type HomeData = { newlyTrending: { slug: string; name: string; trendingAt: string }[]; arrivals: { areaSlug: string; areaName: string; entries: { date: string; menuSlug: string; menuName: string; storeCount: number }[] }[]; tracking: { slug: string; name: string }[] };
+// 홈 맨 위의 유행 디저트. regions는 매장 주소로 나눈 지역(서울, 경기 등)으로, 매장이 많은 지역부터 온다.
+export type TrendingRegion = {
+  name: string;
+  storeCount: number;
+  // 상권에 속하지 않은 매장 수
+  otherStoreCount: number;
+  areas: { slug: string; name: string; storeCount: number }[];
+};
+export type TrendingMenu = {
+  slug: string;
+  name: string;
+  trendingAt: string;
+  storeCount: number;
+  regions: TrendingRegion[];
+};
+export type HomeData = { trending: TrendingMenu[]; newlyTrending: { slug: string; name: string; trendingAt: string }[]; arrivals: { areaSlug: string; areaName: string; entries: { date: string; menuSlug: string; menuName: string; storeCount: number }[] }[]; tracking: { slug: string; name: string }[] };
 export type SearchData = { query: string | null; results: { slug: string; name: string; status: MenuStatus }[] };
 export type CandidateMatch = { kind: 'MENU' | 'DISCOVERY'; id: number; name: string };
 export type UnmatchedSearch = { query: string; count: number; lastSearchedAt: string; candidates: CandidateMatch[] };
