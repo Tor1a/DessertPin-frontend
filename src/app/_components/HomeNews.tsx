@@ -101,7 +101,7 @@ export default function HomeNews({ arrivals, hasAreas, fallback }: Props) {
                         {monthDay(entry.date)}
                       </span>{" "}
                       <span className="min-w-0 flex-1 font-semibold text-ink [overflow-wrap:anywhere]">{entry.menuName}</span>{" "}
-                      <span className="text-caption text-pistachio-ink tabular-nums">개인 매장 {entry.storeCount}곳 신규 확인</span>
+                      <span className="text-caption text-pistachio-ink tabular-nums">매장 {entry.storeCount}곳 신규 확인</span>
                     </Link>
                   </li>
                 ))}

@@ -33,7 +33,7 @@ const ratioLine = (ratio: string) =>
   `네이버 검색 관심도가 최근 7일(12월 21일~12월 27일) 평균이 직전 28일보다 ${ratio}배예요`;
 const NEW_SEARCH_LINE =
   '네이버 검색 관심도: 직전 28일에는 검색이 거의 없다가 최근 7일(12월 21일~12월 27일)에 검색되기 시작했어요';
-const STORE_LINE = '최근 15일 안에 새로 출시를 확인한 개인 매장 4곳';
+const STORE_LINE = '최근 15일 안에 새로 출시를 확인한 매장 4곳';
 
 describe('searchEvidenceLine', () => {
   it.each([

@@ -29,7 +29,7 @@ export function newLaunchLine(e: MenuEvidence | null): string | null {
   if (!e || e.newLaunchStoreCount < 1) {
     return null;
   }
-  return `최근 ${e.newLaunchWindowDays}일 안에 새로 출시를 확인한 개인 매장 ${e.newLaunchStoreCount}곳`;
+  return `최근 ${e.newLaunchWindowDays}일 안에 새로 출시를 확인한 매장 ${e.newLaunchStoreCount}곳`;
 }
 
 export function evidenceLines(e: MenuEvidence | null): string[] {

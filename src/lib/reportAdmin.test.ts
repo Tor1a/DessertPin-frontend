@@ -83,17 +83,18 @@ describe('selectableStores', () => {
   const stores: AdminStore[] = [
     store,
     { ...store, id: 'chain', storeType: 'CHAIN' },
+    { ...store, id: 'convenience', storeType: 'CONVENIENCE' },
     { ...store, id: 'unknown', storeType: 'UNKNOWN' },
     { ...store, id: 'paused', status: 'TEMP_CLOSED' },
     { ...store, id: 'closed', status: 'CLOSED' },
     { ...store, id: 'other', areaIds: [3] },
   ];
 
-  it('상권의 영업 중인 개인 매장만 남긴다', () => {
-    expect(selectableStores(stores, 2).map((s) => s.id)).toEqual(['a']);
+  it('상권의 영업 중인 개인 매장과 체인 지점만 남긴다', () => {
+    expect(selectableStores(stores, 2).map((s) => s.id)).toEqual(['a', 'chain']);
   });
 
   it('상권이 없으면 상권은 거르지 않는다', () => {
-    expect(selectableStores(stores, null).map((s) => s.id)).toEqual(['a', 'other']);
+    expect(selectableStores(stores, null).map((s) => s.id)).toEqual(['a', 'chain', 'other']);
   });
 });

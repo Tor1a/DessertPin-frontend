@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "디저트핀",
-  description: "요즘 새로 뜨는 디저트를 발견하고, 우리 동네에서 파는 개인 매장을 찾는 지도",
+  description: "요즘 새로 뜨는 디저트를 발견하고, 파는 매장을 찾는 지도",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
