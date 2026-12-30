@@ -221,8 +221,8 @@ function PendingCard({ group, stores, busy, onDecide }: CardProps) {
         {needsStore && (
           <p className={HINT}>
             {group.areaId === null
-              ? '영업 중인 개인 매장만 보여요. 새로 등록하면 유형을 개인으로 바꿔 주세요.'
-              : '이 상권의 영업 중인 개인 매장만 보여요. 새로 등록할 때 상권을 선택하고 유형을 개인으로 바꿔 주세요.'}
+              ? '영업 중인 개인 매장과 체인 지점만 보여요. 새로 등록하면 유형을 개인이나 체인으로 바꿔 주세요.'
+              : '이 상권의 영업 중인 개인 매장과 체인 지점만 보여요. 새로 등록할 때 상권을 선택하고 유형을 개인이나 체인으로 바꿔 주세요.'}
           </p>
         )}
         <form onSubmit={onReject} className="flex flex-col gap-2 sm:flex-row sm:items-end">

@@ -27,9 +27,11 @@ export function safeLink(url: string | null): string | null {
   return url && /^https?:\/\//i.test(url) ? url : null;
 }
 
-// 승인할 때 고를 수 있는 매장. 서버는 조사할 수 있는(개인·영업 중) 매장만 받는다.
+// 승인할 때 고를 수 있는 매장. 서버는 조사할 수 있는(개인 매장·체인 지점이고 영업 중) 매장만 받는다.
 export function selectableStores(stores: AdminStore[], areaId: number | null): AdminStore[] {
   return stores.filter(
-    (s) => s.storeType === 'INDEPENDENT' && s.status === 'ACTIVE' && (areaId === null || s.areaIds.includes(areaId)),
+    (s) =>
+      (s.storeType === 'INDEPENDENT' || s.storeType === 'CHAIN') &&
+      s.status === 'ACTIVE' && (areaId === null || s.areaIds.includes(areaId)),
   );
 }
