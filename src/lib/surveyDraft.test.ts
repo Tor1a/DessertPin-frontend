@@ -23,6 +23,7 @@ const listing = (over: Partial<SurveyListing>): SurveyListing => ({
   active: true,
   hiddenReason: null,
   lastVerifiedAt: null,
+  verifiedBy: null,
   purchaseMode: 'UNKNOWN',
   saleNote: null,
   ...over,

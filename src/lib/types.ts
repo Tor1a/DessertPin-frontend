@@ -71,9 +71,11 @@ export type SurveyListing = {
   active: boolean;
   hiddenReason: HiddenReason | null;
   lastVerifiedAt: string | null;
+  verifiedBy: 'MANUAL' | 'AUTO' | null;
   purchaseMode: PurchaseMode;
   saleNote: string | null;
 };
+export type TodoReason = 'AUTO_HIDDEN' | 'REPORT' | 'FREQUENT';
 // 승인된 제보로 다시 확인해야 하는 매장·메뉴
 export type Recheck = { menuId: number; menuName: string; kind: ReportKind; requestedAt: string };
 export type DashboardRecheck = {
@@ -94,8 +96,9 @@ export type SurveyStore = {
   results: Record<string, { result: CheckResult; checkedAt: string }>;
   listings: SurveyListing[];
   rechecks?: Recheck[];
+  todoReasons: TodoReason[];
 };
-export type SurveyCounts = { unchecked: number; overdue: number; total: number };
+export type SurveyCounts = { unchecked: number; overdue: number; total: number; todo: number };
 export type SurveyData = {
   menus: { id: number; name: string; status: MenuStatus }[];
   stores: SurveyStore[];

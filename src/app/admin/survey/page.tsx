@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import EmptyNote from '@/app/_components/EmptyNote';
 import { adminFetch } from '@/lib/adminFetch';
-import { dueLabel, emptySurveyTitle, parseDueParam, recheckBadge, surveyCountsLabel } from '@/lib/opsFormat';
+import { dueLabel, emptySurveyTitle, parseDueParam, recheckBadge, surveyCountsLabel, todoBadges, verifiedSourceLabel } from '@/lib/opsFormat';
 import {
   buildSubmission,
   checkedLabel,
@@ -56,8 +56,8 @@ const STICKY_FIRST_COL = [
   '[&_tbody_tr:not([data-detail])>td:first-child]:shadow-[inset_-1px_0_0_var(--color-line)]',
 ].join(' ');
 
-// dueOnly와 loadedAt은 data를 받아올 때의 값이라, 다시 불러오는 동안에도 표와 어긋나지 않는다.
-type Loaded = { data: SurveyData; dueOnly: boolean; loadedAt: string };
+// todoOnly와 loadedAt은 data를 받아올 때의 값이라, 다시 불러오는 동안에도 표와 어긋나지 않는다.
+type Loaded = { data: SurveyData; todoOnly: boolean; loadedAt: string };
 
 export default function AdminSurveyPage() {
   return (
@@ -75,7 +75,7 @@ export default function AdminSurveyPage() {
 }
 
 function SurveyScreen() {
-  const dueOnly = parseDueParam(useSearchParams().get('due'));
+  const todoOnly = parseDueParam(useSearchParams().get('due'));
   const [areas, setAreas] = useState<Area[]>([]);
   const [areaId, setAreaId] = useState('');
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -93,7 +93,7 @@ function SurveyScreen() {
   const loadSeq = useRef(0);
   const areaRef = useRef('');
 
-  // 어느 시점의 재조회든 현재 필터를 쓴다(상권은 ref에서, 기한은 주소에서 읽는다).
+  // 어느 시점의 재조회든 현재 필터를 쓴다(상권은 ref에서, 할 일 필터는 주소에서 읽는다).
   const load = useCallback(() => {
     const seq = ++loadSeq.current;
     const due = parseDueParam(new URLSearchParams(window.location.search).get('due'));
@@ -102,7 +102,7 @@ function SurveyScreen() {
     params.set('due', String(due));
     return adminFetch<SurveyData>(`/api/admin/survey?${params}`).then(
       (data) => {
-        if (seq === loadSeq.current) setLoaded({ data, dueOnly: due, loadedAt: new Date().toISOString() });
+        if (seq === loadSeq.current) setLoaded({ data, todoOnly: due, loadedAt: new Date().toISOString() });
       },
       (err) => {
         if (seq === loadSeq.current) setError(message(err));
@@ -116,7 +116,7 @@ function SurveyScreen() {
 
   useEffect(() => {
     void load();
-  }, [areaId, dueOnly, load]);
+  }, [areaId, todoOnly, load]);
 
   // 다시 불러온 뒤라야 폼이 접히고 카드가 빠진 최종 위치를 알 수 있다. 카드가 빠졌으면 화면 위 안내로 간다.
   useEffect(() => {
@@ -131,7 +131,7 @@ function SurveyScreen() {
   }
 
   // Next는 history.replaceState를 useSearchParams에 반영하므로, 주소만 바꾸면 다시 불러온다.
-  function changeDueOnly(next: boolean) {
+  function changeTodoOnly(next: boolean) {
     closeRow();
     const { pathname } = window.location;
     window.history.replaceState(null, '', next ? pathname : `${pathname}?due=0`);
@@ -211,7 +211,7 @@ function SurveyScreen() {
   const now = new Date();
   const data = loaded?.data;
   const menus = data?.menus ?? [];
-  const emptyTitle = loaded ? emptySurveyTitle(loaded.data.stores.length, loaded.dueOnly) : null;
+  const emptyTitle = loaded ? emptySurveyTitle(loaded.data.stores.length, loaded.todoOnly) : null;
   // 필터가 바뀌어 펼친 매장이 목록에서 빠지면 다른 매장의 조사 버튼을 막지 않는다.
   const openShown = data?.stores.some((s) => s.id === openId) ?? false;
 
@@ -252,23 +252,23 @@ function SurveyScreen() {
         <label className={CHECK_LABEL}>
           <input
             type="checkbox"
-            checked={dueOnly}
-            onChange={(e) => changeDueOnly(e.target.checked)}
+            checked={todoOnly}
+            onChange={(e) => changeTodoOnly(e.target.checked)}
             disabled={saving}
             className={CHECKBOX}
           />
-          기한 지난 매장만
+          할 일만
         </label>
       </div>
 
       {!loaded && !error && <TableSkeleton rows={6} />}
-      {data && <p className={MUTED}>{surveyCountsLabel(data.counts)}</p>}
+      {data && <p className={MUTED}>{surveyCountsLabel(data.counts, loaded.todoOnly)}</p>}
       {emptyTitle && (
         <div className={CARD}>
           <EmptyNote title={emptyTitle} compact />
         </div>
       )}
-      {loaded && data && !(loaded.dueOnly && data.stores.length === 0) && (
+      {loaded && data && !(loaded.todoOnly && data.stores.length === 0) && (
         <div className={`${TABLE_WRAP_TALL} hidden sm:block`}>
           <table className={`${TABLE} ${STICKY_FIRST_COL}`}>
             <thead>
@@ -291,6 +291,9 @@ function SurveyScreen() {
                       <span className="block text-caption font-semibold text-amber-ink empty:hidden [overflow-wrap:anywhere]">
                         {recheckBadge(s.rechecks)}
                       </span>
+                      <span className="block text-caption font-semibold text-amber-ink empty:hidden">
+                        {todoBadges(s.todoReasons, recheckBadge(s.rechecks)).join(' · ')}
+                      </span>
                       {s.instagramHandle && (
                         <>
                           {' '}
@@ -311,6 +314,7 @@ function SurveyScreen() {
                       const status = listing ? listingLabel(listing) : '';
                       const condition = listing ? conditionLabel(listing) : '';
                       const action = listing ? (hideAction(listing) === 'HIDE' ? '내리기' : '다시 올리기') : '';
+                      const source = listing ? verifiedSourceLabel(listing.verifiedBy, listing.lastVerifiedAt, loaded.loadedAt) : null;
                       return (
                         <td key={m.id} className="min-w-36">
                           <div className="flex flex-col items-start gap-1">
@@ -321,6 +325,7 @@ function SurveyScreen() {
                             {condition && (
                               <span className="text-caption text-ink-2 [overflow-wrap:anywhere]"> {condition}</span>
                             )}
+                            {source && <span className="text-caption text-ink-2"> {source}</span>}
                             {listing && (
                               <>
                                 {' '}
@@ -384,7 +389,7 @@ function SurveyScreen() {
           </table>
         </div>
       )}
-      {loaded && data && !(loaded.dueOnly && data.stores.length === 0) && (
+      {loaded && data && !(loaded.todoOnly && data.stores.length === 0) && (
         <SurveyCards
           stores={data.stores}
           menus={menus}
