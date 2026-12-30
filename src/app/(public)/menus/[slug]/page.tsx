@@ -11,7 +11,11 @@ import TrackingContext from "@/app/_components/TrackingContext";
 import TrackView from "@/app/_components/TrackView";
 import TrendDisclosure from "@/app/_components/TrendDisclosure";
 import { emptyStoresText } from "@/lib/publicFormat";
-import { fetchMenuPlaces, fetchPublicAreas, fetchPublicMenu } from "@/lib/spring";
+import {
+  fetchMenuPlaces,
+  fetchPublicAreas,
+  fetchPublicMenu,
+} from "@/lib/spring";
 
 export const revalidate = 1800;
 
@@ -50,11 +54,8 @@ export default async function MenuPage({ params }: Props) {
       </MenuIntro>
       {stores.length > 0 ? (
         <>
-          <nav aria-labelledby="menu-areas" className="mt-5">
-            <div className="no-scrollbar -mx-4 flex items-center gap-3 overflow-x-auto px-4 py-1 lg:mx-0 lg:px-0">
-              <span id="menu-areas" className="shrink-0 text-caption font-semibold text-ink-3">
-                상권
-              </span>
+          <nav aria-label="상권" className="mt-5">
+            <div className="no-scrollbar -mx-4 overflow-x-auto px-4 py-1 lg:mx-0 lg:px-0">
               <ul className="flex gap-2 lg:flex-wrap">
                 <li className="shrink-0">
                   <span
@@ -64,16 +65,26 @@ export default async function MenuPage({ params }: Props) {
                     전체
                   </span>
                 </li>
-                <MenuAreaChips areas={areas} allAreas={allAreas} menuSlug={menu.slug} now={now} />
+                <MenuAreaChips
+                  areas={areas}
+                  allAreas={allAreas}
+                  menuSlug={menu.slug}
+                />
               </ul>
             </div>
           </nav>
           <p className="mt-2 text-caption text-ink-3">
-            상권마다 조사 범위가 달라요. 한 매장이 여러 상권에 함께 나올 수 있어요.
+            상권마다 조사 범위가 달라요. 한 매장이 여러 상권에 함께 나올 수
+            있어요.
           </p>
           <div className="mt-4">
             <TrackingContext menuSlug={menu.slug}>
-              <StoreBrowser stores={stores} sortKeys={["published", "mine"]} now={now} fallbackCenter={null}>
+              <StoreBrowser
+                stores={stores}
+                sortKeys={["published", "mine"]}
+                now={now}
+                fallbackCenter={null}
+              >
                 <ChainNotes notes={chainNotes} />
               </StoreBrowser>
             </TrackingContext>
@@ -89,9 +100,17 @@ export default async function MenuPage({ params }: Props) {
           <ChainNotes notes={chainNotes} />
         </>
       )}
-      <TrendDisclosure evidence={menu.evidence} history={menu.statusHistory} current={menu.status} />
+      <TrendDisclosure
+        evidence={menu.evidence}
+        history={menu.statusHistory}
+        current={menu.status}
+      />
       {menu.status !== "ARCHIVED" && (
-        <ReportForm menuSlug={menu.slug} areas={allAreas} listedStoreIds={stores.map((s) => s.storeId)} />
+        <ReportForm
+          menuSlug={menu.slug}
+          areas={allAreas}
+          listedStoreIds={stores.map((s) => s.storeId)}
+        />
       )}
     </main>
   );

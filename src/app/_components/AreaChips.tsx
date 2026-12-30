@@ -5,14 +5,12 @@ import MyAreaBadge from "./MyAreaBadge";
 type Props = {
   area: AreaCount;
   menuSlug: string;
-  // 매장 수 뒤에 덧붙일 문구(예: "12월 20일 신규")
-  suffix?: string | null;
   // 방문자가 고른 내 동네면 뱃지를 붙인다
   mine?: boolean;
 };
 
 // 상권 × 메뉴 페이지로 가는 칩. 메뉴 페이지와 판매처 없는 상권 화면이 함께 쓴다.
-export default function AreaChip({ area, menuSlug, suffix, mine = false }: Props) {
+export default function AreaChip({ area, menuSlug, mine = false }: Props) {
   return (
     <Link
       href={`/${area.slug}/${menuSlug}`}
@@ -25,7 +23,7 @@ export default function AreaChip({ area, menuSlug, suffix, mine = false }: Props
         </>
       )}
       <span className="font-medium text-ink-3 tabular-nums">
-        {area.storeCount}곳{suffix && ` · ${suffix}`}
+        {area.storeCount}곳
       </span>
     </Link>
   );
