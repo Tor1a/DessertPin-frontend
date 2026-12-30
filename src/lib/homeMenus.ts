@@ -1,6 +1,6 @@
 import 'server-only';
 import { fetchHome, fetchPublicAreas } from './spring';
-import type { AreaRef, HomeData } from './types';
+import type { HomeData, PublicArea } from './types';
 
 export async function loadHome(): Promise<HomeData> {
   try {
@@ -14,7 +14,7 @@ export async function loadHome(): Promise<HomeData> {
   }
 }
 
-export async function loadAreas(): Promise<AreaRef[]> {
+export async function loadAreas(): Promise<PublicArea[]> {
   try {
     return await fetchPublicAreas();
   } catch (e) {

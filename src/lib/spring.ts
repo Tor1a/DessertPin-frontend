@@ -1,6 +1,6 @@
 import 'server-only';
 import { normalizeMenuDetail } from './menuIntro';
-import type { AreaMenuData, AreaRef, HomeData, MenuPlaces, PublicMenuDetail, SearchData } from './types';
+import type { AreaMenuData, HomeData, MenuPlaces, PublicArea, PublicMenuDetail, SearchData } from './types';
 
 function origin(): string {
   return process.env.SPRING_ORIGIN || 'http://localhost:8081';
@@ -51,8 +51,8 @@ export async function fetchHome(): Promise<HomeData> {
   return getJson<HomeData>('/api/public/home');
 }
 
-export async function fetchPublicAreas(): Promise<AreaRef[]> {
-  return getJson<AreaRef[]>('/api/public/areas');
+export async function fetchPublicAreas(): Promise<PublicArea[]> {
+  return getJson<PublicArea[]>('/api/public/areas');
 }
 
 export async function fetchMenuPlaces(slug: string): Promise<MenuPlaces | null> {

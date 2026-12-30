@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { groupAreasByRegion, initialRegion } from "@/lib/areaRegions";
 import { MAX_FAV_AREAS } from "@/lib/favorites";
 import { toggleMenuAndRecord } from "@/lib/favoriteToggle";
-import type { AreaRef } from "@/lib/types";
+import type { PublicArea } from "@/lib/types";
 import { useFavorites } from "./useFavorites";
 import { useMounted } from "./useMounted";
 import { useMyArea } from "./useMyArea";
@@ -15,14 +16,23 @@ const CHIP =
   "inline-flex h-11 items-center rounded-chip border px-4 text-label font-semibold whitespace-nowrap transition-colors";
 
 // 홈의 관심 상권 편집. 첫 상권이 기본(내 동네)이다.
-export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
+export default function MyAreaBar({ areas }: { areas: PublicArea[] }) {
   // 공개 목록에서 빠진 상권을 저장 목록에서 지운다
   useMyArea(areas, { pruneInvalid: true });
-  const { menus, areas: saved, addArea, removeArea, makeDefault } = useFavorites();
+  const {
+    menus,
+    areas: saved,
+    addArea,
+    removeArea,
+    makeDefault,
+  } = useFavorites();
   const mounted = useMounted();
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
+  // 상권 추가 목록은 지역(서울, 경기 등)별로 나눠 한 지역씩 보여 준다
+  const groups = useMemo(() => groupAreasByRegion(areas), [areas]);
+  const [region, setRegion] = useState<string | null>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const editRef = useRef<HTMLButtonElement>(null);
   const focusEdit = useRef(false);
@@ -49,18 +59,33 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
     toggleRef.current?.focus();
   };
   const showFull = picking && full && saved.length >= MAX_FAV_AREAS;
+  // 고른 지역이 없으면 기본 관심 상권의 지역부터 연다
+  const shownRegion =
+    groups.find((g) => g.region === region)?.region ??
+    initialRegion(
+      groups,
+      saved.map((s) => s.slug),
+    );
+  const shownAreas =
+    groups.find((g) => g.region === shownRegion)?.areas ?? areas;
 
   return (
     <div className="mt-3">
       <div className="flex flex-wrap items-center gap-2">
         {saved.length > 0 && (
-          <ul id="my-area-saved" aria-label="관심 상권" className="flex max-w-full flex-wrap gap-2">
+          <ul
+            id="my-area-saved"
+            aria-label="관심 상권"
+            className="flex max-w-full flex-wrap gap-2"
+          >
             {saved.map((area, index) => (
               <li
                 key={area.slug}
                 className={`inline-flex min-h-11 max-w-full flex-wrap items-center rounded-chip border border-line-strong bg-surface pl-4 ${editing ? "pr-1" : "pr-3"}`}
               >
-                <span className="mr-1 text-label font-bold text-ink [overflow-wrap:anywhere]">{area.name}</span>
+                <span className="mr-1 text-label font-bold text-ink [overflow-wrap:anywhere]">
+                  {area.name}
+                </span>
                 {index === 0 ? (
                   <span className="mr-1 rounded-chip bg-coral-soft px-2 py-0.5 text-caption font-semibold whitespace-nowrap text-coral-ink">
                     기본
@@ -127,39 +152,79 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
           </button>
         )}
       </div>
-      <ul id="my-area-list" hidden={!picking} className={picking ? "mt-2 flex flex-wrap gap-2" : undefined}>
-        {areas.map((area) => {
-          const on = saved.some((s) => s.slug === area.slug);
-          return (
-            <li key={area.slug}>
-              <button
-                type="button"
-                aria-pressed={on}
-                disabled={on}
-                onClick={() => {
-                  if (addArea(area)) {
-                    setOpen(false);
-                    if (saved.length === 0) {
-                      setEditing(false);
-                      focusEdit.current = true;
+      <div
+        id="my-area-list"
+        hidden={!picking}
+        className={picking ? "mt-2" : undefined}
+      >
+        {groups.length > 1 && (
+          <div
+            role="group"
+            aria-label="지역"
+            className="mb-2 flex flex-wrap gap-1.5"
+          >
+            {groups.map((g) => {
+              const on = g.region === shownRegion;
+              return (
+                <button
+                  key={g.region}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setRegion(g.region)}
+                  className={`inline-flex h-11 items-center gap-1 rounded-chip px-4 text-label font-bold whitespace-nowrap transition-colors ${on ? "bg-coral-soft text-coral-ink" : "text-ink-2 hover:bg-sunken"}`}
+                >
+                  {g.region}
+                  <span className="font-medium tabular-nums opacity-70">
+                    {g.areas.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <ul
+          aria-label={shownRegion ? `${shownRegion} 상권` : "상권"}
+          className="flex flex-wrap gap-2"
+        >
+          {shownAreas.map((area) => {
+            const on = saved.some((s) => s.slug === area.slug);
+            return (
+              <li key={area.slug}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  disabled={on}
+                  onClick={() => {
+                    // 저장값에는 지역을 넣지 않는다
+                    if (addArea({ slug: area.slug, name: area.name })) {
+                      setOpen(false);
+                      if (saved.length === 0) {
+                        setEditing(false);
+                        focusEdit.current = true;
+                      } else {
+                        refocus();
+                      }
                     } else {
-                      refocus();
+                      setFull(true);
                     }
-                  } else {
-                    setFull(true);
-                  }
-                }}
-                className={`${CHIP} ${on ? "border-ink bg-ink text-white" : "border-line-strong bg-surface text-ink hover:border-ink hover:bg-sunken"}`}
-              >
-                {area.name}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                  }}
+                  className={`${CHIP} ${on ? "border-ink bg-ink text-white" : "border-line-strong bg-surface text-ink hover:border-ink hover:bg-sunken"}`}
+                >
+                  {area.name}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       {/* 안내를 읽어 주도록 영역은 남겨 두고 내용만 바꾼다 */}
-      <p role="status" className={showFull ? "mt-2 text-caption text-ink-3" : undefined}>
-        {showFull ? `관심 상권은 ${MAX_FAV_AREAS}곳까지 저장할 수 있어요` : null}
+      <p
+        role="status"
+        className={showFull ? "mt-2 text-caption text-ink-3" : undefined}
+      >
+        {showFull
+          ? `관심 상권은 ${MAX_FAV_AREAS}곳까지 저장할 수 있어요`
+          : null}
       </p>
       {showMenus && (
         <div role="group" aria-labelledby="my-menus-label" className="mt-3">
@@ -167,7 +232,9 @@ export default function MyAreaBar({ areas }: { areas: AreaRef[] }) {
             관심 메뉴
           </p>
           {menus.length === 0 ? (
-            <p className="mt-1 text-caption text-ink-3">메뉴 페이지에서 ☆를 눌러 관심 메뉴를 저장해 보세요</p>
+            <p className="mt-1 text-caption text-ink-3">
+              메뉴 페이지에서 ☆를 눌러 관심 메뉴를 저장해 보세요
+            </p>
           ) : (
             <ul className="mt-2 flex flex-wrap gap-2">
               {menus.map((menu) => (
