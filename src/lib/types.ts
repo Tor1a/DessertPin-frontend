@@ -71,9 +71,11 @@ export type SurveyListing = {
   active: boolean;
   hiddenReason: HiddenReason | null;
   lastVerifiedAt: string | null;
+  verifiedBy: 'MANUAL' | 'AUTO' | null;
   purchaseMode: PurchaseMode;
   saleNote: string | null;
 };
+export type TodoReason = 'AUTO_HIDDEN' | 'REPORT' | 'FREQUENT';
 // 승인된 제보로 다시 확인해야 하는 매장·메뉴
 export type Recheck = { menuId: number; menuName: string; kind: ReportKind; requestedAt: string };
 export type DashboardRecheck = {
@@ -94,8 +96,9 @@ export type SurveyStore = {
   results: Record<string, { result: CheckResult; checkedAt: string }>;
   listings: SurveyListing[];
   rechecks?: Recheck[];
+  todoReasons: TodoReason[];
 };
-export type SurveyCounts = { unchecked: number; overdue: number; total: number };
+export type SurveyCounts = { unchecked: number; overdue: number; total: number; todo: number };
 export type SurveyData = {
   menus: { id: number; name: string; status: MenuStatus }[];
   stores: SurveyStore[];
@@ -257,8 +260,23 @@ export type AreaCoverage = {
 
 export type RisingUnsurveyed = { id: number; name: string; riseRatio: number | null; fetchedAt: string };
 
+export type BlogRecheckRun = {
+  startedAt: string;
+  finishedAt: string | null;
+  attempted: number;
+  verified: number;
+  hidden: number;
+  revived: number;
+  searches: number;
+  dailyLimit: number;
+  quotaHit: boolean;
+  error: string | null;
+  running: boolean;
+};
+
 export type DashboardData = {
   survey: {
+    todo: number;
     unchecked: number;
     overdue: number;
     top: { storeId: string; name: string; lastCheckedAt: string | null; dueAt: string | null }[];
@@ -271,6 +289,7 @@ export type DashboardData = {
   noStoreViews: { recordingSince: string | null; top: NoStoreView[] };
   rechecks?: { count: number; top: DashboardRecheck[] };
   reports?: { pending: number };
+  blogRecheck: BlogRecheckRun | null;
 };
 
 export type SearchDecisionAction = 'REGISTERED' | 'ALIASED' | 'EVIDENCE' | 'DISMISSED';

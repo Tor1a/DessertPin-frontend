@@ -1,13 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminFetch } from '@/lib/adminFetch';
-import { dueLabel, nearPromotionLine, noStoreViewLine, recheckLine, risingUnsurveyedLine } from '@/lib/opsFormat';
-import { monthDay } from '@/lib/publicFormat';
-import type { DashboardData } from '@/lib/types';
+import { blogRecheckErrorLine, blogRecheckLine, dueLabel, nearPromotionLine, noStoreViewLine, recheckLine, risingUnsurveyedLine } from '@/lib/opsFormat';
+import { kstDateTime, monthDay } from '@/lib/publicFormat';
+import type { BlogRecheckRun, DashboardData } from '@/lib/types';
 import TableSkeleton from './_ui/TableSkeleton';
-import { ALERT, BTN_SECONDARY, CARD, LINK, MUTED, PAGE, PAGE_TITLE, SECTION_TITLE } from './_ui/styles';
+import { errorText } from './discoveries/errors';
+import { ALERT, BTN_PRIMARY, BTN_SECONDARY, CARD, LINK, MUTED, PAGE, PAGE_TITLE, SECTION_TITLE } from './_ui/styles';
+
+const POLL_MS = 3000;
 
 const message = (err: unknown) => (err instanceof Error ? err.message : '요청에 실패했습니다');
 
@@ -19,12 +22,38 @@ export default function AdminHomePage() {
   const [loaded, setLoaded] = useState<{ data: DashboardData; now: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const load = useCallback(
+    () =>
+      adminFetch<DashboardData>('/api/admin/dashboard').then(
+        (data) => {
+          setError(null);
+          setLoaded({ data, now: new Date().toISOString() });
+        },
+        (err) => setError(message(err)),
+      ),
+    [],
+  );
+
   useEffect(() => {
-    adminFetch<DashboardData>('/api/admin/dashboard').then(
-      (data) => setLoaded({ data, now: new Date().toISOString() }),
-      (err) => setError(message(err)),
-    );
-  }, []);
+    void load();
+  }, [load]);
+
+  // 실행 중에는 실행 결과만 다시 읽고, 끝나면 할 일 숫자까지 새로 받는다.
+  const running = loaded?.data.blogRecheck?.running === true;
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => {
+      adminFetch<BlogRecheckRun | undefined>('/api/admin/blog-recheck/runs/latest').then(
+        (run) => {
+          if (!run) return;
+          if (!run.running) void load();
+          else setLoaded((prev) => prev && { ...prev, data: { ...prev.data, blogRecheck: run } });
+        },
+        () => {}, // 다음 차례에 다시 읽는다.
+      );
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [running, load]);
 
   return (
     <main className={PAGE}>
@@ -35,12 +64,12 @@ export default function AdminHomePage() {
         </p>
       )}
       {!loaded && !error && <TableSkeleton />}
-      {loaded && <Dashboard {...loaded} />}
+      {loaded && <Dashboard {...loaded} reload={load} />}
     </main>
   );
 }
 
-function Dashboard({ data, now }: { data: DashboardData; now: string }) {
+function Dashboard({ data, now, reload }: { data: DashboardData; now: string; reload: () => Promise<void> }) {
   const { survey, promotable, nearPromotion, risingUnsurveyed = [], discoveries, searches, noStoreViews } = data;
   const rechecks = data.rechecks?.top ?? [];
   const pendingReports = data.reports?.pending ?? 0;
@@ -49,7 +78,7 @@ function Dashboard({ data, now }: { data: DashboardData; now: string }) {
       <section className={TILE}>
         <h2 className={SECTION_TITLE}>조사할 매장</h2>
         <p className={SUMMARY}>
-          미조사 {survey.unchecked} · 기한 지남 {survey.overdue}
+          할 일 {survey.todo}
         </p>
         {survey.top.length > 0 && (
           <ul className="flex w-full flex-col gap-1.5">
@@ -67,6 +96,8 @@ function Dashboard({ data, now }: { data: DashboardData; now: string }) {
           조사하러 가기
         </Link>
       </section>
+
+      <BlogRecheckCard run={data.blogRecheck} reload={reload} />
 
       <section className={TILE}>
         <h2 className={SECTION_TITLE}>제보 재확인</h2>
@@ -188,5 +219,57 @@ function Dashboard({ data, now }: { data: DashboardData; now: string }) {
         )}
       </section>
     </div>
+  );
+}
+
+function BlogRecheckCard({ run, reload }: { run: BlogRecheckRun | null; reload: () => Promise<void> }) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+
+  async function onRun() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setError(null);
+    setBusy(true);
+    try {
+      await adminFetch<void>('/api/admin/blog-recheck/run', { method: 'POST' });
+      await reload();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  const runError = blogRecheckErrorLine(run?.error ?? null);
+  return (
+    <section className={TILE}>
+      <h2 className={SECTION_TITLE}>블로그 자동 재확인</h2>
+      {error && (
+        <p role="alert" className={ALERT}>
+          {error}
+        </p>
+      )}
+      {!run ? (
+        <p className={MUTED}>아직 실행 기록이 없어요</p>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-caption text-ink-3 tabular-nums">{kstDateTime(run.startedAt)}</p>
+          <p className={SUMMARY}>{blogRecheckLine(run)}</p>
+          {run.quotaHit && <p className={MUTED}>검색 한도에 걸려 일찍 멈췄어요</p>}
+          {runError && <p className={MUTED}>{runError}</p>}
+          {run.running && (
+            <p role="status" className={MUTED}>
+              실행 중…
+            </p>
+          )}
+        </div>
+      )}
+      <button type="button" disabled={busy || run?.running} onClick={onRun} className={`${BTN_PRIMARY} mt-auto`}>
+        지금 실행
+      </button>
+    </section>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueLabel, emptySurveyTitle, isDueNow, nearPromotionLine, parseDueParam, noStoreViewLine, recheckBadge, recheckLine, risingUnsurveyedLine, surveyCountsLabel } from './opsFormat';
+import { blogRecheckErrorLine, blogRecheckLine, dueLabel, emptySurveyTitle, isDueNow, nearPromotionLine, parseDueParam, noStoreViewLine, recheckBadge, recheckLine, risingUnsurveyedLine, surveyCountsLabel, todoBadges, verifiedSourceLabel } from './opsFormat';
 
 const now = '2026-12-28T12:00:00Z';
 const checked = '2026-12-01T00:00:00Z';
@@ -41,8 +41,8 @@ describe('isDueNow', () => {
 });
 
 describe('emptySurveyTitle', () => {
-  it('매장이 없으면 기한 필터에 맞는 문구', () => {
-    expect(emptySurveyTitle(0, true)).toBe('기한이 지난 매장이 없어요');
+  it('매장이 없으면 할 일 필터에 맞는 문구', () => {
+    expect(emptySurveyTitle(0, true)).toBe('할 일이 없어요');
     expect(emptySurveyTitle(0, false)).toBe('조사 대상 매장이 없어요');
   });
 
@@ -53,8 +53,49 @@ describe('emptySurveyTitle', () => {
 });
 
 describe('surveyCountsLabel', () => {
-  it('미조사·기한 지남·전체 수를 적는다', () => {
-    expect(surveyCountsLabel({ unchecked: 1, overdue: 2, total: 9 })).toBe('미조사 1 · 기한 지남 2 · 전체 9');
+  const counts = { unchecked: 1, overdue: 2, total: 9, todo: 3 };
+
+  it('전체 보기는 미조사·기한 지남·전체 수를 적는다', () => {
+    expect(surveyCountsLabel(counts, false)).toBe('미조사 1 · 기한 지남 2 · 전체 9');
+  });
+
+  it('할 일 보기는 할 일과 전체 수를 적는다', () => {
+    expect(surveyCountsLabel(counts, true)).toBe('할 일 3 · 전체 9');
+  });
+});
+
+describe('todoBadges', () => {
+  it('자동 숨김과 자주 확인을 순서대로 적는다', () => {
+    expect(todoBadges(['AUTO_HIDDEN', 'FREQUENT'])).toEqual(['자동 숨김', '자주 확인']);
+    expect(todoBadges([])).toEqual([]);
+  });
+
+  it('제보 재확인 문구가 이미 보이면 REPORT는 뺀다', () => {
+    expect(todoBadges(['AUTO_HIDDEN', 'REPORT'], '제보 재확인: 버터떡')).toEqual(['자동 숨김']);
+  });
+
+  it('제보 재확인 문구가 없으면 REPORT를 제보로 적는다', () => {
+    expect(todoBadges(['AUTO_HIDDEN', 'REPORT', 'FREQUENT'], null)).toEqual(['자동 숨김', '제보', '자주 확인']);
+  });
+});
+
+describe('verifiedSourceLabel', () => {
+  const at = '2026-12-30T01:00:00Z';
+
+  it('자동 확인이면 며칠 전인지 적는다', () => {
+    expect(verifiedSourceLabel('AUTO', '2026-12-27T01:00:00Z', at)).toBe('블로그 자동 확인 · 3일 전');
+  });
+
+  it('날수는 한국 날짜 차이로 센다', () => {
+    // 12-29 23:30 KST와 12-30 00:30 KST. 한 시간 차이지만 날짜는 하루 다르다.
+    expect(verifiedSourceLabel('AUTO', '2026-12-29T14:30:00Z', '2026-12-29T15:30:00Z')).toBe('블로그 자동 확인 · 1일 전');
+    expect(verifiedSourceLabel('AUTO', '2026-12-29T15:30:00Z', at)).toBe('블로그 자동 확인 · 오늘');
+  });
+
+  it('수동 확인이거나 확인한 적이 없으면 없음', () => {
+    expect(verifiedSourceLabel('MANUAL', '2026-12-27T01:00:00Z', at)).toBeNull();
+    expect(verifiedSourceLabel(null, null, at)).toBeNull();
+    expect(verifiedSourceLabel('AUTO', null, at)).toBeNull();
   });
 });
 
@@ -140,5 +181,38 @@ describe('recheckBadge', () => {
   it('재확인이 없거나 응답에 필드가 없으면 없음', () => {
     expect(recheckBadge([])).toBeNull();
     expect(recheckBadge(undefined)).toBeNull();
+  });
+});
+
+describe('blogRecheckLine', () => {
+  it('확인, 숨김, 다시 보임, 검색 수를 한 줄로 적는다', () => {
+    expect(
+      blogRecheckLine({
+        startedAt: '2026-12-29T21:40:00Z',
+        finishedAt: '2026-12-29T21:42:00Z',
+        attempted: 14,
+        verified: 9,
+        hidden: 2,
+        revived: 1,
+        searches: 14,
+        dailyLimit: 500,
+        quotaHit: false,
+        error: null,
+        running: false,
+      }),
+    ).toBe('확인 9 · 숨김 2 · 다시 보임 1 · 검색 14/500');
+  });
+});
+
+describe('blogRecheckErrorLine', () => {
+  it('아는 코드는 문구로 바꾼다', () => {
+    expect(blogRecheckErrorLine('NAVER_KEY_MISSING')).toBe('네이버 API 키가 없어요');
+    expect(blogRecheckErrorLine('AUTH_FAILED')).toBe('네이버 API 인증에 실패했어요');
+    expect(blogRecheckErrorLine('TOO_MANY_ERRORS')).toBe('검색 오류가 이어져 멈췄어요');
+  });
+
+  it('모르는 코드는 그대로 보이고, 오류가 없으면 없음', () => {
+    expect(blogRecheckErrorLine('IllegalStateException')).toBe('실행 오류: IllegalStateException');
+    expect(blogRecheckErrorLine(null)).toBeNull();
   });
 });

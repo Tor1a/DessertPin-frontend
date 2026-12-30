@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { dueLabel, isDueNow, recheckBadge } from '@/lib/opsFormat';
+import { dueLabel, isDueNow, recheckBadge, todoBadges, verifiedSourceLabel } from '@/lib/opsFormat';
 import {
   checkedLabel,
   conditionLabel,
@@ -63,6 +63,9 @@ export default function SurveyCards({
                 <p className="text-caption font-semibold text-amber-ink empty:hidden [overflow-wrap:anywhere]">
                   {recheckBadge(store.rechecks)}
                 </p>
+                <p className="text-caption font-semibold text-amber-ink empty:hidden">
+                  {todoBadges(store.todoReasons, recheckBadge(store.rechecks)).join(' · ')}
+                </p>
                 <p className={isDueNow(due) ? 'text-caption font-bold text-coral-ink' : HINT}>
                   조사 기한 {due}
                 </p>
@@ -109,6 +112,7 @@ export default function SurveyCards({
                     const status = listing
                       ? [listingLabel(listing), conditionLabel(listing)].filter(Boolean).join(' · ')
                       : '';
+                    const source = listing ? verifiedSourceLabel(listing.verifiedBy, listing.lastVerifiedAt, loadedAt) : null;
                     return (
                       <div key={menu.id} role="group" aria-label={`${menu.name} 판정`}>
                         <div className="flex flex-wrap items-center gap-2">
@@ -117,6 +121,7 @@ export default function SurveyCards({
                             {res ? `이전: ${RESULT_LABELS[res.result]}` : '미조사'}
                           </ResultBadge>
                           {status && <span className="text-caption text-ink-2 [overflow-wrap:anywhere]">{status}</span>}
+                          {source && <span className="text-caption text-ink-2">{source}</span>}
                         </div>
                         <div className="mt-2 grid grid-cols-2 gap-2">
                           {RESULTS.map((r) => (
